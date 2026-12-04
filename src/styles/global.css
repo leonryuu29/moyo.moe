@@ -1,0 +1,254 @@
+/* moyo.moe · 星夜水彩绘本  —  see docs/DESIGN.md */
+
+:root {
+	color-scheme: light;
+
+	--font-sans: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Noto Sans SC', system-ui, sans-serif;
+	--font-display: 'Zen Maru Gothic', 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'YouYuan', 'PingFang SC', system-ui, sans-serif;
+	--font-hand: 'Klee One', 'Yomogi', 'KaiTi', 'STKaiti', 'Kaiti SC', serif;
+	--font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+	/* 白昼 · 奶油纸 */
+	--paper: #f6eedc;
+	--paper-deep: #efe3ca;
+	--card: #fbf6ea;
+	--ink: #3b2f2a;
+	--ink-2: #6f5f53;
+	--ink-3: #8a7869;
+	--link: #b23a72;
+	--line: rgba(59, 47, 42, 0.16);
+	--line-strong: rgba(59, 47, 42, 0.32);
+	--grain-opacity: 0.35;
+	--dot: rgba(59, 47, 42, 0.07);
+
+	/* 水彩装饰色（只用于晕染、星云、胶带） */
+	--wc-magenta: #e0508c;
+	--wc-violet: #8a5cc8;
+	--wc-coral: #f28b6b;
+	--wc-gold: #f2c46d;
+	--wc-alpha: 0.32;
+	--wc-blend: multiply;
+	--star: rgba(255, 255, 255, 0.95);
+	--star-glow: rgba(242, 196, 109, 0.55);
+
+	--tape: rgba(242, 139, 107, 0.38);
+	--shadow-paper: 0 1px 0 rgba(59, 47, 42, 0.06), 0 18px 36px -22px rgba(92, 58, 40, 0.38);
+	--portrait-filter: none;
+	--portrait-veil: transparent;
+
+	--radius: 14px;
+	--radius-pill: 999px;
+	--ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+	--theme-t: 0.5s ease;
+}
+
+/* 星夜 · 深紫星图页 */
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='day']) {
+		color-scheme: dark;
+		--paper: #1b1530;
+		--paper-deep: #150f27;
+		--card: #241c3d;
+		--ink: #eee8f6;
+		--ink-2: #c3b8da;
+		--ink-3: #9d92b8;
+		--link: #f49ac1;
+		--line: rgba(238, 232, 246, 0.14);
+		--line-strong: rgba(238, 232, 246, 0.3);
+		--grain-opacity: 0.18;
+		--dot: rgba(238, 232, 246, 0.05);
+		--wc-alpha: 0.42;
+		--wc-blend: screen;
+		--tape: rgba(138, 92, 200, 0.45);
+		--shadow-paper: 0 0 0 1px rgba(238, 232, 246, 0.06), 0 22px 44px -22px rgba(0, 0, 0, 0.7);
+		--portrait-filter: brightness(0.8) saturate(1.12);
+		--portrait-veil: linear-gradient(180deg, rgba(40, 22, 80, 0.38), rgba(27, 21, 48, 0.12) 55%, rgba(27, 21, 48, 0.4));
+	}
+}
+
+:root[data-theme='night'] {
+	color-scheme: dark;
+	--paper: #1b1530;
+	--paper-deep: #150f27;
+	--card: #241c3d;
+	--ink: #eee8f6;
+	--ink-2: #c3b8da;
+	--ink-3: #9d92b8;
+	--link: #f49ac1;
+	--line: rgba(238, 232, 246, 0.14);
+	--line-strong: rgba(238, 232, 246, 0.3);
+	--grain-opacity: 0.18;
+	--dot: rgba(238, 232, 246, 0.05);
+	--wc-alpha: 0.42;
+	--wc-blend: screen;
+	--tape: rgba(138, 92, 200, 0.45);
+	--shadow-paper: 0 0 0 1px rgba(238, 232, 246, 0.06), 0 22px 44px -22px rgba(0, 0, 0, 0.7);
+	--portrait-filter: brightness(0.8) saturate(1.12);
+	--portrait-veil: linear-gradient(180deg, rgba(40, 22, 80, 0.38), rgba(27, 21, 48, 0.12) 55%, rgba(27, 21, 48, 0.4));
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	overflow-x: clip;
+	scroll-behavior: smooth;
+}
+
+body {
+	margin: 0;
+	min-height: 100dvh;
+	overflow-x: clip;
+	font-family: var(--font-sans);
+	color: var(--ink);
+	background-color: var(--paper);
+	line-height: 1.7;
+	-webkit-font-smoothing: antialiased;
+	transition:
+		background-color var(--theme-t),
+		color var(--theme-t);
+}
+
+img,
+svg {
+	max-width: 100%;
+	display: block;
+}
+
+a {
+	color: inherit;
+	text-decoration: none;
+}
+
+button {
+	font: inherit;
+	color: inherit;
+}
+
+:focus-visible {
+	outline: 2px dashed var(--link);
+	outline-offset: 3px;
+	border-radius: 6px;
+}
+
+::selection {
+	background: color-mix(in srgb, var(--wc-magenta) 30%, transparent);
+}
+
+/* ── 纸面：颗粒 + 极淡圆点 ── */
+.paper-texture {
+	position: fixed;
+	inset: 0;
+	z-index: -2;
+	pointer-events: none;
+	background-image: radial-gradient(var(--dot) 1.1px, transparent 1.2px);
+	background-size: 26px 26px;
+}
+
+.paper-texture::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	opacity: var(--grain-opacity);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.27 0 0 0 0 0.2 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+	transition: opacity var(--theme-t);
+}
+
+/* ── 水彩星云（固定背景晕染，只动 transform） ── */
+.nebula {
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	overflow: hidden;
+	pointer-events: none;
+}
+
+.wash {
+	position: absolute;
+	border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%;
+	filter: blur(38px);
+	opacity: var(--wc-alpha);
+	mix-blend-mode: var(--wc-blend);
+	transition: opacity var(--theme-t);
+	animation: drift 38s var(--ease) infinite alternate;
+	will-change: transform;
+}
+
+.wash-a {
+	width: 46vmax;
+	height: 34vmax;
+	top: -12vmax;
+	right: -10vmax;
+	background: radial-gradient(closest-side, var(--wc-magenta), color-mix(in srgb, var(--wc-violet) 70%, transparent) 60%, transparent);
+}
+
+.wash-b {
+	width: 38vmax;
+	height: 30vmax;
+	top: 30vh;
+	left: -16vmax;
+	background: radial-gradient(closest-side, var(--wc-violet), color-mix(in srgb, var(--wc-magenta) 50%, transparent) 55%, transparent);
+	animation-duration: 46s;
+	animation-delay: -12s;
+}
+
+.wash-c {
+	width: 34vmax;
+	height: 26vmax;
+	bottom: -14vmax;
+	right: 6vmax;
+	background: radial-gradient(closest-side, var(--wc-gold), color-mix(in srgb, var(--wc-coral) 70%, transparent) 55%, transparent);
+	animation-duration: 52s;
+	animation-delay: -24s;
+}
+
+@keyframes drift {
+	from {
+		transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+	}
+	to {
+		transform: translate3d(3vmax, 2vmax, 0) rotate(8deg) scale(1.06);
+	}
+}
+
+.page-shell {
+	width: min(1100px, 100%);
+	margin-inline: auto;
+	padding-inline: clamp(16px, 4vw, 36px);
+}
+
+/* ── 滚动浮现：无 JS 时默认可见 ── */
+.js .reveal {
+	opacity: 0;
+	transform: translateY(18px);
+	transition:
+		opacity 0.7s var(--ease),
+		transform 0.7s var(--ease);
+	transition-delay: var(--reveal-delay, 0ms);
+}
+
+.js .reveal.is-in {
+	opacity: 1;
+	transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+		transition-duration: 0.01ms !important;
+	}
+
+	.js .reveal {
+		opacity: 1;
+		transform: none;
+	}
+}

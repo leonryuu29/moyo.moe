@@ -1,0 +1,871 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+interface SectionCard {
+	id: string;
+	index: string;
+	title: string;
+	enTitle: string;
+	summary: string;
+	note: string;
+	items: { label: string; meta: string }[];
+	tilt: number;
+}
+
+const cards: SectionCard[] = [
+	{
+		id: 'works',
+		index: '01',
+		title: '作品',
+		enTitle: 'WORKS',
+		summary: '个人创作、网页小实验与视觉企划，一页一页慢慢贴进这本绘本。',
+		note: '还在画草稿…',
+		items: [
+			{ label: '星屑调色盘 · 互动小玩具', meta: '筹备中' },
+			{ label: 'moyo.moe 视觉企划', meta: '进行中' },
+		],
+		tilt: -1.2,
+	},
+	{
+		id: 'logs',
+		index: '02',
+		title: '日志',
+		enTitle: 'LOGS',
+		summary: '追番碎碎念、制作过程、日常灵感，还有折腾这座小站的手记。',
+		note: '今天也写一点',
+		items: [
+			{ label: '建站手记：把网站画成水彩绘本', meta: 'DRAFT' },
+			{ label: '《オリオンの夢》配色笔记', meta: 'NOTE' },
+		],
+		tilt: 0.8,
+	},
+	{
+		id: 'links',
+		index: '03',
+		title: '链接',
+		enTitle: 'LINKS',
+		summary: '通往外部主页、同好站点与友链小屋的任意门，欢迎来串门。',
+		note: '招募友链中 ☆',
+		items: [
+			{ label: 'GitHub / 社交主页', meta: '待绑定' },
+			{ label: '友情链接传送门', meta: '招募中' },
+		],
+		tilt: -0.6,
+	},
+];
+
+const updates = [
+	{ date: '12.05', text: '换上水彩绘本新装，moyo 第一次抬头看星星。' },
+	{ date: '12.04', text: '小站骨架搭好，昼夜切换上线。' },
+	{ date: '12.04', text: '决定叫它 moyo.moe。' },
+];
+
+const fortunes = [
+	'今天适合把喜欢的歌循环十遍。',
+	'抬头看看，云后面也有星星。',
+	'慢一点也没关系，绘本是一页一页画的。',
+	'给很久没联系的朋友发一句晚安吧。',
+	'今天的灵感藏在回家的路上。',
+	'小小的进步，也值得贴一枚星星贴纸。',
+	'泡一杯热的，再继续。',
+	'把没做完的梦，留给今晚的星空。',
+	'今天的颜色是珊瑚橙，会有好事发生。',
+	'走累了就停下来，猎户座会等你。',
+	'今天适合整理房间，也整理心情。',
+	'写下一件今天让你笑出来的小事。',
+];
+
+// Deterministic star field so the build output is stable.
+let seed = 7;
+const rand = () => {
+	seed = (seed * 9301 + 49297) % 233280;
+	return seed / 233280;
+};
+const stars = Array.from({ length: 26 }, () => ({
+	x: +(rand() * 100).toFixed(2),
+	y: +(rand() * 100).toFixed(2),
+	s: +(1 + rand() * 2.2).toFixed(2),
+	d: +(rand() * 6).toFixed(2),
+	t: +(2.6 + rand() * 3.4).toFixed(2),
+}));
+---
+
+<BaseLayout title="moyo.moe — 白昼拾光，星夜写梦">
+	<div class="starfield" aria-hidden="true">
+		{stars.map((st) => (
+			<i style={`--x:${st.x}%;--y:${st.y}%;--s:${st.s}px;--d:-${st.d}s;--t:${st.t}s`} />
+		))}
+	</div>
+
+	<div class="page-shell site">
+		<header class="site-header">
+			<a class="brand" href="#top" aria-label="moyo.moe 首页">
+				<span class="brand-mark" aria-hidden="true">✦</span>
+				<span class="brand-text">moyo.moe</span>
+			</a>
+
+			<button id="theme-toggle" class="stamp" type="button" aria-pressed="false" aria-label="切换昼夜">
+				<span class="stamp-ring" aria-hidden="true">
+					<span class="stamp-orbit">
+						<svg class="orb orb-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+							<circle cx="12" cy="12" r="4.2"></circle>
+							<path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"></path>
+						</svg>
+						<svg class="orb orb-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+							<path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1Z"></path>
+						</svg>
+					</span>
+				</span>
+				<span class="stamp-label" data-theme-label>昼</span>
+			</button>
+		</header>
+
+		<main id="top">
+			<section class="hero" aria-labelledby="hero-title">
+				<div class="hero-copy">
+					<p class="kicker reveal">PERSONAL PICTURE BOOK · 个人绘本</p>
+
+					<h1 id="hero-title" class="title reveal" style="--reveal-delay:80ms">
+						<span class="title-main">moyo</span>
+						<span class="title-ruby">もよ</span>
+					</h1>
+
+					<p class="subtitle reveal" style="--reveal-delay:160ms">
+						白昼拾光，星夜写梦——<br />把喜欢的画面、作品与零碎心情，<br />一页一页画进这本绘本里。
+					</p>
+
+					<nav class="anchors reveal" style="--reveal-delay:240ms" aria-label="快速分区导航">
+						<a href="#works">01 作品</a>
+						<a href="#logs">02 日志</a>
+						<a href="#links">03 链接</a>
+					</nav>
+
+					<aside class="fortune reveal" style="--reveal-delay:320ms" aria-label="今日星签">
+						<span class="tape tape-fortune" aria-hidden="true"></span>
+						<span class="fortune-head">今日星签 <span data-fortune-date></span></span>
+						<p class="fortune-text" data-fortune>{fortunes[0]}</p>
+					</aside>
+				</div>
+
+				<figure class="stage reveal" style="--reveal-delay:120ms">
+					<span class="tape tape-stage" aria-hidden="true"></span>
+					<button class="stage-page" type="button" data-stage aria-label="和 moyo 打个招呼">
+						<img
+							class="stage-portrait"
+							src="/moyo/portrait.webp"
+							alt="moyo 侧身仰望水彩星云的立绘"
+							width="900"
+							height="1125"
+							loading="eager"
+							decoding="async"
+							fetchpriority="high"
+						/>
+						<span class="stage-veil" aria-hidden="true"></span>
+						<span class="stardust" aria-hidden="true">
+							<i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+						</span>
+					</button>
+					<p class="bubble" data-bubble role="status" aria-live="polite" hidden></p>
+					<figcaption class="stage-caption">
+						<span>moyo · 看板娘</span>
+						<span class="stage-hint">点点她试试 ☆</span>
+					</figcaption>
+					<span class="vertical-note" aria-hidden="true">オリオンを見上げて</span>
+				</figure>
+			</section>
+
+			<section class="section" aria-labelledby="explore-title">
+				<div class="section-head reveal">
+					<span class="section-kicker">EXPLORE</span>
+					<h2 id="explore-title">小站分区</h2>
+				</div>
+
+				<div class="cards">
+					{cards.map((card, i) => (
+						<article id={card.id} class="card reveal" style={`--tilt:${card.tilt}deg;--reveal-delay:${i * 80}ms`}>
+							<span class="tape" aria-hidden="true"></span>
+							<header class="card-head">
+								<span class="card-index">{card.index}</span>
+								<span class="card-en">{card.enTitle}</span>
+							</header>
+							<h3>{card.title}</h3>
+							<p class="card-summary">{card.summary}</p>
+							<ul class="card-list">
+								{card.items.map((item) => (
+									<li>
+										<span class="item-label">{item.label}</span>
+										<span class="item-meta">{item.meta}</span>
+									</li>
+								))}
+							</ul>
+							<p class="card-note">{card.note}</p>
+						</article>
+					))}
+				</div>
+			</section>
+
+			<section class="section" aria-labelledby="updates-title">
+				<div class="section-head reveal">
+					<span class="section-kicker">DIARY</span>
+					<h2 id="updates-title">最近更新</h2>
+				</div>
+
+				<ol class="timeline">
+					{updates.map((u, i) => (
+						<li class="reveal" style={`--reveal-delay:${i * 80}ms`}>
+							<span class="date-stamp">{u.date}</span>
+							<p>{u.text}</p>
+						</li>
+					))}
+				</ol>
+			</section>
+		</main>
+
+		<footer class="site-footer">
+			<span>© {new Date().getFullYear()} moyo.moe</span>
+			<span aria-hidden="true">·</span>
+			<span>昼夜流转，慢慢更新</span>
+		</footer>
+	</div>
+
+	<script define:vars={{ fortunes }}>
+		const root = document.documentElement;
+		const KEY = 'moyo-theme';
+		const mq = window.matchMedia('(prefers-color-scheme: dark)');
+		const toggle = document.getElementById('theme-toggle');
+		const label = toggle && toggle.querySelector('[data-theme-label]');
+
+		const current = () => {
+			const t = root.dataset.theme;
+			return t === 'day' || t === 'night' ? t : mq.matches ? 'night' : 'day';
+		};
+		const sync = () => {
+			const night = current() === 'night';
+			if (!toggle) return;
+			toggle.setAttribute('aria-pressed', String(night));
+			toggle.setAttribute('aria-label', night ? '当前星夜，切换到白昼' : '当前白昼，切换到星夜');
+			if (label) label.textContent = night ? '夜' : '昼';
+		};
+		toggle && toggle.addEventListener('click', () => {
+			const next = current() === 'night' ? 'day' : 'night';
+			root.dataset.theme = next;
+			try { localStorage.setItem(KEY, next); } catch {}
+			sync();
+		});
+		mq.addEventListener && mq.addEventListener('change', () => { if (!root.dataset.theme) sync(); });
+		sync();
+
+		// 今日星签：按访客本地日期确定性选择
+		const now = new Date();
+		const day = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);
+		const f = document.querySelector('[data-fortune]');
+		const fd = document.querySelector('[data-fortune-date]');
+		if (f) f.textContent = fortunes[((day * 7) % fortunes.length + fortunes.length) % fortunes.length];
+		if (fd) fd.textContent = `${now.getMonth() + 1}.${String(now.getDate()).padStart(2, '0')}`;
+
+		// 点击立绘：台词便签
+		const lines = {
+			day: ['今天的云，像不像棉花糖？', '欢迎来到我的绘本！', '白天也要偷偷收集星星哦。', '要不要一起去散步？'],
+			night: ['嘘——星星在说悄悄话。', '你看，那是猎户座的腰带。', '今晚的梦，想画成什么颜色？', '晚安之前，再看一会儿星空吧。'],
+		};
+		const stage = document.querySelector('[data-stage]');
+		const bubble = document.querySelector('[data-bubble]');
+		let last = -1;
+		let hideTimer;
+		stage && bubble && stage.addEventListener('click', () => {
+			const pool = lines[current()];
+			let i = Math.floor(Math.random() * pool.length);
+			if (i === last) i = (i + 1) % pool.length;
+			last = i;
+			bubble.textContent = pool[i];
+			bubble.hidden = false;
+			bubble.classList.remove('pop');
+			void bubble.offsetWidth;
+			bubble.classList.add('pop');
+			clearTimeout(hideTimer);
+			hideTimer = setTimeout(() => { bubble.hidden = true; }, 3600);
+		});
+
+		// 滚动浮现
+		const items = document.querySelectorAll('.reveal');
+		if ('IntersectionObserver' in window) {
+			const io = new IntersectionObserver((entries) => {
+				for (const e of entries) {
+					if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+				}
+			}, { rootMargin: '0px 0px -2% 0px' });
+			items.forEach((el) => io.observe(el));
+		} else {
+			items.forEach((el) => el.classList.add('is-in'));
+		}
+	</script>
+</BaseLayout>
+
+<style>
+	/* ── 星点 ── */
+	.starfield {
+		position: fixed;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+		opacity: 0.35;
+		transition: opacity var(--theme-t);
+	}
+	:global([data-theme='night']) .starfield {
+		opacity: 1;
+	}
+	.starfield i {
+		position: absolute;
+		left: var(--x);
+		top: var(--y);
+		width: var(--s);
+		height: var(--s);
+		border-radius: 50%;
+		background: var(--star);
+		box-shadow: 0 0 6px var(--star-glow);
+		animation: twinkle var(--t) ease-in-out var(--d) infinite;
+	}
+	@keyframes twinkle {
+		0%, 100% { opacity: 0.25; transform: scale(0.8); }
+		50% { opacity: 1; transform: scale(1.15); }
+	}
+
+	.site {
+		min-height: 100dvh;
+		display: flex;
+		flex-direction: column;
+		padding-top: clamp(14px, 2.4vw, 26px);
+		padding-bottom: 32px;
+	}
+
+	/* ── 页眉 ── */
+	.site-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding-bottom: 12px;
+	}
+	.brand {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		font-family: var(--font-display);
+		font-weight: 700;
+		letter-spacing: 0.04em;
+	}
+	.brand-mark {
+		display: grid;
+		place-items: center;
+		width: 30px;
+		height: 30px;
+		border-radius: 50% 46% 52% 48%;
+		color: #fff;
+		font-size: 0.85rem;
+		background: radial-gradient(circle at 35% 30%, var(--wc-gold), var(--wc-coral) 45%, var(--wc-magenta) 75%, var(--wc-violet));
+		box-shadow: 0 6px 14px -6px var(--wc-magenta);
+	}
+
+	/* 昼夜印章：日月沿弧线交替 */
+	.stamp {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 5px 14px 5px 5px;
+		border: 1.5px dashed var(--line-strong);
+		border-radius: var(--radius-pill);
+		background: var(--card);
+		box-shadow: var(--shadow-paper);
+		cursor: pointer;
+		font-family: var(--font-hand);
+		font-size: 1rem;
+		transition: transform 0.2s var(--ease), background-color var(--theme-t);
+	}
+	.stamp:hover {
+		transform: rotate(-3deg);
+	}
+	.stamp-ring {
+		position: relative;
+		width: 34px;
+		height: 34px;
+		border-radius: 50%;
+		overflow: hidden;
+		border: 1.5px solid color-mix(in srgb, var(--link) 50%, transparent);
+	}
+	.stamp-orbit {
+		position: absolute;
+		inset: 0;
+		transform-origin: 50% 100%;
+		transition: transform 0.65s var(--ease);
+	}
+	.orb {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		margin: -10px 0 0 -10px;
+	}
+	.orb-sun {
+		color: var(--wc-coral);
+	}
+	.orb-moon {
+		color: var(--wc-gold);
+		/* 放在弧线另一端，并预先倒置，转过 180° 后正好立起来 */
+		transform: translateY(34px) rotate(180deg);
+		opacity: 0;
+	}
+	:global([data-theme='night']) .stamp-orbit {
+		transform: rotate(180deg);
+	}
+	:global([data-theme='night']) .orb-moon {
+		opacity: 1;
+	}
+	:global([data-theme='night']) .orb-sun {
+		opacity: 0;
+	}
+	.orb-sun,
+	.orb-moon {
+		transition: opacity 0.4s ease;
+	}
+
+	/* ── 首屏 ── */
+	.hero {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+		align-items: center;
+		gap: clamp(28px, 5vw, 64px);
+		padding-block: clamp(16px, 4vw, 40px) clamp(40px, 6vw, 72px);
+	}
+	.hero-copy {
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 18px;
+	}
+	.kicker {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		letter-spacing: 0.16em;
+		color: var(--ink-3);
+	}
+	.title {
+		margin: 0;
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 4px 14px;
+		line-height: 1;
+	}
+	.title-main {
+		font-family: var(--font-display);
+		font-size: clamp(3.4rem, 9vw, 6rem);
+		font-weight: 900;
+		letter-spacing: -0.02em;
+		background: linear-gradient(120deg, var(--wc-violet) 5%, var(--wc-magenta) 45%, var(--wc-coral) 75%, var(--wc-gold));
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
+		filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--wc-magenta) 25%, transparent));
+	}
+	.title-ruby {
+		font-family: var(--font-hand);
+		font-size: clamp(1.1rem, 2.4vw, 1.5rem);
+		letter-spacing: 0.2em;
+		color: var(--ink-2);
+	}
+	.subtitle {
+		margin: 0;
+		font-size: clamp(1rem, 1.9vw, 1.1rem);
+		color: var(--ink-2);
+	}
+	.anchors {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+	.anchors a {
+		padding: 7px 16px;
+		border-radius: var(--radius-pill);
+		border: 1.5px solid var(--line-strong);
+		background: var(--card);
+		font-size: 0.9rem;
+		font-weight: 600;
+		transition: transform 0.2s var(--ease), border-color 0.2s, color 0.2s;
+	}
+	.anchors a:hover {
+		transform: translateY(-2px) rotate(-1.5deg);
+		border-color: var(--link);
+		color: var(--link);
+	}
+
+	/* 便签 · 今日星签 */
+	.fortune {
+		position: relative;
+		margin-top: 6px;
+		max-width: 320px;
+		padding: 18px 18px 14px;
+		background: var(--card);
+		border-radius: 4px 4px 14px 4px;
+		box-shadow: var(--shadow-paper);
+		transform: rotate(-1.5deg);
+	}
+	.fortune-head {
+		display: block;
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		letter-spacing: 0.12em;
+		color: var(--link);
+	}
+	.fortune-text {
+		margin: 4px 0 0;
+		font-family: var(--font-hand);
+		font-size: 1.05rem;
+		color: var(--ink);
+	}
+
+	/* 和纸胶带 */
+	.tape {
+		position: absolute;
+		top: -11px;
+		left: 50%;
+		width: 86px;
+		height: 22px;
+		transform: translateX(-50%) rotate(-3deg);
+		background:
+			repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0 6px, transparent 6px 12px),
+			var(--tape);
+		clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 50%);
+		pointer-events: none;
+		z-index: 3;
+	}
+	.tape-fortune {
+		left: 30px;
+		width: 60px;
+		transform: rotate(-8deg);
+	}
+
+	/* 立绘舞台 = 绘本一页 */
+	.stage {
+		position: relative;
+		margin: 0;
+		min-width: 0;
+		justify-self: center;
+		width: min(440px, 100%);
+		transform: rotate(1.2deg);
+	}
+	.stage-page {
+		position: relative;
+		display: block;
+		width: 100%;
+		padding: 12px 12px 0;
+		border: 0;
+		border-radius: 6px;
+		background: var(--card);
+		box-shadow: var(--shadow-paper);
+		cursor: pointer;
+		transition: transform 0.3s var(--ease), background-color var(--theme-t);
+	}
+	.stage-page:hover {
+		transform: translateY(-4px);
+	}
+	.stage-page:active {
+		transform: translateY(-1px) scale(0.995);
+	}
+	.stage-portrait {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 4 / 5;
+		object-fit: cover;
+		border-radius: 3px;
+		filter: var(--portrait-filter);
+		transition: filter var(--theme-t);
+	}
+	.stage-veil {
+		position: absolute;
+		inset: 12px 12px 0;
+		border-radius: 3px;
+		background: var(--portrait-veil);
+		pointer-events: none;
+		transition: background var(--theme-t);
+	}
+	.stage-caption {
+		display: flex;
+		justify-content: space-between;
+		gap: 8px;
+		padding: 10px 14px 14px;
+		margin-top: -2px;
+		background: var(--card);
+		border-radius: 0 0 6px 6px;
+		font-family: var(--font-hand);
+		font-size: 0.95rem;
+		color: var(--ink-2);
+		transition: background-color var(--theme-t);
+	}
+	.stage-hint {
+		color: var(--link);
+	}
+	.vertical-note {
+		position: absolute;
+		top: 40px;
+		right: -30px;
+		writing-mode: vertical-rl;
+		font-family: var(--font-hand);
+		font-size: 0.85rem;
+		letter-spacing: 0.3em;
+		color: var(--ink-3);
+	}
+
+	/* 星夜星尘 */
+	.stardust {
+		position: absolute;
+		inset: 12px 12px 0;
+		overflow: hidden;
+		pointer-events: none;
+		opacity: 0;
+		transition: opacity var(--theme-t);
+	}
+	:global([data-theme='night']) .stardust {
+		opacity: 1;
+	}
+	.stardust i {
+		position: absolute;
+		bottom: -6px;
+		width: 4px;
+		height: 4px;
+		border-radius: 50%;
+		background: var(--wc-gold);
+		box-shadow: 0 0 8px 2px color-mix(in srgb, var(--wc-gold) 60%, transparent);
+		animation: rise 9s linear infinite;
+	}
+	.stardust i:nth-child(1) { left: 12%; animation-delay: 0s; }
+	.stardust i:nth-child(2) { left: 28%; animation-delay: -2.2s; animation-duration: 11s; }
+	.stardust i:nth-child(3) { left: 44%; animation-delay: -4.6s; }
+	.stardust i:nth-child(4) { left: 58%; animation-delay: -1.4s; animation-duration: 12s; }
+	.stardust i:nth-child(5) { left: 71%; animation-delay: -6.3s; }
+	.stardust i:nth-child(6) { left: 83%; animation-delay: -3.5s; animation-duration: 10s; }
+	.stardust i:nth-child(7) { left: 93%; animation-delay: -7.8s; }
+	@keyframes rise {
+		0% { transform: translate3d(0, 0, 0); opacity: 0; }
+		15% { opacity: 1; }
+		100% { transform: translate3d(-14px, -520px, 0); opacity: 0; }
+	}
+
+	/* 台词便签 */
+	.bubble {
+		position: absolute;
+		top: 18%;
+		left: -18px;
+		z-index: 4;
+		max-width: 220px;
+		margin: 0;
+		padding: 10px 14px;
+		border-radius: 14px 14px 14px 4px;
+		background: var(--card);
+		border: 1.5px dashed var(--line-strong);
+		box-shadow: var(--shadow-paper);
+		font-family: var(--font-hand);
+		font-size: 1rem;
+		color: var(--ink);
+		transform: rotate(-2deg);
+	}
+	.bubble.pop {
+		animation: pop 0.45s var(--ease);
+	}
+	@keyframes pop {
+		0% { transform: rotate(-2deg) scale(0.6); opacity: 0; }
+		60% { transform: rotate(-2deg) scale(1.06); opacity: 1; }
+		100% { transform: rotate(-2deg) scale(1); }
+	}
+
+	/* ── 分区 ── */
+	.section {
+		display: flex;
+		flex-direction: column;
+		gap: 22px;
+		padding-bottom: clamp(40px, 6vw, 64px);
+	}
+	.section-head {
+		display: flex;
+		align-items: baseline;
+		gap: 12px;
+	}
+	.section-kicker {
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		letter-spacing: 0.16em;
+		color: var(--link);
+	}
+	.section-head h2 {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: 1.45rem;
+	}
+
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 26px;
+	}
+	.card {
+		position: relative;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding: 24px 22px 18px;
+		border-radius: 6px;
+		background: var(--card);
+		box-shadow: var(--shadow-paper);
+		rotate: var(--tilt);
+		transition: rotate 0.3s var(--ease), translate 0.3s var(--ease), background-color var(--theme-t);
+	}
+	.card:hover {
+		rotate: 0deg;
+		translate: 0 -4px;
+	}
+	.card-head {
+		display: flex;
+		justify-content: space-between;
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		letter-spacing: 0.12em;
+		color: var(--ink-3);
+	}
+	.card-index {
+		color: var(--link);
+		font-weight: 700;
+	}
+	.card h3 {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: 1.35rem;
+	}
+	.card-summary {
+		margin: 0;
+		font-size: 0.92rem;
+		color: var(--ink-2);
+	}
+	.card-list {
+		margin: auto 0 0;
+		padding: 12px 0 0;
+		list-style: none;
+		border-top: 1.5px dashed var(--line);
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		font-size: 0.86rem;
+	}
+	.card-list li {
+		display: flex;
+		justify-content: space-between;
+		gap: 10px;
+	}
+	.item-label {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.item-meta {
+		flex-shrink: 0;
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		color: var(--ink-3);
+	}
+	.card-note {
+		margin: 2px 0 0;
+		align-self: flex-end;
+		font-family: var(--font-hand);
+		font-size: 0.92rem;
+		color: var(--link);
+		transform: rotate(-3deg);
+	}
+
+	/* 时间线：日期印章 */
+	.timeline {
+		position: relative;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+	/* 印章之间的虚线，穿过印章圆心（54px / 2） */
+	.timeline::before {
+		content: '';
+		position: absolute;
+		top: 27px;
+		bottom: 27px;
+		left: 26px;
+		border-left: 1.5px dashed var(--line-strong);
+	}
+	.timeline li {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 16px;
+	}
+	.timeline p {
+		margin: 0;
+		color: var(--ink-2);
+	}
+	.date-stamp {
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		width: 54px;
+		height: 54px;
+		border-radius: 50%;
+		border: 2px solid color-mix(in srgb, var(--link) 70%, transparent);
+		outline: 1px dashed color-mix(in srgb, var(--link) 45%, transparent);
+		outline-offset: -6px;
+		background: var(--paper);
+		color: var(--link);
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		font-weight: 700;
+		transform: rotate(-12deg);
+	}
+
+	.site-footer {
+		margin-top: auto;
+		padding-top: 20px;
+		border-top: 1.5px dashed var(--line);
+		display: flex;
+		justify-content: center;
+		flex-wrap: wrap;
+		gap: 8px;
+		font-size: 0.82rem;
+		color: var(--ink-3);
+	}
+
+	/* ── 响应式 ── */
+	@media (max-width: 860px) {
+		.hero {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 34px;
+		}
+		.stage {
+			width: min(380px, 100%);
+		}
+		.vertical-note {
+			display: none;
+		}
+		.bubble {
+			left: 8px;
+		}
+		.cards {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	@media (max-width: 420px) {
+		.stamp {
+			padding-right: 10px;
+		}
+		.card {
+			padding: 22px 18px 16px;
+		}
+	}
+</style>

@@ -1,0 +1,53 @@
+---
+// 自托管字体：fontsource 按 unicode-range 分片，浏览器只下载页面用到的字符块
+import '@fontsource/zen-maru-gothic/700.css';
+import '@fontsource/zen-maru-gothic/900.css';
+import '@fontsource/klee-one/400.css';
+import '@fontsource/klee-one/600.css';
+import '../styles/global.css';
+
+interface Props {
+	title?: string;
+	description?: string;
+}
+
+const {
+	title = 'moyo.moe',
+	description = 'moyo 的星夜水彩绘本——白昼拾光，星夜写梦。作品、日志与链接。',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="zh-CN" data-theme="night">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="description" content={description} />
+		<meta name="theme-color" content="#1b1530" />
+		<meta name="generator" content={Astro.generator} />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<link rel="preload" as="image" href="/moyo/portrait.webp" />
+		<title>{title}</title>
+		<script is:inline>
+			(() => {
+				// 默认星夜（html 上写死 data-theme="night"）；访客手动切换过则以其选择为准
+				const root = document.documentElement;
+				root.classList.add('js');
+				try {
+					const saved = localStorage.getItem('moyo-theme');
+					if (saved === 'day' || saved === 'night') root.dataset.theme = saved;
+				} catch {}
+			})();
+		</script>
+	</head>
+	<body>
+		<div class="paper-texture" aria-hidden="true"></div>
+		<div class="nebula" aria-hidden="true">
+			<span class="wash wash-a"></span>
+			<span class="wash wash-b"></span>
+			<span class="wash wash-c"></span>
+		</div>
+		<slot />
+	</body>
+</html>
