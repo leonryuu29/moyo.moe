@@ -54,8 +54,8 @@ const tag = (x: Tag) => (typeof x === 'string' ? x : t(x));
 		display: flex; flex-direction: column; gap: 2px; padding: 8px 14px; border-radius: 6px;
 		background: var(--card); box-shadow: var(--shadow-paper);
 	}
-	.oshi li:nth-child(2) { rotate: 0.8deg; }
-	.oshi li:nth-child(3) { rotate: -0.6deg; }
+	.oshi li:nth-child(3n + 2) { rotate: 0.8deg; }
+	.oshi li:nth-child(3n) { rotate: -0.6deg; }
 	.oshi b { font-family: var(--font-display); font-size: 1.1rem; }
 	.oshi li span { font-size: 0.8rem; color: var(--ink-3); }
 

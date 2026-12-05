@@ -249,6 +249,27 @@
 				"zh": "「moyo」这个名字的由来",
 				"en": "Where the name “moyo” comes from"
 			}
+		},
+		{
+			"name": "リュー・リオン",
+			"sub": {
+				"zh": "《地错》的「疾风」，最喜欢的精灵",
+				"en": "DanMachi’s “Gale Wind”, my favorite elf"
+			}
+		},
+		{
+			"name": "明透",
+			"sub": {
+				"zh": "神椿家的歌姬，声音像清晨一样透明",
+				"en": "KAMITSUBAKI’s singer with a voice clear as morning"
+			}
+		},
+		{
+			"name": "露崎まひる",
+			"sub": {
+				"zh": "少女歌剧里的小太阳",
+				"en": "The little sun of Revue Starlight"
+			}
 		}
 	],
 	"traits": [
@@ -290,6 +311,24 @@
 			"note": {
 				"zh": "初中开始听。年度歌手连着三年都是初音ミク，今年说不定要换人了。",
 				"en": "Listening since middle school. Hatsune Miku topped my year three times in a row; this year might be different."
+			}
+		},
+		{
+			"id": "kamitsubaki",
+			"title": {
+				"zh": "神椿 KAMITSUBAKI",
+				"en": "KAMITSUBAKI STUDIO"
+			},
+			"tags": [
+				"明透",
+				{
+					"zh": "虚拟歌手",
+					"en": "Virtual singers"
+				}
+			],
+			"note": {
+				"zh": "神椿家的虚拟歌手们，最推明透。",
+				"en": "The virtual singers of KAMITSUBAKI STUDIO; ASU is my favorite."
 			}
 		},
 		{
