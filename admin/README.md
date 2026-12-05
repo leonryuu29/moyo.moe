@@ -25,7 +25,7 @@
    |---|---|---|
    | `ACCESS_TEAM_DOMAIN` | 文本 | `https://<名字>.cloudflareaccess.com` |
    | `ACCESS_AUD` | 文本 | 第 3 步的 AUD |
-   | `ADMIN_EMAIL` | 文本 | 你的邮箱（和 Access 策略里一致） |
+   | `ADMIN_EMAIL` | 文本 | 你的邮箱（和 Access 策略里一致）；多个用英文逗号隔开 |
    | `CF_ACCOUNT_ID` | 文本 | `38371aac6e6b726cb988167dcd5d0c68` |
    | `CF_SITE_TAG` | 文本 | 第 1 步的 site tag |
    | `CF_ANALYTICS_TOKEN` | **Secret（加密）** | 第 4 步的 token |

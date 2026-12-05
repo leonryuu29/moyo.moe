@@ -27,13 +27,13 @@ const getKeys = async (team, fetchImpl, now) => {
 
 /**
  * 校验请求里的 Access JWT。成功返回 { email }，失败返回 { error }。
- * env 需要：ACCESS_TEAM_DOMAIN（如 https://xxx.cloudflareaccess.com）、ACCESS_AUD、ADMIN_EMAIL
+ * env 需要：ACCESS_TEAM_DOMAIN（如 https://xxx.cloudflareaccess.com）、ACCESS_AUD、ADMIN_EMAIL（可用英文逗号写多个）
  */
 export const verifyAccess = async (request, env, { fetchImpl = fetch, now = Date.now() } = {}) => {
 	const team = String(env.ACCESS_TEAM_DOMAIN ?? '').replace(/\/+$/, '');
 	const aud = String(env.ACCESS_AUD ?? '');
-	const admin = String(env.ADMIN_EMAIL ?? '').trim().toLowerCase();
-	if (!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/i.test(team) || !aud || !admin) return { error: 'not-configured' };
+	const admins = String(env.ADMIN_EMAIL ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+	if (!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/i.test(team) || !aud || !admins.length) return { error: 'not-configured' };
 
 	const token = request.headers.get('cf-access-jwt-assertion');
 	if (!token) return { error: 'no-token' };
@@ -68,7 +68,7 @@ export const verifyAccess = async (request, env, { fetchImpl = fetch, now = Date
 	if (typeof payload.exp !== 'number' || payload.exp < sec) return { error: 'expired' };
 	if (typeof payload.nbf === 'number' && payload.nbf > sec + 60) return { error: 'not-yet-valid' };
 	if (payload.iss !== team) return { error: 'wrong-issuer' };
-	if (String(payload.email ?? '').toLowerCase() !== admin) return { error: 'not-admin' };
+	if (!admins.includes(String(payload.email ?? '').trim().toLowerCase())) return { error: 'not-admin' };
 	return { email: payload.email };
 };
 

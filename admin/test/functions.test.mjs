@@ -40,6 +40,12 @@ test('合法凭证通过', async () => {
 test('邮箱大小写不敏感', async () => {
 	assert.ok((await check(await sign({ ...good(), email: 'Owner@Example.com' }))).email);
 });
+test('ADMIN_EMAIL 可写多个，逗号分隔', async () => {
+	const env = { ...ENV, ADMIN_EMAIL: ' other@example.com , Owner@Example.com ' };
+	assert.deepEqual(await check(await sign(good()), env), { email: ADMIN });
+	assert.equal((await check(await sign({ ...good(), email: 'x@example.com' }), env)).error, 'not-admin');
+	assert.equal((await check(await sign(good()), { ...ENV, ADMIN_EMAIL: ' , ' })).error, 'not-configured');
+});
 test('缺配置一律拒绝', async () => {
 	const t = await sign(good());
 	assert.equal((await check(t, {})).error, 'not-configured');
