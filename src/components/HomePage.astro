@@ -212,8 +212,11 @@ const orionLines = [
 			<p class="kicker reveal">{T.kicker}</p>
 
 			<h1 id="hero-title" class="title reveal" style="--reveal-delay:80ms">
-				<span class="title-main">moyo</span>
-				<span class="title-ruby">もよ</span>
+				<span class="title-romaji">moyo</span>
+				<span class="title-line">
+					<span class="title-main" lang="ja">もよ</span>
+					<span class="title-seal" lang="ja" aria-hidden="true">百代</span>
+				</span>
 			</h1>
 
 			<p class="subtitle reveal" style="--reveal-delay:160ms">
@@ -542,30 +545,52 @@ const orionLines = [
 		letter-spacing: 0.16em;
 		color: var(--ink-3);
 	}
+	/* 大标题：平假名「もよ」做主角，上方小字罗马音，右侧竖排落款「百代」（名字来自小山百代） */
 	.title {
 		margin: 0;
 		display: flex;
-		align-items: baseline;
-		flex-wrap: wrap;
-		gap: 4px 14px;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 4px;
 		line-height: 1;
 	}
-	.title-main {
-		font-family: var(--font-display);
-		font-size: clamp(3.4rem, 9vw, 6rem);
-		font-weight: 900;
-		letter-spacing: -0.02em;
-		background: linear-gradient(120deg, var(--wc-violet) 5%, var(--wc-magenta) 45%, var(--wc-coral) 75%, var(--wc-gold));
-		-webkit-background-clip: text;
-		background-clip: text;
-		color: transparent;
-		filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--wc-magenta) 25%, transparent));
+	.title-romaji {
+		padding-left: 4px;
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		letter-spacing: 0.26em;
+		color: var(--ink-3);
 	}
-	.title-ruby {
+	.title-line {
+		display: inline-flex;
+		align-items: flex-end;
+		gap: 12px;
+	}
+	.title-main {
 		font-family: var(--font-hand);
-		font-size: clamp(1.1rem, 2.4vw, 1.5rem);
-		letter-spacing: 0.2em;
-		color: var(--ink-2);
+		font-size: clamp(3.6rem, 8.5vw, 5.4rem);
+		font-weight: 400;
+		line-height: 1.05;
+		letter-spacing: 0.12em;
+		color: var(--ink);
+	}
+	.title-seal {
+		writing-mode: vertical-rl;
+		margin-bottom: 0.5rem;
+		padding: 5px 3px;
+		border: 1px solid color-mix(in srgb, var(--link) 65%, transparent);
+		border-radius: 3px;
+		color: var(--link);
+		font-family: var(--font-hand);
+		font-size: 0.8rem;
+		line-height: 1;
+		letter-spacing: 0.14em;
+		rotate: 2deg;
+		transition: color var(--theme-t), border-color var(--theme-t);
+	}
+	:global([data-theme='night']) .title-seal {
+		border-color: color-mix(in srgb, var(--wc-gold) 65%, transparent);
+		color: var(--wc-gold);
 	}
 	.subtitle {
 		margin: 0;

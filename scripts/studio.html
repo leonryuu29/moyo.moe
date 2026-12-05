@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>moyo 文案编辑器</title>
+<style>
+	:root { --bg: #1b1530; --card: #261d40; --ink: #f1eafc; --ink2: #c9bfe0; --ink3: #9a8fb8; --line: #3d3160; --link: #f39ac0; --ok: #8fd6a6; --bad: #ff8f8f; }
+	* { box-sizing: border-box; }
+	body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 system-ui, "Microsoft YaHei", sans-serif; }
+	header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 20px; background: #140f26; border-bottom: 1px solid var(--line); }
+	header h1 { margin: 0 12px 0 0; font-size: 1.05rem; }
+	nav { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+	nav button, .btn { border: 1px solid var(--line); background: var(--card); color: var(--ink2); border-radius: 999px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: 0.88rem; }
+	nav button[aria-current="true"] { border-color: var(--link); color: var(--link); }
+	.save { background: var(--link); color: #1b1530; border: 0; border-radius: 6px; padding: 7px 18px; font-weight: 700; cursor: pointer; }
+	.save:disabled { opacity: 0.5; cursor: default; }
+	#status { width: 100%; font-size: 0.88rem; white-space: pre-wrap; }
+	#status.ok { color: var(--ok); } #status.bad { color: var(--bad); }
+	main { max-width: 980px; margin: 0 auto; padding: 20px; }
+	.hint { color: var(--ink3); font-size: 0.85rem; margin: 0 0 16px; }
+	.item { position: relative; margin: 0 0 14px; padding: 14px 14px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+	.item > .tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+	.tools button { border: 1px solid var(--line); background: transparent; color: var(--ink3); border-radius: 4px; padding: 0 7px; cursor: pointer; }
+	.tools button:hover { color: var(--link); border-color: var(--link); }
+	.field { margin: 0 0 10px; }
+	.field > label, .group > .glabel { display: block; font-size: 0.8rem; color: var(--ink3); margin-bottom: 3px; }
+	.bi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+	.bi span { font-size: 0.72rem; color: var(--ink3); }
+	textarea, input { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: #1f1836; color: var(--ink); font: inherit; resize: vertical; }
+	textarea:focus, input:focus { outline: 2px solid var(--link); outline-offset: 0; }
+	.group { margin: 0 0 10px; padding-left: 10px; border-left: 2px solid var(--line); }
+	.add { margin-top: 2px; }
+	.dirty::after { content: " ●"; color: var(--link); }
+	@media (max-width: 640px) { .bi { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+	<h1 id="title">moyo 文案编辑器</h1>
+	<nav id="tabs"></nav>
+	<button class="save" id="save" disabled>保存</button>
+	<div id="status">载入中…</div>
+</header>
+<main>
+	<p class="hint">左边中文、右边英文，两边都要填。「+ 添加」会复制最后一条当模板。保存时会检查格式、并自动更新字体（新字不会变方块）。改完另开终端 <code>npm run dev</code> 预览，满意了再提交推送。</p>
+	<div id="panel"></div>
+</main>
+<script>
+const NAMES = {
+	profile: '名片', tagline: '签名', facts: '名片条目', k: '项目', v: '内容', languages: '语言', name: '名称', level: '水平',
+	nowUpdated: '「最近」更新于', now: '最近', label: '标签', text: '内容',
+	story: '成长年表', when: '时间', kind: '类型（edu 学业 / work 实习 / mile 里程碑）', title: '标题', note: '说明',
+	oshi: '推し', sub: '一句话', traits: '属性', tags: '标签', id: 'ID（英文，不要重复）',
+	album: '相册', src: '图片路径（放在 public/ 下）', w: '宽', h: '高', meta: '副标题',
+	skills: '能力星图', c: '星座（codex / machina / lyra / ludus）', mag: '星等（1 最亮 – 4）', short: '星图上的短名', evidence: '证据票根', url: '链接',
+	artIndex: '作品 · B站', hardcoreIndex: '作品 · GitHub', img: '图片',
+};
+const TABS = ['profile', 'now', 'story', 'oshi', 'traits', 'album', 'artIndex', 'hardcoreIndex', 'skills'];
+let data = null, tab = 'profile', dirty = false;
+const $ = (s) => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); for (const k of kids) if (k) e.append(k); return e; };
+const isL = (v) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 2 && 'zh' in v && 'en' in v;
+const mark = () => { dirty = true; $('#save').disabled = false; $('#title').classList.add('dirty'); status(''); };
+const status = (msg, cls = '') => { const s = $('#status'); s.textContent = msg; s.className = cls; };
+// 新条目：复制模板，把文字清空
+const blank = (v) => Array.isArray(v) ? [] : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blank(x)])) : typeof v === 'string' ? '' : v;
+
+function input(value, onChange, long) {
+	const e = long ? el('textarea', { rows: Math.min(6, Math.max(1, Math.ceil(String(value).length / 38))) }) : el('input', { type: typeof value === 'number' ? 'number' : 'text' });
+	e.value = value;
+	e.addEventListener('input', () => { onChange(typeof value === 'number' ? Number(e.value) : e.value); mark(); });
+	return e;
+}
+function render(value, set, key) {
+	if (isL(value)) {
+		const bi = el('div', { className: 'bi' });
+		for (const lang of ['zh', 'en']) bi.append(el('div', {}, el('span', { textContent: lang === 'zh' ? '中文' : 'English' }), input(value[lang], (x) => { value[lang] = x; }, true)));
+		return bi;
+	}
+	if (Array.isArray(value)) {
+		const box = el('div');
+		value.forEach((item, i) => {
+			const tools = el('div', { className: 'tools' });
+			const mk = (txt, title, fn) => { const b = el('button', { type: 'button', textContent: txt, title }); b.onclick = () => { fn(); mark(); draw(); }; tools.append(b); };
+			mk('↑', '上移', () => { if (i > 0) [value[i - 1], value[i]] = [value[i], value[i - 1]]; });
+			mk('↓', '下移', () => { if (i < value.length - 1) [value[i + 1], value[i]] = [value[i], value[i + 1]]; });
+			mk('✕', '删除', () => { if (confirm('删除这一条？')) value.splice(i, 1); });
+			const card = el('div', { className: 'item' }, tools, render(item, (x) => { value[i] = x; }, key));
+			box.append(card);
+		});
+		const add = el('button', { type: 'button', className: 'btn add', textContent: '+ 添加' });
+		add.onclick = () => { const tpl = value.length ? structuredClone(value[value.length - 1]) : ''; value.push(value.length ? blank(tpl) : ''); mark(); draw(); };
+		box.append(add);
+		return box;
+	}
+	if (value && typeof value === 'object') {
+		const box = el('div');
+		for (const [k, v] of Object.entries(value)) {
+			const label = NAMES[k] ?? k;
+			const wrap = el('div', { className: Array.isArray(v) || (typeof v === 'object' && !isL(v)) ? 'group' : 'field' });
+			wrap.append(el(wrap.className === 'group' ? 'div' : 'label', { className: wrap.className === 'group' ? 'glabel' : '', textContent: label }));
+			wrap.append(render(v, (x) => { value[k] = x; }, k));
+			box.append(wrap);
+		}
+		return box;
+	}
+	return input(value ?? '', set, typeof value === 'string' && value.length > 40);
+}
+function draw() {
+	const tabs = $('#tabs'); tabs.replaceChildren();
+	for (const t of TABS) {
+		const b = el('button', { type: 'button', textContent: NAMES[t] ?? t });
+		b.setAttribute('aria-current', String(t === tab));
+		b.onclick = () => { tab = t; draw(); };
+		tabs.append(b);
+	}
+	const panel = $('#panel'); panel.replaceChildren();
+	if (tab === 'now') panel.append(el('div', { className: 'field' }, el('label', { textContent: NAMES.nowUpdated }), input(data.nowUpdated, (x) => { data.nowUpdated = x; })));
+	panel.append(render(data[tab], (x) => { data[tab] = x; }, tab));
+}
+async function load() {
+	data = await (await fetch('/content')).json();
+	dirty = false; $('#save').disabled = true; $('#title').classList.remove('dirty');
+	status('已载入 src/data/content.json'); draw();
+}
+$('#save').onclick = async () => {
+	$('#save').disabled = true; status('保存中…（会顺便更新字体）');
+	const r = await fetch('/content', { method: 'POST', headers: { 'content-type': 'application/json', 'x-studio': '1' }, body: JSON.stringify(data) });
+	const j = await r.json().catch(() => ({}));
+	if (!r.ok) { $('#save').disabled = false; return status(`没保存，先改这些：\n- ${(j.errors ?? ['未知错误']).join('\n- ')}`, 'bad'); }
+	dirty = false; $('#title').classList.remove('dirty');
+	status(j.fonts?.ok ? `✓ 已保存，字体已更新（${j.fonts.msg}）` : `✓ 已保存，但字体没更新：${j.fonts?.msg ?? ''}`, j.fonts?.ok ? 'ok' : 'bad');
+};
+addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
+load().catch((e) => status(`载入失败：${e.message}`, 'bad'));
+</script>
+</body>
+</html>

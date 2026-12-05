@@ -1,7 +1,7 @@
 """把中文字体子集化成站内实际用到的字符，输出到 public/fonts/。
 
 用法（改了文案后重跑一次）：
-    python scripts/subset-fonts.py <字体源目录>
+    python scripts/subset-fonts.py [字体源目录，默认 art-drafts/font-src]
 
 字体源目录里需要（均为 SIL OFL 1.1，可商用）：
     LXGWWenKai-Regular.ttf          https://github.com/lxgw/LxgwWenKai/releases
@@ -41,9 +41,10 @@ def collect_text() -> set[str]:
 
 
 def main() -> None:
-	if len(sys.argv) != 2:
-		sys.exit(__doc__)
-	src_dir = Path(sys.argv[1])
+	# 不给参数时用本地字体源目录 art-drafts/font-src/（已 gitignore）
+	src_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'art-drafts' / 'font-src'
+	if not src_dir.is_dir():
+		sys.exit(f'找不到字体源目录：{src_dir}（见文件开头的下载地址）')
 	text = ''.join(sorted(collect_text()))
 	OUT.mkdir(parents=True, exist_ok=True)
 

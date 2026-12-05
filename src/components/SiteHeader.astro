@@ -25,7 +25,7 @@ const langHref = alt ?? (en ? '/' : '/en/');
 
 <header class="site-header">
 	<a class="brand" href={`${p}/`} aria-label={S.home} aria-current={current === 'home' ? 'page' : undefined}>
-		<span class="brand-mark" aria-hidden="true">✦</span>
+		<span class="brand-seal" lang="ja" aria-hidden="true">もよ</span>
 		<span class="brand-text">moyo.moe</span>
 	</a>
 
@@ -93,25 +93,45 @@ const langHref = alt ?? (en ? '/' : '/en/');
 		gap: 12px;
 		padding-bottom: 12px;
 	}
+	/* 页头标志：竖排小印章「もよ」+ 小号域名；白天朱印，夜里烫金 */
 	.brand {
 		display: inline-flex;
 		align-items: center;
 		gap: 10px;
-		font-family: var(--font-display);
-		font-weight: 700;
-		letter-spacing: 0.04em;
+		transition: translate 0.2s var(--ease);
 	}
-	.brand-mark {
-		display: grid;
-		place-items: center;
-		width: 30px;
-		height: 30px;
-		border-radius: 50% 46% 52% 48%;
-		color: #fff;
-		font-size: 0.85rem;
-		background: radial-gradient(circle at 35% 30%, var(--wc-gold), var(--wc-coral) 45%, var(--wc-magenta) 75%, var(--wc-violet));
-		box-shadow: 0 6px 14px -6px var(--wc-magenta);
+	.brand:hover { translate: 0 -1px; }
+	.brand-seal {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		writing-mode: vertical-rl;
+		padding: 6px 5px;
+		white-space: nowrap;
+		border: 1.5px solid color-mix(in srgb, var(--link) 72%, transparent);
+		border-radius: 5px;
+		background: color-mix(in srgb, var(--link) 8%, var(--card));
+		color: var(--link);
+		font-family: var(--font-hand);
+		font-size: 0.92rem;
+		line-height: 1;
+		letter-spacing: 0.06em;
+		rotate: -2deg;
+		transition: border-color var(--theme-t), color var(--theme-t), background-color var(--theme-t);
 	}
+	:global([data-theme='night']) .brand-seal {
+		border-color: color-mix(in srgb, var(--wc-gold) 68%, transparent);
+		background: color-mix(in srgb, var(--wc-gold) 10%, var(--card));
+		color: var(--wc-gold);
+	}
+	.brand-text {
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+		letter-spacing: 0.08em;
+		color: var(--ink-2);
+		transition: color 0.2s;
+	}
+	.brand:hover .brand-text { color: var(--ink); }
 
 	/* 主导航：手写体小标签，当前栏目画一道水彩下划线 */
 	.site-nav {

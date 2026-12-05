@@ -1,0 +1,82 @@
+// 校验 src/data/content.json：编辑器保存前和 npm run build 前都会跑。
+// 返回错误数组（中文），空数组表示通过。
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+
+const KINDS = new Set(['edu', 'work', 'mile']);
+const CONST = new Set(['codex', 'machina', 'lyra', 'ludus']);
+const EV = new Set(['github', 'bili', 'cert', 'site', 'wip']);
+const IDX = new Set(['bili', 'github', 'wip']);
+
+export function validateContent(c, publicDir) {
+	const errs = [];
+	const at = (p, m) => errs.push(`${p}：${m}`);
+	const isL = (v) => v && typeof v === 'object' && !Array.isArray(v) && 'zh' in v && 'en' in v;
+	const L = (v, p) => {
+		if (!isL(v)) return at(p, '应该是 { zh, en } 双语文字');
+		if (typeof v.zh !== 'string' || !v.zh.trim()) at(p, '中文为空');
+		if (typeof v.en !== 'string' || !v.en.trim()) at(p, '英文为空');
+	};
+	const str = (v, p) => { if (typeof v !== 'string' || !v.trim()) at(p, '不能为空'); };
+	const url = (v, p) => {
+		if (typeof v !== 'string' || !/^(https:\/\/|\/)/.test(v)) return at(p, '链接要以 https:// 或 / 开头');
+		if (v.startsWith('/') && !v.includes('#') && publicDir && /\.\w+$/.test(v) && !existsSync(join(publicDir, v))) at(p, `public 里找不到 ${v}`);
+	};
+	const arr = (v, p) => { if (!Array.isArray(v)) { at(p, '应该是列表'); return []; } return v; };
+	const tag = (v, p) => (typeof v === 'string' ? str(v, p) : L(v, p));
+
+	if (!c || typeof c !== 'object') return ['content.json 不是一个对象'];
+	L(c.profile?.tagline, '名片 · 签名');
+	arr(c.profile?.facts, '名片 · 条目').forEach((f, i) => { L(f.k, `名片条目 ${i + 1} · 项目`); L(f.v, `名片条目 ${i + 1} · 内容`); });
+	arr(c.profile?.languages, '语言').forEach((l, i) => { L(l.name, `语言 ${i + 1} · 名称`); L(l.level, `语言 ${i + 1} · 水平`); });
+	str(c.nowUpdated, '最近 · 更新于');
+	arr(c.now, '最近').forEach((n, i) => { L(n.label, `最近 ${i + 1} · 标签`); L(n.text, `最近 ${i + 1} · 内容`); });
+	arr(c.story, '成长年表').forEach((s, i) => {
+		const p = `年表 ${i + 1}`;
+		str(s.when, `${p} · 时间`);
+		if (!KINDS.has(s.kind)) at(`${p} · 类型`, '只能是 edu / work / mile');
+		L(s.title, `${p} · 标题`);
+		if (s.note !== undefined) L(s.note, `${p} · 备注`);
+	});
+	arr(c.oshi, '推し').forEach((o, i) => { str(o.name, `推し ${i + 1} · 名字`); L(o.sub, `推し ${i + 1} · 说明`); });
+	arr(c.traits, '属性').forEach((t, i) => {
+		const p = `属性 ${i + 1}`;
+		str(t.id, `${p} · ID`); L(t.title, `${p} · 标题`); L(t.note, `${p} · 说明`);
+		arr(t.tags, `${p} · 标签`).forEach((x, j) => tag(x, `${p} · 标签 ${j + 1}`));
+	});
+	arr(c.album, '相册').forEach((a, i) => {
+		const p = `相册 ${i + 1}`;
+		url(a.src, `${p} · 图片`); L(a.title, `${p} · 标题`); L(a.meta, `${p} · 副标题`);
+		if (!(a.w > 0 && a.h > 0)) at(p, '宽高要是正数');
+	});
+	const ids = new Set();
+	const perConst = {};
+	arr(c.skills, '能力星图').forEach((s, i) => {
+		const p = `星图 ${i + 1}（${s.id ?? '?'}）`;
+		str(s.id, `${p} · ID`);
+		if (ids.has(s.id)) at(p, 'ID 重复'); ids.add(s.id);
+		if (!CONST.has(s.c)) at(`${p} · 星座`, '只能是 codex / machina / lyra / ludus');
+		perConst[s.c] = (perConst[s.c] ?? 0) + 1;
+		if (![1, 2, 3, 4].includes(s.mag)) at(`${p} · 星等`, '只能是 1–4');
+		str(s.short, `${p} · 短名`); L(s.name, `${p} · 名称`); L(s.note, `${p} · 说明`);
+		arr(s.evidence, `${p} · 证据`).forEach((e, j) => {
+			if (!EV.has(e.kind)) at(`${p} · 证据 ${j + 1}`, '类型只能是 github / bili / cert / site / wip');
+			L(e.title, `${p} · 证据 ${j + 1} · 标题`);
+			if (e.url !== undefined) url(e.url, `${p} · 证据 ${j + 1} · 链接`);
+		});
+	});
+	for (const [k, n] of Object.entries(perConst)) if (n > 6) at(`星座 ${k}`, `最多 6 颗星，现在 ${n} 颗`);
+	for (const key of ['artIndex', 'hardcoreIndex']) {
+		arr(c[key], key === 'artIndex' ? '作品 · B站' : '作品 · GitHub').forEach((it, i) => {
+			const p = `${key === 'artIndex' ? '作品 · B站' : '作品 · GitHub'} ${i + 1}`;
+			if (!IDX.has(it.kind)) at(`${p} · 类型`, '只能是 bili / github / wip');
+			L(it.title, `${p} · 标题`); L(it.meta, `${p} · 副标题`); url(it.url, `${p} · 链接`);
+			if (it.img !== undefined) url(it.img, `${p} · 图片`);
+		});
+	}
+	// 隐私底线：不允许出现手机号样式的数字和明文邮箱
+	const raw = JSON.stringify(c);
+	if (/\b1[3-9]\d{9}\b/.test(raw)) errs.push('内容里像是有手机号，不能公开');
+	if (/[\w.+-]+@[\w-]+\.[\w.]+/.test(raw)) errs.push('内容里有邮箱地址：邮箱只能由「复制邮箱」按钮在浏览器里拼出来');
+	return errs;
+}
