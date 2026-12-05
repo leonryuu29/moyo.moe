@@ -214,6 +214,7 @@ for (const [name, t] of [['昼', dayTok], ['夜', nightTok]]) {
 
 // ── 7. SEO / 无障碍：跳到正文、页脚 RSS、结构化数据、sitemap lastmod ──
 const ldOf = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => {
+	if (m[1].includes('<')) fail('JSON-LD 里有未转义的 <（标题含 </script> 会截断脚本块）');
 	try { return JSON.parse(m[1]); } catch { fail('JSON-LD 不是合法 JSON'); return {}; }
 });
 for (const [url, html] of pages) {
