@@ -46,7 +46,7 @@ const T = en
 			diaryKicker: 'DIARY',
 			diaryTitle: 'Recent updates (in Chinese)',
 			zh: 'ZH',
-			sealAria: 'Seal 百代 (Momoyo) — tap three times',
+			sealAria: 'Seal 百代 (Momoyo) — tap to open',
 			cardKicker: 'POSITION ZERO',
 			cardCue: '位置について — places, please',
 			cardTitle: 'Why “moyo”?',
@@ -77,7 +77,7 @@ const T = en
 			diaryKicker: 'DIARY',
 			diaryTitle: '最近更新',
 			zh: '',
-			sealAria: '「百代」印章（连点三下）',
+			sealAria: '「百代」印章（点一下）',
 			cardKicker: 'POSITION ZERO',
 			cardCue: '位置について——各就各位',
 			cardTitle: '为什么叫 moyo？',
@@ -400,7 +400,7 @@ const orionLines = [
 		</ol>
 	</section>
 
-	{/* 彩蛋 B2：连点三下「百代」印章 → 聚光灯扫过，落下一张手写舞台卡（只有文字，不放真人图） */}
+	{/* 彩蛋 B2：点一下「百代」印章 → 聚光灯扫过，落下一张手写舞台卡（只有文字，不放真人图） */}
 	<dialog class="stagecard" data-stagecard aria-labelledby="stagecard-title">
 		<span class="spot" aria-hidden="true"></span>
 		<form method="dialog"><button class="sc-close" aria-label={T.cardClose}>×</button></form>
@@ -618,18 +618,14 @@ const orionLines = [
 		if (stage && 'IntersectionObserver' in window) {
 			new IntersectionObserver(([e]) => stage.classList.toggle('is-offscreen', !e.isIntersecting)).observe(stage);
 		}
-		// 彩蛋 B2：「百代」印章连点三下 → 舞台卡
+		// 彩蛋 B2：点一下「百代」印章 → 舞台卡
 		const seal = document.querySelector<HTMLButtonElement>('[data-seal]');
 		const card = document.querySelector<HTMLDialogElement>('[data-stagecard]');
-		let taps: number[] = [];
 		seal?.addEventListener('click', () => {
-			const t = performance.now();
-			taps = [...taps.filter((x) => t - x < 900), t];
 			seal.classList.remove('is-stamped');
 			void seal.offsetWidth;
 			seal.classList.add('is-stamped');
-			if (taps.length >= 3 && card && !card.open) {
-				taps = [];
+			if (card && !card.open) {
 				card.showModal();
 				if (soundOn()) [0, 4, 7, 11].forEach((n, i) => pluck(DORIAN[n], i * 0.11, 0.09));
 			}

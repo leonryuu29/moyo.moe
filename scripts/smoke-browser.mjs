@@ -148,6 +148,13 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 		if (left) fail(`连点立绘停手后仍残留 ${left} 颗粒子`);
 	}
 
+	// 「百代」印章：单点就打开舞台卡，点背景关闭
+	await page.locator('[data-seal]').scrollIntoViewIfNeeded();
+	await page.locator('[data-seal]').click();
+	if (!(await page.locator('[data-stagecard]').evaluate((d) => d.open))) fail('单点「百代」印章没有打开舞台卡');
+	await page.mouse.click(5, 5);
+	if (await page.locator('[data-stagecard]').evaluate((d) => d.open)) fail('点舞台卡背景没有关闭');
+
 	// 语言切换
 	await page.locator('.lang-switch').click();
 	await page.waitForURL(/\/en\/$/);
