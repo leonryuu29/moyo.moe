@@ -12,8 +12,8 @@ interface Props {
 const { locale } = Astro.props;
 const en = locale === 'en';
 const T = en
-	? { title: 'Works · moyo.moe', desc: 'moyo’s works: covers and edits on Bilibili, code on GitHub, and little web experiments.', kicker: 'WORKS · WALL', h: 'Works', intro: 'Art on Bilibili, hard stuff on GitHub, and postcards from the workbench below (written in Chinese).', unit: 'postcards', wall: 'Postcards · ZH' }
-	: { title: '作品 · moyo.moe', desc: 'moyo 的作品墙：翻唱与剪辑、代码仓库、网页小实验与视觉企划。', kicker: 'WORKS · 作品墙', h: '作品', intro: '艺术在 B站，硬核在 GitHub；下面是一张一张用胶带贴在墙上的明信片。', unit: '件', wall: '明信片' };
+	? { title: 'Works · moyo', desc: 'moyo’s works: covers and edits on Bilibili, code on GitHub, and little web experiments.', kicker: 'WORKS · WALL', h: 'Works', intro: 'Art on Bilibili, hard stuff on GitHub, and postcards from the workbench below (written in Chinese).', unit: 'postcards', wall: 'Postcards · ZH' }
+	: { title: '作品 · moyo', desc: 'moyo 的作品墙：翻唱与剪辑、代码仓库、网页小实验与视觉企划。', kicker: 'WORKS · 作品墙', h: '作品', intro: '艺术在 B站，硬核在 GitHub；下面是一张一张用胶带贴在墙上的明信片。', unit: '件', wall: '明信片' };
 
 const works = numbered((await getCollection('works', ({ data }) => !data.draft)).sort(byDateDesc));
 // 明信片轻微歪斜：按序号确定，构建结果稳定

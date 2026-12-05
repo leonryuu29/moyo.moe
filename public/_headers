@@ -15,11 +15,13 @@
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
-# 字体与立绘文件名不带哈希，缓存一周
+# 字体、立绘、相册文件名不带哈希：只缓存 1 小时，之后用 ETag 重新确认，改完图/字很快生效
 /fonts/*
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, max-age=3600, must-revalidate
 /moyo/*
-  Cache-Control: public, max-age=604800
+  Cache-Control: public, max-age=3600, must-revalidate
+/album/*
+  Cache-Control: public, max-age=3600, must-revalidate
 
 # pages.dev 预览/生产别名不进搜索引擎，只收录 moyo.moe
 https://:project.pages.dev/*

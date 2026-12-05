@@ -435,14 +435,27 @@
 				"en": "Cosplay · Reisen Udongein Inaba"
 			},
 			"meta": {
-				"zh": "南京 THO · 2024.07",
-				"en": "Nanjing THO · 2024.07"
+				"zh": "南京 THO · 2025.07",
+				"en": "Nanjing THO · 2025.07"
+			}
+		},
+		{
+			"src": "/album/cos-kimika.webp",
+			"w": 900,
+			"h": 648,
+			"title": {
+				"zh": "cos 橘希実香 ·《素晴らしき日々》",
+				"en": "Cosplay · Kimika Tachibana (Subahibi)"
+			},
+			"meta": {
+				"zh": "2025.07.21",
+				"en": "2025.07.21"
 			}
 		},
 		{
 			"src": "/album/cos-rim.webp",
-			"w": 900,
-			"h": 648,
+			"w": 600,
+			"h": 900,
 			"title": {
 				"zh": "cos 理芽 · 神椿",
 				"en": "Cosplay · RIM (KAMITSUBAKI)"
