@@ -1,0 +1,53 @@
+# admin/ 有改动 → 跑测试 → 发布到 Cloudflare Pages 项目 moyo-admin（只有站长能登录，见 admin/README.md）
+# 复用仓库 Secret：CLOUDFLARE_API_TOKEN（Account · Cloudflare Pages · Edit）。统计用的只读 token 不经过 GitHub，直接存在 Pages 项目里。
+name: Admin
+
+on:
+  push:
+    branches: [master]
+    paths: ['admin/**', '.github/workflows/admin.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-admin
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            admin
+            .node-version
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Test (login check, middleware, stats API)
+        run: node --test admin/test/functions.test.mjs
+
+      # 第一次运行时创建项目；已存在会报错，忽略即可
+      - name: Ensure Pages project exists
+        uses: cloudflare/wrangler-action@v3
+        continue-on-error: true
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 38371aac6e6b726cb988167dcd5d0c68
+          wranglerVersion: '4.171.0'
+          command: pages project create moyo-admin --production-branch=master
+
+      - name: Publish
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 38371aac6e6b726cb988167dcd5d0c68
+          wranglerVersion: '4.171.0'
+          workingDirectory: admin
+          command: pages deploy public --project-name=moyo-admin --branch=master --commit-dirty=true

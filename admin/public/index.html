@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex, nofollow">
+	<meta name="referrer" content="no-referrer">
+	<title>moyo 后台</title>
+	<link rel="stylesheet" href="/app.css">
+	<script type="module" src="/app.js"></script>
+</head>
+<body>
+	<header class="top">
+		<div class="brand"><span class="seal" aria-hidden="true">もよ</span><span>moyo 后台</span></div>
+		<div class="filters" role="group" aria-label="时间范围">
+			<button type="button" data-days="7" aria-pressed="true">近 7 天</button>
+			<button type="button" data-days="30" aria-pressed="false">近 30 天</button>
+			<button type="button" data-days="90" aria-pressed="false">近 90 天</button>
+		</div>
+		<p class="meta" data-meta aria-live="polite">加载中…</p>
+	</header>
+
+	<main data-main>
+		<section class="notice" data-notice hidden></section>
+
+		<section class="figures" aria-label="概览">
+			<div class="hero">
+				<p class="label">访客</p>
+				<p class="hero-value" data-fig="visits">–</p>
+				<p class="delta" data-delta="visits"></p>
+			</div>
+			<div class="tile"><p class="label">浏览量</p><p class="tile-value" data-fig="views">–</p><p class="delta" data-delta="views"></p></div>
+			<div class="tile"><p class="label">人均浏览页数</p><p class="tile-value" data-fig="depth">–</p></div>
+			<div class="tile"><p class="label">今天的访客</p><p class="tile-value" data-fig="today">–</p></div>
+		</section>
+
+		<section class="card wide" aria-labelledby="t-trend">
+			<div class="card-head">
+				<h2 id="t-trend">每天的访客与浏览量</h2>
+				<ul class="legend" aria-label="图例">
+					<li><span class="key key-1" aria-hidden="true"></span>浏览量</li>
+					<li><span class="key key-2" aria-hidden="true"></span>访客</li>
+				</ul>
+			</div>
+			<div class="chart" data-chart="trend"></div>
+			<details class="table-view"><summary>看表格</summary><div data-table="trend"></div></details>
+		</section>
+
+		<div class="grid">
+			<section class="card" aria-labelledby="t-pages"><h2 id="t-pages">热门页面</h2><p class="sub">浏览量</p><div data-bars="pages"></div></section>
+			<section class="card" aria-labelledby="t-ref"><h2 id="t-ref">从哪里来</h2><p class="sub">浏览量 · 空白 = 直接打开或来源被隐藏</p><div data-bars="referers"></div></section>
+			<section class="card" aria-labelledby="t-geo"><h2 id="t-geo">国家 / 地区</h2><p class="sub">浏览量</p><div data-bars="countries"></div></section>
+			<section class="card" aria-labelledby="t-dev"><h2 id="t-dev">设备与浏览器</h2><p class="sub">浏览量</p><div data-bars="devices"></div><div class="gap"></div><div data-bars="browsers"></div></section>
+		</div>
+
+		<section class="card wide" aria-labelledby="t-ops">
+			<h2 id="t-ops">运维</h2>
+			<ul class="ops" data-ops><li class="muted">检查中…</li></ul>
+		</section>
+	</main>
+	<div class="tooltip" data-tip role="status" hidden></div>
+</body>
+</html>
