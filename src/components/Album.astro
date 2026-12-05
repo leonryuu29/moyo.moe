@@ -1,0 +1,48 @@
+---
+// 相册：cos 与 Live 照片，拍立得样式，静态无动画（悬停只 translate）。
+import { album, tx, ui, type Locale } from '../data/site';
+
+interface Props {
+	locale: Locale;
+}
+const { locale } = Astro.props;
+const t = (l: { zh: string; en: string }) => tx(l, locale);
+const TILTS = [-1.6, 1.2, -0.8, 1.8, -1.2];
+---
+
+<section id="album" class="album-sec" aria-labelledby="album-title">
+	<div class="album-head reveal">
+		<span class="album-kicker">{t(ui.album.kicker)}</span>
+		<h2 id="album-title">{t(ui.album.title)}</h2>
+	</div>
+	<ul class="album">
+		{album.map((a, i) => (
+			<li class="reveal" style={`--tilt:${TILTS[i % TILTS.length]}deg;--reveal-delay:${(i % 3) * 70}ms`}>
+				<figure class="polaroid">
+					<img src={a.src} width={a.w} height={a.h} alt={t(a.title)} loading="lazy" decoding="async" />
+					<figcaption><b>{t(a.title)}</b><span>{t(a.meta)}</span></figcaption>
+				</figure>
+			</li>
+		))}
+	</ul>
+</section>
+
+<style>
+	.album-sec { display: flex; flex-direction: column; gap: 18px; padding-bottom: clamp(40px, 6vw, 64px); }
+	.album-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+	.album-kicker { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.16em; color: var(--link); font-weight: 700; }
+	.album-head h2 { margin: 0; font-family: var(--font-display); font-size: 1.3rem; }
+	/* 瀑布流：CSS 多列，不需要脚本 */
+	.album { margin: 0; padding: 0; list-style: none; columns: 3 240px; column-gap: 22px; }
+	.album li { break-inside: avoid; margin-bottom: 26px; }
+	.polaroid {
+		margin: 0; padding: 10px 10px 12px; border-radius: 3px; background: var(--card); box-shadow: var(--shadow-paper);
+		rotate: var(--tilt); transition: rotate 0.3s var(--ease), translate 0.3s var(--ease);
+	}
+	.polaroid:hover { rotate: 0deg; translate: 0 -4px; }
+	.polaroid img { display: block; width: 100%; height: auto; border-radius: 2px; }
+	figcaption { display: flex; flex-direction: column; gap: 2px; padding: 10px 4px 0; }
+	figcaption b { font-family: var(--font-hand); font-weight: 400; font-size: 1rem; line-height: 1.4; }
+	figcaption span { font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-3); }
+	@media (prefers-reduced-motion: reduce) { .polaroid { transition: none; } }
+</style>

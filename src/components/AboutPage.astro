@@ -1,6 +1,8 @@
 ---
 // /about/ and /en/about/: profile, languages, story timeline, contact.
+import Album from './Album.astro';
 import CopyEmail from './CopyEmail.astro';
+import Traits from './Traits.astro';
 import { BILI_SPACE, GITHUB, now, nowUpdated, profile, story, tx, ui, type Locale } from '../data/site';
 
 interface Props {
@@ -39,6 +41,8 @@ const kindLabel = { edu: ui.story.edu, work: ui.story.work, mile: ui.story.mile 
 	</section>
 </div>
 
+<div class="traits-wrap"><Traits locale={locale} /></div>
+
 <section id="story" class="story-sec reveal" aria-labelledby="story-title">
 	<div class="section-head">
 		<span class="section-kicker">{t(ui.story.kicker)}</span>
@@ -55,6 +59,8 @@ const kindLabel = { edu: ui.story.edu, work: ui.story.work, mile: ui.story.mile 
 		))}
 	</ol>
 </section>
+
+<Album locale={locale} />
 
 <section id="contact" class="paper contact reveal" aria-labelledby="contact-title">
 	<span class="tape" aria-hidden="true"></span>
@@ -89,6 +95,7 @@ const kindLabel = { edu: ui.story.edu, work: ui.story.work, mile: ui.story.mile 
 	.now-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 	.now-label { margin-right: 8px; font-family: var(--font-hand); color: var(--link); }
 
+	.traits-wrap { padding-top: clamp(36px, 6vw, 56px); }
 	.story-sec { padding: clamp(36px, 6vw, 56px) 0 clamp(28px, 4vw, 40px); }
 	.section-head { margin-bottom: 18px; }
 	.section-kicker { font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.16em; color: var(--link); font-weight: 700; }

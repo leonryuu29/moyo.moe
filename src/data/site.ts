@@ -20,7 +20,7 @@ export const profile = {
 		{ k: { zh: '现居', en: 'Based in' }, v: { zh: '德国', en: 'Germany' } },
 		{ k: { zh: '来自', en: 'From' }, v: { zh: '中国 · 昆山', en: 'Kunshan, China' } },
 		{ k: { zh: '学业', en: 'Study' }, v: { zh: 'HSBI · 软件工程 · 2027 年本科毕业', en: 'BSc Software Engineering · HSBI · graduating 2027' } },
-		{ k: { zh: '游艺', en: 'Play' }, v: { zh: '东方 6 年 · 非想天则 LV5 铃仙 · maimai 内屏 15400+', en: '6 yrs of Touhou · Hisoutensoku LV5 Reisen · maimai touch-screen 15400+' } },
+		{ k: { zh: '游艺', en: 'Play' }, v: { zh: '东方 6 年 · 非想天则 LV5 铃仙 · maimai 内屏 15400+ 真極', en: '6 yrs of Touhou · Hisoutensoku LV5 Reisen · maimai touch-screen 15400+, Shin Kiwami' } },
 	],
 	languages: [
 		{ name: { zh: '中文', en: 'Chinese' }, level: { zh: '母语', en: 'Native' } },
@@ -33,7 +33,7 @@ export const profile = {
 /* ── NOW ── */
 export const now: { label: L; text: L }[] = [
 	{ label: { zh: '在学', en: 'Studying' }, text: { zh: '软件工程最后一个学期', en: 'Final semester of Software Engineering' } },
-	{ label: { zh: '备考', en: 'Exams' }, text: { zh: '期末考试 1 月 4 日至 26 日；IELTS 目标 6.5–7.0，1–2 月应考', en: 'Finals Jan 4–26; IELTS (target 6.5–7.0) in Jan–Feb' } },
+	{ label: { zh: '备考', en: 'Exams' }, text: { zh: '期末考试 1 月 4 日至 12 日；IELTS 目标 6.5–7.0，1–2 月应考', en: 'Finals Jan 4–12; IELTS (target 6.5–7.0) in Jan–Feb' } },
 	{ label: { zh: '在做', en: 'Building' }, text: { zh: '结月缘桌宠 v0.4（语音合成 + 口型同步），以及这座小站', en: 'Yukari desktop pet v0.4 (voice + lip-sync) and this site' } },
 ];
 export const nowUpdated = '2026-12';
@@ -47,8 +47,8 @@ export const story: { when: string; kind: StoryKind; title: L; note?: L }[] = [
 	{ when: '2024.12', kind: 'mile', title: { zh: '学业奖学金 · 第一学年', en: 'Academic scholarship · first year' } },
 	{ when: '2025', kind: 'work', title: { zh: '江苏帝联 · AI 应用与 EDR 部署实习', en: 'Jiangsu Dilian · AI apps & EDR deployment intern' }, note: { zh: '做了劳动法数字人和 Dify 工作流', en: 'Built a labor-law digital human and Dify workflows' } },
 	{ when: '2025', kind: 'mile', title: { zh: '学业奖学金 · 年级前 5%', en: 'Academic scholarship · top 5%' } },
-	{ when: '2025.12', kind: 'work', title: { zh: '魏德米勒（上海）· PAPPS 部门 · 自动化应用实习', en: 'Weidmüller Shanghai · PAPPS · automation intern' }, note: { zh: '至 2026.02，PLC 与远程 IO 调试', en: 'Until 2026.02 · PLC and remote I/O testing' } },
-	{ when: '2026.05', kind: 'mile', title: { zh: '德语 telc C1 Hochschule', en: 'German telc C1 Hochschule' } },
+	{ when: '2025.12', kind: 'work', title: { zh: '魏德米勒（上海）· APS/ASN 部门 · 自动化应用实习', en: 'Weidmüller Shanghai · APS/ASN · automation intern' }, note: { zh: '至 2026.02，PLC 与远程 IO 调试', en: 'Until 2026.02 · PLC and remote I/O testing' } },
+	{ when: '2026.11', kind: 'mile', title: { zh: '德语 telc C1 Hochschule', en: 'German telc C1 Hochschule' } },
 	{ when: '2026.11', kind: 'mile', title: { zh: 'CeVIO AI 简中汉化工具开源', en: 'Open-sourced a CeVIO AI zh-CN localization kit' } },
 	{ when: '2026.12', kind: 'mile', title: { zh: 'moyo.moe 上线', en: 'moyo.moe goes live' } },
 	{ when: '2027.06', kind: 'edu', title: { zh: '本科毕业 · HSBI 软件工程', en: 'BSc graduation · HSBI Software Engineering' } },
@@ -118,7 +118,7 @@ export const constellations: { id: ConstellationId; name: L; latin: string; hue:
 	},
 ];
 
-const bili = (title: L, url = `${BILI_SPACE}/upload/video`): Evidence => ({ kind: 'bili', title, url });
+const bili = (title: L, url: string): Evidence => ({ kind: 'bili', title, url });
 const BV = (id: string) => `https://www.bilibili.com/video/${id}/`;
 export const VIDEOS = {
 	namida: BV('BV1G3cCzZEKd'), // [留学纪念] ナミダと流星 · maimai 内屏手元
@@ -163,15 +163,15 @@ export const skills: Skill[] = [
 		evidence: [bili({ zh: '《文乃的幸福理论》指弹', en: 'Fumino’s theory of happiness · fingerstyle' }, VIDEOS.fumino), bili({ zh: '萃梦想「碎月」指弹', en: 'Touhou “Broken Moon” · fingerstyle' }, VIDEOS.brokenMoon)] },
 	{ id: 'edit', c: 'lyra', mag: 2, short: 'Edit', name: { zh: '剪辑与歌词 PV', en: 'Video editing & lyric PVs' },
 		note: { zh: 'Premiere 与剪映；实习时获评「优秀剪辑」。', en: 'Premiere and CapCut; named "Outstanding Editor" as an intern.' },
-		evidence: [bili({ zh: 'B站投稿', en: 'Bilibili uploads' })] },
+		evidence: [] },
 	{ id: 'sd', c: 'lyra', mag: 3, short: 'SD', name: { zh: 'AI 绘图', en: 'AI image generation' },
 		note: { zh: '用 Stable Diffusion 做过海外推广素材。', en: 'Made marketing assets with Stable Diffusion.' }, evidence: [] },
 	// Ludus
 	{ id: 'german', c: 'ludus', mag: 1, short: 'DE C1', name: { zh: '德语', en: 'German' },
 		note: { zh: 'telc C1 Hochschule，在德国读书和生活。', en: 'telc C1 Hochschule; studying and living in Germany.' },
-		evidence: [{ kind: 'cert', title: { zh: 'telc C1 Hochschule · 2026.05', en: 'telc C1 Hochschule · 2026.05' } }] },
+		evidence: [{ kind: 'cert', title: { zh: 'telc C1 Hochschule · 2026.11', en: 'telc C1 Hochschule · 2026.11' } }] },
 	{ id: 'maimai', c: 'ludus', mag: 2, short: 'maimai', name: { zh: 'maimai DX', en: 'maimai DX' },
-		note: { zh: 'DX Rating 15400+，内屏玩家：拍屏幕，不拍外键。', en: 'DX Rating 15400+. A touch-screen player: I hit the screen, not the outer buttons.' },
+		note: { zh: 'DX Rating 15400+，拿到了真極。内屏玩家：拍屏幕，不拍外键。', en: 'DX Rating 15400+ with the Shin Kiwami plate. A touch-screen player: I hit the screen, not the outer buttons.' },
 		evidence: [bili({ zh: 'ナミダと流星 · 内屏手元', en: 'Namida to Ryuusei · touch-screen hand-cam' }, VIDEOS.namida)] },
 	{ id: 'english', c: 'ludus', mag: 2, short: 'EN', name: { zh: '英语', en: 'English' },
 		note: { zh: 'CET-4/6 一次过，正在备考 IELTS。', en: 'Passed CET-4/6 first try; preparing for IELTS.' },
@@ -180,7 +180,7 @@ export const skills: Skill[] = [
 		note: { zh: '1716 条界面文本、校验器和卫星程序集构建脚本。', en: '1,716 UI strings, a QA validator and satellite-assembly build scripts.' },
 		evidence: [gh('cevio-ai-zh-cn')] },
 	{ id: 'touhou', c: 'ludus', mag: 2, short: 'Touhou', name: { zh: '东方 Project · 非想天则', en: 'Touhou · Hisoutensoku' },
-		note: { zh: '2020 年高一入坑，第 6 年。非想天则（TH12.3）LV5 铃仙·优昙华院·因幡，德国最强铃仙，欢迎找我约战！平时也玩英雄联盟、如龙、BLACK SOULS 和 galgame。', en: 'Six years into Touhou since 2020. LV5 Reisen Udongein Inaba in Hisoutensoku (TH12.3), the strongest Reisen in Germany: challengers welcome! Also into League of Legends, Yakuza, BLACK SOULS and visual novels.' },
+		note: { zh: '2020 年高一入坑，第 6 年。非想天则（TH12.3）LV5 铃仙·优昙华院·因幡，德国最强铃仙，欢迎找我约战！平时也玩 maimai、英雄联盟、如龙、BLACK SOULS 和 galgame。', en: 'Six years into Touhou since 2020. LV5 Reisen Udongein Inaba in Hisoutensoku (TH12.3), the strongest Reisen in Germany: challengers welcome! Also into maimai, League of Legends, Yakuza, BLACK SOULS and visual novels.' },
 		evidence: [bili({ zh: '非想天则 · 铃仙对战录像', en: 'Hisoutensoku · Reisen match replay' }, VIDEOS.hisoutensoku)] },
 	{ id: 'japanese', c: 'ludus', mag: 4, short: 'JA', name: { zh: '日语', en: 'Japanese' },
 		note: { zh: '入门。', en: 'Beginner.' }, evidence: [] },
@@ -204,9 +204,40 @@ export const hardcoreIndex: IndexItem[] = [
 	{ kind: 'github', title: { zh: 'yolov3-traffic-counter', en: 'yolov3-traffic-counter' }, meta: { zh: 'YOLOv3 · OpenCV', en: 'YOLOv3 · OpenCV' }, url: `${GITHUB}/yolov3-traffic-counter` },
 ];
 
+/* ── 属性 · 我の推し（首页摘要，关于我页完整） ── */
+export type Tag = string | L;
+export const oshi: { name: string; sub: L }[] = [
+	{ name: '結月ゆかり', sub: { zh: '桌宠就是为她做的', en: 'The desktop pet is for her' } },
+	{ name: 'ReoNa', sub: { zh: '2024 上海 5th 巡演到场', en: 'Saw her 5th anniversary tour in Shanghai' } },
+	{ name: '小山百代', sub: { zh: '「moyo」这个名字的由来', en: 'Where the name “moyo” comes from' } },
+];
+export const traits: { id: string; title: L; tags: Tag[]; note: L }[] = [
+	{ id: 'touhou', title: { zh: '東方 Project', en: 'Touhou Project' }, tags: [{ zh: '6 年目', en: 'Year 6' }, { zh: '非想天则 LV5 铃仙', en: 'Hisoutensoku LV5 Reisen' }, '魂音泉 TAMAONSEN'],
+		note: { zh: '2020 年高一入坑。同人音乐最爱魂音泉，签名 CD 一直好好收着。', en: 'Hooked since 2020. Favorite doujin circle: TAMAONSEN; their signed CD is on my shelf.' } },
+	{ id: 'vocaloid', title: { zh: 'ボカロ · 术力口', en: 'Vocaloid' }, tags: ['40mP', 'wotaku', 'R Sound Design', 'Thoma', '夏代孝明'],
+		note: { zh: '初中开始听。年度歌手连着三年都是初音ミク，今年说不定要换人了。', en: 'Listening since middle school. Hatsune Miku topped my year three times in a row; this year might be different.' } },
+	{ id: 'revue', title: { zh: '少女☆歌劇 レヴュースタァライト', en: 'Revue Starlight' }, tags: ['愛城華恋', '露崎まひる', '小山百代'],
+		note: { zh: '因为喜欢小山百代（もよもよ），才有了 moyo 这个名字。2025 年初去日本看了 4th「Starry Ocean」。', en: 'I love Momoyo Koyama, hence the name moyo. Flew to Japan for the 4th live “Starry Ocean” in early 2025.' } },
+	{ id: 'music', title: { zh: '耳机里', en: 'On repeat' }, tags: ['JPOP', { zh: '音游曲', en: 'Rhythm-game songs' }, { zh: 'gal 纯音乐', en: 'Visual-novel OSTs' }, '川谷絵音', { zh: '凯尔特 · 多利亚调式', en: 'Celtic · Dorian' }],
+		note: { zh: '口味很杂，最喜欢能让人安静下来的曲子。偶尔补番。', en: 'Eclectic, but I love music that makes the room go quiet. Some anime now and then.' } },
+	{ id: 'live', title: { zh: 'Live 足迹', en: 'Live shows' }, tags: ['ReoNa', 'Roselia', 'Ichika', { zh: 'スタァライト 4th', en: 'Starlight 4th' }],
+		note: { zh: '很喜欢跑 Live 展，台下喊到嗓子哑也值。', en: 'I love going to lives, even if I lose my voice.' } },
+	{ id: 'travel', title: { zh: '去过的地方', en: 'Been to' }, tags: [{ zh: '日本', en: 'Japan' }, { zh: '新加坡', en: 'Singapore' }, { zh: '荷兰', en: 'Netherlands' }, { zh: '德国', en: 'Germany' }],
+		note: { zh: '还想去更多地方。', en: 'More places to come.' } },
+];
+
+/* ── 相册：cos 与 Live（照片都已重新编码、去掉元数据） ── */
+export const album: { src: string; w: number; h: number; title: L; meta: L }[] = [
+	{ src: '/album/cos-reisen.webp', w: 506, h: 900, title: { zh: 'cos 鈴仙・優曇華院・イナバ', en: 'Cosplay · Reisen Udongein Inaba' }, meta: { zh: '南京 THO · 2024.07', en: 'Nanjing THO · 2024.07' } },
+	{ src: '/album/cos-kimika.webp', w: 900, h: 648, title: { zh: 'cos 橘希実香 ·《素晴らしき日々》', en: 'Cosplay · Kimika Tachibana (Subahibi)' }, meta: { zh: '2025.07.21', en: '2025.07.21' } },
+	{ src: '/album/reona-stage.webp', w: 900, h: 675, title: { zh: 'ReoNa 5th Anniversary Concert Tour', en: 'ReoNa 5th Anniversary Concert Tour' }, meta: { zh: '上海 · 2024.08.03', en: 'Shanghai · 2024.08.03' } },
+	{ src: '/album/reona-standee.webp', w: 828, h: 900, title: { zh: '会场外的花篮与立牌', en: 'Flower stands and standee outside the venue' }, meta: { zh: '上海 · 2024.08.03', en: 'Shanghai · 2024.08.03' } },
+	{ src: '/album/elysion-cd.webp', w: 800, h: 665, title: { zh: '魂音泉《Elysion》签名 CD', en: 'TAMAONSEN “Elysion”, signed' }, meta: { zh: '東方同人音乐', en: 'Touhou doujin music' } },
+];
+
 /* ── UI strings ── */
 export const ui = {
-	nav: { works: { zh: '作品', en: 'Works' }, logs: { zh: '日志', en: 'Logs' }, about: { zh: '关于', en: 'About' } },
+	nav: { works: { zh: '作品', en: 'Works' }, logs: { zh: '日志', en: 'Logs' }, about: { zh: '关于我', en: 'About me' } },
 	zhOnly: { zh: '', en: 'ZH' },
 	atlas: {
 		kicker: { zh: 'SKILLS · 能力星图', en: 'SKILLS · STAR ATLAS' },
@@ -221,5 +252,7 @@ export const ui = {
 	profile: { kicker: { zh: 'PROFILE · 藏书票', en: 'PROFILE · EX LIBRIS' }, now: { zh: '最近', en: 'Now' }, langs: { zh: '语言', en: 'Languages' }, more: { zh: '完整履历', en: 'Full story' } },
 	story: { kicker: { zh: 'STORY · 成长年表', en: 'STORY · TIMELINE' }, edu: { zh: '学业', en: 'EDU' }, work: { zh: '实习', en: 'WORK' }, mile: { zh: '里程碑', en: 'MILESTONE' } },
 	contact: { kicker: { zh: 'CONTACT · 来信', en: 'CONTACT' }, copy: { zh: '复制邮箱', en: 'Copy email' }, copied: { zh: '已复制', en: 'Copied' }, line: { zh: '合作、友链、约战非想天则，或只是打个招呼，都欢迎来信。', en: 'Collabs, link exchanges, a Hisoutensoku match, or just saying hi — write anytime.' } },
+	traits: { kicker: { zh: 'TRAITS · 属性 / 我の推し', en: 'TRAITS · FAVORITES' }, title: { zh: '二次元成分表', en: 'What I’m made of' }, oshi: { zh: '推し', en: 'Oshi' }, more: { zh: '看相册', en: 'See the album' } },
+	album: { kicker: { zh: 'ALBUM · 相册', en: 'ALBUM' }, title: { zh: 'cos 与 Live 的小纪念', en: 'Cosplay & live keepsakes' } },
 	worksIndex: { art: { zh: '艺术 · B站', en: 'Art · Bilibili' }, hard: { zh: '硬核 · GitHub', en: 'Hardcore · GitHub' } },
 } as const;

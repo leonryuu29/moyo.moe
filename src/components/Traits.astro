@@ -1,0 +1,79 @@
+---
+// 属性 · 我の推し：首页和「关于我」共用。首页传 moreHref，在末尾放「看相册」入口。
+import { oshi, traits, tx, ui, type Locale, type Tag } from '../data/site';
+
+interface Props {
+	locale: Locale;
+	moreHref?: string;
+}
+const { locale, moreHref } = Astro.props;
+const t = (l: { zh: string; en: string }) => tx(l, locale);
+const tag = (x: Tag) => (typeof x === 'string' ? x : t(x));
+---
+
+<section id="traits" class="traits" aria-labelledby="traits-title">
+	<div class="traits-head reveal">
+		<span class="traits-kicker">{t(ui.traits.kicker)}</span>
+		<h2 id="traits-title">{t(ui.traits.title)}</h2>
+	</div>
+
+	<div class="oshi reveal" style="--reveal-delay:60ms">
+		<span class="oshi-label">{t(ui.traits.oshi)}</span>
+		<ul>
+			{oshi.map((o) => (<li lang="ja"><b>{o.name}</b><span lang={locale === 'en' ? 'en' : 'zh-CN'}>{t(o.sub)}</span></li>))}
+		</ul>
+	</div>
+
+	<ul class="trait-grid">
+		{traits.map((g, i) => (
+			<li class="trait reveal" style={`--reveal-delay:${(i % 3) * 70}ms`}>
+				<h3>{t(g.title)}</h3>
+				<p class="trait-tags">{g.tags.map((x) => <span>{tag(x)}</span>)}</p>
+				<p class="trait-note">{t(g.note)}</p>
+			</li>
+		))}
+	</ul>
+
+	{moreHref && <a class="traits-more" href={moreHref}>{t(ui.traits.more)} →</a>}
+</section>
+
+<style>
+	.traits { display: flex; flex-direction: column; gap: 18px; padding-bottom: clamp(40px, 6vw, 64px); }
+	.traits-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+	.traits-kicker { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.16em; color: var(--link); }
+	.traits-head h2 { margin: 0; font-family: var(--font-display); font-size: 1.45rem; }
+
+	/* 推し：三枚手写名牌 */
+	.oshi { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+	.oshi-label {
+		padding: 4px 10px; border: 1.5px solid var(--link); border-radius: 3px; rotate: -4deg;
+		font-family: var(--font-hand); color: var(--link); font-size: 1rem;
+	}
+	.oshi ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 10px 14px; }
+	.oshi li {
+		display: flex; flex-direction: column; gap: 2px; padding: 8px 14px; border-radius: 6px;
+		background: var(--card); box-shadow: var(--shadow-paper);
+	}
+	.oshi li:nth-child(2) { rotate: 0.8deg; }
+	.oshi li:nth-child(3) { rotate: -0.6deg; }
+	.oshi b { font-family: var(--font-display); font-size: 1.1rem; }
+	.oshi li span { font-size: 0.8rem; color: var(--ink-3); }
+
+	.trait-grid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+	.trait {
+		display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 14px; border-radius: 6px;
+		background: var(--card); box-shadow: var(--shadow-paper);
+		border-top: 3px solid color-mix(in srgb, var(--link) 45%, transparent);
+	}
+	.trait h3 { margin: 0; font-family: var(--font-display); font-size: 1.02rem; line-height: 1.4; }
+	.trait-tags { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+	.trait-tags span {
+		padding: 2px 8px; border: 1.5px dashed var(--line-strong); border-radius: 999px;
+		font-size: 0.8rem; color: var(--ink-2); white-space: nowrap;
+	}
+	.trait-note { margin: 0; font-size: 0.88rem; color: var(--ink-2); }
+	.traits-more { align-self: flex-end; color: var(--link); font-weight: 600; }
+
+	@media (max-width: 900px) { .trait-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+	@media (max-width: 560px) { .trait-grid { grid-template-columns: minmax(0, 1fr); } }
+</style>

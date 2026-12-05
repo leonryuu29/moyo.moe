@@ -5,6 +5,7 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 import { byDateDesc, fmtMonthDay } from '../lib/entries';
 import ProfileCard from './ProfileCard.astro';
 import SkillAtlas from './SkillAtlas.astro';
+import Traits from './Traits.astro';
 import type { Locale } from '../data/site';
 
 interface Props {
@@ -287,6 +288,8 @@ const orionLines = [
 	</section>
 
 	<ProfileCard locale={locale} aboutHref={`${p}/about/`} />
+
+	<Traits locale={locale} moreHref={`${p}/about/#album`} />
 
 	<SkillAtlas locale={locale} />
 
