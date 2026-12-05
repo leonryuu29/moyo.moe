@@ -296,6 +296,40 @@ html[data-paused] *::after {
 	animation-play-state: paused !important;
 }
 
+/* ── 昼夜过场：只在点印章的这一下生效（.theme-vt），不影响翻页的淡入淡出 ── */
+html.theme-vt::view-transition-old(root),
+html.theme-vt::view-transition-new(root) {
+	animation: none;
+}
+html.theme-vt *,
+html.theme-vt *::before,
+html.theme-vt *::after {
+	transition: none !important;
+}
+
+/* ── 滚动景深：背景水彩随页面滚动慢慢上移，速度各不相同（纯 CSS，不支持的浏览器保持静止） ── */
+@supports (animation-timeline: scroll()) {
+	@media (prefers-reduced-motion: no-preference) {
+		.wash {
+			animation-name: drift, wash-depth;
+			animation-duration: 38s, auto;
+			animation-timing-function: var(--ease), linear;
+			animation-iteration-count: infinite, 1;
+			animation-direction: alternate, normal;
+			animation-fill-mode: none, both;
+			animation-timeline: auto, scroll(root);
+		}
+		.wash-a { --depth: -9vh; }
+		.wash-b { --depth: -16vh; animation-duration: 46s, auto; animation-delay: -12s, 0s; }
+		.wash-c { --depth: -6vh; animation-duration: 52s, auto; animation-delay: -24s, 0s; }
+	}
+}
+@keyframes wash-depth {
+	to {
+		translate: 0 var(--depth, -8vh);
+	}
+}
+
 /* ── 页面之间的原生淡入淡出（不支持的浏览器直接跳转） ── */
 @media (prefers-reduced-motion: no-preference) {
 	@view-transition {

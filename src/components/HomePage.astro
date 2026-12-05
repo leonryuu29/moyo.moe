@@ -37,6 +37,10 @@ const T = en
 			stageAria: 'Tap Yukari',
 			stageCaption: 'Yukari · mascot',
 			stageHint: 'tap her ☆',
+			stageHintSound: "pluck Orion's stars ♪",
+			soundOff: 'Star strings ♪',
+			soundOn: 'Star strings ♪ on',
+			fortuneAgain: 'Draw again',
 			exploreKicker: 'EXPLORE',
 			exploreTitle: 'Around the site',
 			diaryKicker: 'DIARY',
@@ -56,6 +60,10 @@ const T = en
 			stageAria: '点点结月ゆかり',
 			stageCaption: 'ゆかり · 看板娘',
 			stageHint: '点点她试试 ☆',
+			stageHintSound: '点猎户座的星星拨弦 ♪',
+			soundOff: '拨星 ♪',
+			soundOn: '拨星 ♪ 开',
+			fortuneAgain: '换一签',
 			exploreKicker: 'EXPLORE',
 			exploreTitle: '小站分区',
 			diaryKicker: 'DIARY',
@@ -180,7 +188,7 @@ const O = {
 	saiph: { x: 226, y: 410, r: 8, tone: '', d: 2.7 },
 	rigel: { x: 414, y: 396, r: 12.5, tone: 'cool', d: 1.2 },
 };
-const orionStars = Object.values(O);
+const orionStars = Object.entries(O).map(([key, s]) => ({ key, ...s }));
 // 两点之间画一条略带弧度的“手绘”线
 const wobble = (a: { x: number; y: number }, b: { x: number; y: number }, k = 0.06) => {
 	const mx = (a.x + b.x) / 2 - (b.y - a.y) * k;
@@ -205,6 +213,17 @@ const orionLines = [
 			<i style={`--x:${st.x}%;--y:${st.y}%;--s:${st.s}px;--d:-${st.d}s;--t:${st.t}s`} />
 		))}
 		<span class="meteor" data-meteor></span>
+		<svg class="moon" viewBox="-50 -50 100 100" data-moon hidden>
+			<defs>
+				<radialGradient id="moon-halo">
+					<stop offset="0.4" stop-color="#ffe9b8" stop-opacity="0.22" />
+					<stop offset="1" stop-color="#ffe9b8" stop-opacity="0" />
+				</radialGradient>
+			</defs>
+			<circle class="moon-glow" r="48" fill="url(#moon-halo)" />
+			<circle class="moon-dark" r="20" />
+			<path class="moon-lit" data-moon-lit d="" />
+		</svg>
 	</div>
 
 	<section class="hero" aria-labelledby="hero-title" data-hero>
@@ -229,8 +248,12 @@ const orionLines = [
 
 			<aside class="fortune reveal" style="--reveal-delay:320ms" aria-label={T.fortuneLabel} data-fortunes={JSON.stringify(fortunes)}>
 				<span class="tape tape-fortune" aria-hidden="true"></span>
-				<span class="fortune-head">{T.fortuneHead} <span data-fortune-date></span></span>
+				<span class="fortune-head">{T.fortuneHead} <span data-fortune-date></span> <span class="moon-name" data-moon-name></span></span>
 				<p class="fortune-text" data-fortune>{fortunes[0]}</p>
+				<p class="fortune-foot">
+					<span class="fortune-no" data-fortune-no></span>
+					<button type="button" class="fortune-again" data-fortune-again>{T.fortuneAgain} ↻</button>
+				</p>
 			</aside>
 		</div>
 
@@ -267,7 +290,7 @@ const orionLines = [
 					</g>
 					<g class="orion-stars">
 						{orionStars.map((s) => (
-							<g transform={`translate(${s.x} ${s.y}) scale(${s.r / 10})`}>
+							<g transform={`translate(${s.x} ${s.y}) scale(${s.r / 10})`} data-o={s.key}>
 								<circle r="9" class="orion-halo" />
 								<use href="#spark" class={`orion-star ${s.tone}`} style={`--d:-${s.d}s`} />
 							</g>
@@ -284,7 +307,8 @@ const orionLines = [
 			<p class="bubble" data-bubble role="status" aria-live="polite" hidden></p>
 			<figcaption class="stage-caption">
 				<span>{T.stageCaption}</span>
-				<span class="stage-hint">{T.stageHint}</span>
+				<span class="stage-hint"><span class="hint-plain">{T.stageHint}</span><span class="hint-sound">{T.stageHintSound}</span></span>
+				<button type="button" class="sound-chip" data-sound-toggle data-on={T.soundOn} data-off={T.soundOff} aria-pressed="false"><span data-sound-label>{T.soundOff}</span></button>
 			</figcaption>
 			<span class="vertical-note" aria-hidden="true">オリオンを見上げて</span>
 		</figure>
@@ -355,6 +379,7 @@ const orionLines = [
 	</section>
 	<script>
 		// 由 Astro 打包成外部模块（受 CSP 'self' 放行），星签数据经 data-fortunes 传入
+		import { DORIAN, bindSoundToggles, pluck, soundOn } from '../scripts/sound';
 		type Theme = 'day' | 'night';
 		const root = document.documentElement;
 		const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -370,8 +395,47 @@ const orionLines = [
 		const day = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);
 		const f = document.querySelector('[data-fortune]');
 		const fd = document.querySelector('[data-fortune-date]');
-		if (f && fortunes.length) f.textContent = fortunes[((day * 7) % fortunes.length + fortunes.length) % fortunes.length];
+		let fi = ((day * 7) % fortunes.length + fortunes.length) % fortunes.length;
+		const fno = document.querySelector('[data-fortune-no]');
+		const showFortune = () => {
+			if (f && fortunes.length) f.textContent = fortunes[fi];
+			if (fno) fno.textContent = `No.${String(fi + 1).padStart(2, '0')} / ${fortunes.length}`;
+		};
+		showFortune();
 		if (fd) fd.textContent = `${now.getMonth() + 1}.${String(now.getDate()).padStart(2, '0')}`;
+		// 换一签：按顺序翻到下一句，纸签轻轻抬一下
+		document.querySelector('[data-fortune-again]')?.addEventListener('click', () => {
+			if (!fortunes.length) return;
+			fi = (fi + 1) % fortunes.length;
+			showFortune();
+			f?.classList.remove('flip');
+			void (f as HTMLElement | null)?.offsetWidth;
+			f?.classList.add('flip');
+		});
+
+		// 真实月相：按访客当天的日期算，夜空里画出这一天的月亮
+		const SYN = 29.530588853;
+		const age = (((now.getTime() / 864e5 - Date.UTC(2000, 0, 6, 18, 14) / 864e5) % SYN) + SYN) % SYN;
+		const phase = age / SYN;
+		const MOONS = root.lang === 'en'
+			? ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent']
+			: ['新月', '蛾眉月', '上弦月', '盈凸月', '满月', '亏凸月', '下弦月', '残月'];
+		const moonName = MOONS[Math.floor(phase * 8 + 0.5) % 8];
+		const mn = document.querySelector('[data-moon-name]');
+		if (mn) mn.textContent = `· ${moonName}`;
+		const moon = document.querySelector<SVGElement>('[data-moon]');
+		const lit = document.querySelector('[data-moon-lit]');
+		if (moon && lit) {
+			const R = 20;
+			const k = Math.cos(2 * Math.PI * phase);
+			const rx = (Math.abs(k) * R).toFixed(2);
+			const waxing = phase < 0.5;
+			const limb = waxing ? `M0,${-R} A${R},${R} 0 0 1 0,${R}` : `M0,${-R} A${R},${R} 0 0 0 0,${R}`;
+			const sweep = waxing ? (k > 0 ? 0 : 1) : (k > 0 ? 1 : 0);
+			lit.setAttribute('d', `${limb} A${rx},${R} 0 0 ${sweep} 0,${-R} Z`);
+			moon.removeAttribute('hidden');
+			moon.setAttribute('aria-label', moonName);
+		}
 
 		// 点击立绘：台词便签 + 符号粒子
 		const en = root.lang === 'en';
@@ -384,6 +448,13 @@ const orionLines = [
 					day: ['欢迎来到 moyo 的绘本！', '今天先写代码，还是先调一段歌？', '白天也要偷偷收集星星。', '桌面上的我也在慢慢长大哦。'],
 					night: ['嘘——星星在说悄悄话。', '你看，那是猎户座的腰带。', 'v0.4 的桌宠版我，已经会开口说话了。', '晚安之前，再看一会儿星空吧。'],
 				};
+		// 按访客当地时间的问候（每次打开页面，第一次点她时说）
+		const hour = now.getHours();
+		const timely = en
+			? hour < 5 ? "It's this late and you're still up?" : hour < 10 ? "Good morning! Let's do our best today." : ''
+			: hour < 5 ? '都这么晚了，还不睡吗？' : hour < 10 ? '早上好！今天也一起加油吧。' : '';
+		const poke5 = en ? 'Poke me again and my bunny ears will puff up!' : '再戳下去，兔耳朵要炸毛了！';
+		const poke10 = en ? 'Fine, fine. Head pat certified ✓' : '好啦好啦，摸头认证 ✓';
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 		const stage = document.querySelector<HTMLElement>('[data-stage]');
 		const bubble = document.querySelector<HTMLElement>('[data-bubble]');
@@ -410,22 +481,88 @@ const orionLines = [
 		};
 		let last = -1;
 		let hideTimer: number | undefined;
+		const say = (text: string) => {
+			if (!bubble) return;
+			bubble.textContent = text;
+			bubble.hidden = false;
+			bubble.classList.remove('pop');
+			void bubble.offsetWidth;
+			bubble.classList.add('pop');
+			clearTimeout(hideTimer);
+			hideTimer = window.setTimeout(() => { bubble.hidden = true; }, 3600);
+		};
+		const replay = (el: Element, cls: string) => {
+			el.classList.remove(cls);
+			void (el as HTMLElement).getBoundingClientRect();
+			el.classList.add(cls);
+		};
+
+		// 拨星：打开声音后，点猎户座的星星会拨出 D Dorian 的音；按顺序点腰带三星会弹一段琶音
+		const NOTE: Record<string, number> = {
+			meissa: DORIAN[15], betelgeuse: DORIAN[4], bellatrix: DORIAN[10], alnitak: DORIAN[7],
+			alnilam: DORIAN[9], mintaka: DORIAN[11], saiph: DORIAN[0], rigel: DORIAN[5],
+		};
+		const orionGroups = [...document.querySelectorAll<SVGGElement>('[data-o]')];
+		const belt: string[] = [];
+		let beltAt = 0;
+		const hitStar = (ev: MouseEvent): SVGGElement | null => {
+			if (!ev.clientX && !ev.clientY) return null;
+			let best: SVGGElement | null = null;
+			let bestD = 26;
+			for (const g of orionGroups) {
+				const r = g.getBoundingClientRect();
+				const d = Math.hypot(ev.clientX - (r.left + r.width / 2), ev.clientY - (r.top + r.height / 2));
+				if (d < bestD) { bestD = d; best = g; }
+			}
+			return best;
+		};
+		const playBelt = () => {
+			[DORIAN[7], DORIAN[9], DORIAN[11], DORIAN[13], DORIAN[15]].forEach((n, i) => pluck(n, i * 0.13, 0.1));
+			for (const g of orionGroups) if (/^(alnitak|alnilam|mintaka)$/.test(g.dataset.o ?? '')) replay(g, 'ping');
+			if (current() === 'night') window.setTimeout(shoot, 500);
+			else say(en ? 'No meteors in daylight. Try again tonight?' : '白天看不到流星，晚上再来试试？');
+		};
+
+		let pokes = 0;
+		let pokeAt = 0;
+		let greeted = false;
 		if (stage && bubble) {
 			stage.addEventListener('click', (ev) => {
+				if (soundOn()) {
+					const g = hitStar(ev);
+					const key = g?.dataset.o;
+					if (g && key) {
+						pluck(NOTE[key]);
+						replay(g, 'ping');
+						const t = performance.now();
+						if (t - beltAt > 4000) belt.length = 0;
+						beltAt = t;
+						belt.push(key);
+						const seq = belt.slice(-3).join();
+						if (seq === 'alnitak,alnilam,mintaka' || seq === 'mintaka,alnilam,alnitak') { belt.length = 0; window.setTimeout(playBelt, 260); }
+						return;
+					}
+				}
 				burst(ev);
+				const t = performance.now();
+				pokes = t - pokeAt < 1500 ? pokes + 1 : 1;
+				pokeAt = t;
+				if (pokes === 5 || pokes === 10) {
+					if (!reduce.matches) replay(stage, 'shake');
+					say(pokes === 5 ? poke5 : poke10);
+					if (pokes === 10) pokes = 0;
+					return;
+				}
+				if (!greeted && timely) { greeted = true; say(timely); return; }
+				greeted = true;
 				const pool = lines[current()];
 				let i = Math.floor(Math.random() * pool.length);
 				if (i === last) i = (i + 1) % pool.length;
 				last = i;
-				bubble.textContent = pool[i];
-				bubble.hidden = false;
-				bubble.classList.remove('pop');
-				void bubble.offsetWidth;
-				bubble.classList.add('pop');
-				clearTimeout(hideTimer);
-				hideTimer = window.setTimeout(() => { bubble.hidden = true; }, 3600);
+				say(pool[i]);
 			});
 		}
+		bindSoundToggles();
 
 		// 流星：只在几个时刻划过一次，平时静止（空闲零开销）
 		const meteor = document.querySelector<HTMLElement>('[data-meteor]');
@@ -642,6 +779,56 @@ const orionLines = [
 		color: var(--ink);
 	}
 
+	.fortune-foot {
+		display: none;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		margin: 10px 0 0;
+	}
+	:global(.js) .fortune-foot { display: flex; }
+	.fortune-no {
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		color: var(--ink-3);
+	}
+	.fortune-again {
+		min-height: 32px;
+		padding: 4px 12px;
+		border: 1.5px dashed var(--line-strong);
+		border-radius: var(--radius-pill);
+		background: none;
+		color: var(--ink-2);
+		font: inherit;
+		font-size: 0.8rem;
+		cursor: pointer;
+		transition: border-color 0.2s, color 0.2s, translate 0.2s var(--ease);
+	}
+	.fortune-again:hover { border-color: var(--link); color: var(--link); }
+	.fortune-again:active { translate: 0 1px; }
+	.fortune-text.flip { animation: slip 0.45s var(--ease); }
+	@keyframes slip {
+		from { opacity: 0; translate: 0 -8px; }
+	}
+	.moon-name { color: var(--ink-3); }
+
+	/* 夜空里的真实月相（白天隐去） */
+	.moon {
+		position: absolute;
+		top: 92px;
+		left: 47%;
+		width: 54px;
+		height: 54px;
+		opacity: 0;
+		transition: opacity var(--theme-t);
+	}
+	:global([data-theme='night']) .moon { opacity: 0.95; }
+	.moon-dark { fill: color-mix(in srgb, #fff8e6 9%, transparent); }
+	.moon-lit { fill: #fff3d6; }
+	@media (max-width: 860px) {
+		.moon { top: 64px; left: auto; right: 9%; width: 42px; height: 42px; }
+	}
+
 	.tape-fortune {
 		left: 30px;
 		width: 60px;
@@ -784,7 +971,58 @@ const orionLines = [
 	}
 	.stage-hint {
 		color: var(--link);
+		margin-left: auto;
 	}
+	.hint-sound { display: none; }
+	:global([data-sound]) .hint-plain { display: none; }
+	:global([data-sound]) .hint-sound { display: inline; }
+	.stage-caption { align-items: center; }
+	.sound-chip {
+		flex-shrink: 0;
+		min-height: 30px;
+		padding: 3px 10px;
+		border: 1.5px dashed var(--line-strong);
+		border-radius: var(--radius-pill);
+		background: none;
+		color: var(--ink-3);
+		font: inherit;
+		font-size: 0.82rem;
+		cursor: pointer;
+		transition: border-color 0.2s, color 0.2s;
+	}
+	.sound-chip:hover, .sound-chip[aria-pressed='true'] { border-color: var(--link); color: var(--link); }
+	:global(html:not(.js)) .sound-chip { display: none; }
+
+	/* 拨弦时星星亮一下；连戳时舞台抖一下（都是一次性动画） */
+	.orion-stars :global(g.ping) .orion-halo { animation: ping 0.7s ease-out 1; }
+	@keyframes ping {
+		30% { opacity: 1; fill: color-mix(in srgb, var(--wc-gold) 85%, #fff); }
+	}
+	.stage-page.shake { animation: shake 0.45s ease-in-out 1; }
+	@keyframes shake {
+		20% { translate: -5px 0; }
+		40% { translate: 5px 0; }
+		60% { translate: -3px 0; }
+		80% { translate: 2px 0; }
+	}
+
+	/* 滚动景深：首屏往上滚走时，立绘比文字慢一点，竖排小字再慢一点 */
+	@supports (animation-timeline: view()) {
+		@media (prefers-reduced-motion: no-preference) {
+			.stage {
+				animation: stage-depth linear both;
+				animation-timeline: view();
+				animation-range: exit 0% exit 100%;
+			}
+			.vertical-note {
+				animation: note-depth linear both;
+				animation-timeline: view();
+				animation-range: exit 0% exit 100%;
+			}
+		}
+	}
+	@keyframes stage-depth { to { translate: 0 90px; } }
+	@keyframes note-depth { to { translate: 0 60px; } }
 	.vertical-note {
 		position: absolute;
 		top: 40px;

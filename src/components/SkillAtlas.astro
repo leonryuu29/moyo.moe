@@ -2,6 +2,7 @@
 // Skill atlas: four constellations, magnitude = brightness, field-note card on the right.
 // No-JS / list mode: every card is visible as a grouped list. Chart mode needs JS (.js on <html>).
 import { constellations, magnitudes, skills, tx, ui, type Locale } from '../data/site';
+import CopyEmail from './CopyEmail.astro';
 
 interface Props {
 	locale: Locale;
@@ -17,6 +18,22 @@ const regions = constellations.map((c) => {
 	return { ...c, placed, edges };
 });
 const first = regions[0].placed[0].id;
+const en = locale === 'en';
+const S = en
+	? {
+			soundOff: 'Star strings ♪', soundOn: 'Star strings ♪ on', prev: 'Previous star', next: 'Next star',
+			duelBtn: '⚔ Challenge me', duelKicker: 'TOUHOU HISOUTENSOKU · CHALLENGE', weather: "Today's weather",
+			char: 'Main', charV: 'Reisen Udongein Inaba · LV5', title: 'Title', titleV: "Germany's strongest Reisen (self-proclaimed)",
+			replay: 'Replay', replayV: 'Match replay on Bilibili', copy: 'Copy the challenge', copied: 'Copied',
+			close: 'Close',
+		}
+	: {
+			soundOff: '拨星 ♪', soundOn: '拨星 ♪ 开', prev: '上一颗星', next: '下一颗星',
+			duelBtn: '⚔ 下战书', duelKicker: '东方非想天则 · 约战帖', weather: '今日天气',
+			char: '使用角色', charV: '铃仙·优昙华院·因幡 · LV5', title: '称号', titleV: '德国最强铃仙（自称）',
+			replay: '录像', replayV: 'B站对战录像', copy: '复制约战帖', copied: '已复制',
+			close: '关闭',
+		};
 const kindIcon = { github: 'GH', bili: locale === 'en' ? 'BILI' : 'B站', cert: 'CERT', site: 'WEB', wip: 'WIP' } as const;
 ---
 
@@ -36,6 +53,7 @@ const kindIcon = { github: 'GH', bili: locale === 'en' ? 'BILI' : 'B站', cert: 
 				</button>
 			))}
 		</div>
+		<button type="button" class="sound-chip" data-sound-toggle data-on={S.soundOn} data-off={S.soundOff} aria-pressed="false"><span data-sound-label>{S.soundOff}</span></button>
 		<div class="modes" role="group" aria-label="view">
 			<button type="button" class="mode" data-mode-btn="chart" aria-pressed="true">{t(ui.atlas.chart)}</button>
 			<button type="button" class="mode" data-mode-btn="list" aria-pressed="false">{t(ui.atlas.list)}</button>
@@ -103,15 +121,39 @@ const kindIcon = { github: 'GH', bili: locale === 'en' ? 'BILI' : 'B站', cert: 
 							) : (
 								<p class="none">{t(ui.atlas.none)}</p>
 							)}
+							{s.id === 'touhou' && <button type="button" class="duel-btn" data-duel-open>{S.duelBtn}</button>}
 						</article>
 					))}
 				</div>
 			))}
+			<p class="card-nav">
+				<button type="button" data-card-step="-1" aria-label={S.prev}>←</button>
+				<span class="card-count" data-card-count></span>
+				<button type="button" data-card-step="1" aria-label={S.next}>→</button>
+			</p>
 		</div>
 	</div>
+
+	<dialog class="duel" data-duel aria-labelledby="duel-title" data-copied={S.copied}>
+		<span class="duel-ring" aria-hidden="true"></span>
+		<form method="dialog"><button class="duel-close" aria-label={S.close}>×</button></form>
+		<p class="duel-kicker">{S.duelKicker}</p>
+		<h3 id="duel-title">{S.weather}：<b lang="ja" data-duel-weather>快晴</b></h3>
+		<dl class="duel-card">
+			<dt>{S.char}</dt><dd>{S.charV}</dd>
+			<dt>{S.title}</dt><dd>{S.titleV}</dd>
+			<dt>{S.replay}</dt><dd><a href="https://www.bilibili.com/video/BV16Y4y1w7cu" target="_blank" rel="noopener">{S.replayV} ↗</a></dd>
+		</dl>
+		<p class="duel-line" data-duel-text></p>
+		<div class="duel-actions">
+			<button type="button" class="duel-copy" data-duel-copy>{S.copy}</button>
+			<CopyEmail locale={locale} />
+		</div>
+	</dialog>
 </section>
 
 <script>
+	import { DORIAN, bindSoundToggles, pluck } from '../scripts/sound';
 	const atlas = document.querySelector<HTMLElement>('[data-atlas]');
 	if (atlas) {
 		const stars = [...atlas.querySelectorAll<HTMLButtonElement>('[data-star]')];
@@ -146,7 +188,84 @@ const kindIcon = { github: 'GH', bili: locale === 'en' ? 'BILI' : 'B站', cert: 
 		};
 		const visible = () => stars.filter((s) => atlas.dataset.focus === 'all' || s.dataset.c === atlas.dataset.focus);
 
-		stars.forEach((s) => s.addEventListener('click', () => s.dataset.star && select(s.dataset.star)));
+		// 拨星：星越靠上音越高（D Dorian），主星声音略响
+		const TOPS: Record<string, number> = { codex: 1, machina: 3, lyra: 52, ludus: 51 };
+		const noteOf = (s: HTMLElement) => {
+			const y = parseFloat(s.style.getPropertyValue('--y')) || 50;
+			const gy = ((TOPS[s.dataset.c ?? ''] ?? 25) + y * 0.46) / 100;
+			return DORIAN[Math.max(0, Math.min(DORIAN.length - 1, Math.round((1 - gy) * 14) + 2))];
+		};
+
+		// 约战帖：连点三下东方那颗星，或点卡片里的「下战书」
+		const duel = atlas.querySelector<HTMLDialogElement>('[data-duel]');
+		const WEATHER = ['快晴', '霧雨', '曇天', '蒼天', '雹', '花曇', '濃霧', '雪', '天気雨', '疎雨', '風雨', '晴嵐', '川霧', '台風', '凪', 'ダイヤモンドダスト', '黄砂', '烈日', '梅雨', '極光', '緋想天'];
+		const isEn = document.documentElement.lang === 'en';
+		let duelText = '';
+		const openDuel = () => {
+			if (!duel) return;
+			const w = WEATHER[Math.floor(Math.random() * WEATHER.length)];
+			duelText = isEn
+				? `[Challenge] Touhou Hisoutensoku, today's weather: ${w}. I play LV5 Reisen. Bring it on!`
+				: `【约战】东方非想天则，今日天气「${w}」。我用 LV5 铃仙，欢迎来战！`;
+			const wEl = duel.querySelector('[data-duel-weather]');
+			const tEl = duel.querySelector('[data-duel-text]');
+			if (wEl) wEl.textContent = w;
+			if (tEl) tEl.textContent = duelText;
+			duel.showModal();
+			pluck(DORIAN[2], 0, 0.1); pluck(DORIAN[6], 0.12, 0.1); pluck(DORIAN[9], 0.24, 0.1);
+		};
+		atlas.querySelector('[data-duel-open]')?.addEventListener('click', openDuel);
+		duel?.addEventListener('click', (e) => { if (e.target === duel) duel.close(); });
+		const copyBtn = duel?.querySelector<HTMLButtonElement>('[data-duel-copy]');
+		copyBtn?.addEventListener('click', async () => {
+			try {
+				await navigator.clipboard.writeText(duelText);
+				const old = copyBtn.textContent;
+				copyBtn.textContent = duel?.dataset.copied ?? '✓';
+				window.setTimeout(() => { copyBtn.textContent = old; }, 1600);
+			} catch {}
+		});
+		let tapN = 0;
+		let tapAt = 0;
+
+		stars.forEach((s) => s.addEventListener('click', () => {
+			if (!s.dataset.star) return;
+			select(s.dataset.star);
+			pluck(noteOf(s), 0, s.classList.contains('main') ? 0.11 : 0.08);
+			const t = performance.now();
+			if (s.dataset.star === 'touhou') {
+				tapN = t - tapAt < 700 ? tapN + 1 : 1;
+				tapAt = t;
+				if (tapN >= 3) { tapN = 0; openDuel(); }
+			} else tapN = 0;
+		}));
+
+		// 卡片下方 ← → 和手机左右滑：按顺序逛完所有星星，跨星座时自动切过去
+		const countEl = atlas.querySelector('[data-card-count]');
+		const updateCount = () => {
+			const cur = stars.findIndex((s) => s.getAttribute('aria-pressed') === 'true');
+			if (countEl) countEl.textContent = `${cur + 1} / ${stars.length}`;
+		};
+		const stepCard = (k: number) => {
+			const cur = Math.max(0, stars.findIndex((s) => s.getAttribute('aria-pressed') === 'true'));
+			const next = stars[(cur + k + stars.length) % stars.length];
+			if (atlas.dataset.focus !== 'all' && next.dataset.c !== atlas.dataset.focus) filter(next.dataset.c ?? 'all');
+			if (next.dataset.star) select(next.dataset.star);
+			pluck(noteOf(next), 0, 0.08);
+		};
+		atlas.querySelectorAll<HTMLButtonElement>('[data-card-step]').forEach((b) => b.addEventListener('click', () => stepCard(Number(b.dataset.cardStep))));
+		const notes = atlas.querySelector<HTMLElement>('[data-notes]');
+		let sx = 0;
+		let sy = 0;
+		notes?.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') { sx = e.clientX; sy = e.clientY; } });
+		notes?.addEventListener('pointerup', (e) => {
+			if (e.pointerType === 'mouse' || atlas.dataset.mode !== 'chart') return;
+			const dx = e.clientX - sx;
+			if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - sy) * 1.5) stepCard(dx < 0 ? 1 : -1);
+		});
+		new MutationObserver(updateCount).observe(atlas, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+		updateCount();
+		bindSoundToggles();
 		pills.forEach((p) => p.addEventListener('click', () => filter(p.dataset.filter ?? 'all')));
 		modes.forEach((m) => m.addEventListener('click', () => {
 			atlas.dataset.mode = m.dataset.modeBtn ?? 'chart';
@@ -328,6 +447,70 @@ const kindIcon = { github: 'GH', bili: locale === 'en' ? 'BILI' : 'B站', cert: 
 	.atlas[data-mode='list'] .notes, :global(html:not(.js)) .notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px 18px; }
 	.atlas[data-mode='list'] .note-group, :global(html:not(.js)) .note-group { display: contents; }
 	.atlas[data-mode='list'] .group-title, :global(html:not(.js)) .group-title { grid-column: 1 / -1; }
+
+	/* 拨星开关 */
+	.sound-chip {
+		min-height: 36px; padding: 6px 14px; margin-left: auto;
+		border: 1.5px dashed var(--line-strong); border-radius: var(--radius-pill);
+		background: none; color: var(--ink-3); font: inherit; font-size: 0.86rem; cursor: pointer;
+		transition: border-color 0.2s, color 0.2s;
+	}
+	.sound-chip:hover, .sound-chip[aria-pressed='true'] { border-color: var(--link); color: var(--link); }
+
+	/* 卡片下方的 ← n/N → */
+	.card-nav { display: none; align-items: center; justify-content: center; gap: 14px; margin: 0; }
+	:global(.js) .atlas[data-mode='chart'] .card-nav { display: flex; }
+	:global(.js) .atlas[data-mode='chart'] .notes { touch-action: pan-y; }
+	.card-nav button {
+		min-width: 44px; min-height: 36px; padding: 4px 12px;
+		border: 1.5px solid var(--line-strong); border-radius: var(--radius-pill);
+		background: none; color: var(--ink-2); font: inherit; cursor: pointer;
+		transition: border-color 0.2s, color 0.2s;
+	}
+	.card-nav button:hover { border-color: var(--link); color: var(--link); }
+	.card-count { font-family: var(--font-mono); font-size: 0.76rem; color: var(--ink-3); min-width: 4.5em; text-align: center; }
+
+	/* 约战帖 */
+	.duel-btn {
+		margin-top: 12px; min-height: 36px; padding: 5px 14px;
+		border: 1.5px solid #c8414f; border-radius: 6px; background: color-mix(in srgb, #c8414f 12%, transparent);
+		color: var(--ink); font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer;
+		transition: translate 0.2s var(--ease);
+	}
+	.duel-btn:hover { translate: 0 -2px; }
+	.duel {
+		position: fixed; overflow: hidden;
+		width: min(92vw, 420px); padding: 26px 24px 20px; border: 0; border-radius: 8px;
+		background: var(--card); color: var(--ink); box-shadow: var(--shadow-paper);
+		border-top: 4px solid #c8414f;
+	}
+	.duel::backdrop { background: rgba(24, 4, 12, 0.62); }
+	.duel[open] { animation: duel-in 0.25s ease-out; }
+	@keyframes duel-in { from { opacity: 0; translate: 0 10px; } }
+	/* 狂气之瞳：打开时一圈绯红月晕荡开一次 */
+	.duel-ring {
+		position: absolute; left: 50%; top: 40%; width: 260px; height: 260px; margin: -130px 0 0 -130px;
+		border-radius: 50%; border: 3px solid #e0475a; opacity: 0; pointer-events: none;
+	}
+	.duel[open] .duel-ring { animation: lunatic 0.8s ease-out 1; }
+	@keyframes lunatic { from { opacity: 0.8; transform: scale(0.3); } to { opacity: 0; transform: scale(1.6); } }
+	.duel form { position: absolute; top: 6px; right: 8px; margin: 0; }
+	.duel-close { border: 0; background: none; color: var(--ink-2); font-size: 1.5rem; line-height: 1; cursor: pointer; padding: 4px 8px; }
+	.duel-kicker { margin: 0; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.14em; color: #c8414f; }
+	.duel h3 { margin: 6px 0 12px; font-family: var(--font-display); font-size: 1.2rem; }
+	.duel h3 b { color: #c8414f; }
+	:global([data-theme='night']) .duel h3 b, :global([data-theme='night']) .duel-kicker { color: #f0788a; }
+	.duel-card { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 0.92rem; }
+	.duel-card dt { color: var(--ink-3); }
+	.duel-card dd { margin: 0; }
+	.duel-card a { color: var(--link); }
+	.duel-line { margin: 14px 0 0; padding: 10px 12px; border: 1.5px dashed var(--line-strong); border-radius: 6px; font-family: var(--font-hand); }
+	.duel-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+	.duel-copy {
+		min-height: 36px; padding: 5px 14px; border: 1.5px solid #c8414f; border-radius: var(--radius-pill);
+		background: none; color: var(--ink); font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer;
+	}
+	@media (prefers-reduced-motion: reduce) { .duel[open], .duel[open] .duel-ring { animation: none; } }
 
 	@media (max-width: 720px) {
 		.atlas-body { grid-template-columns: minmax(0, 1fr); }
