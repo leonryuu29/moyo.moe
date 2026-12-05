@@ -34,7 +34,7 @@ const kindLabel = { edu: ui.story.edu, work: ui.story.work, mile: ui.story.mile 
 
 	<section class="paper now reveal" aria-labelledby="now-title" style="--reveal-delay:80ms">
 		<span class="tape" aria-hidden="true"></span>
-		<h2 id="now-title" class="mono-kicker">NOW · {t(ui.profile.now)} <span class="dim">{nowUpdated}</span></h2>
+		<h2 id="now-title" class="mono-kicker">NOW{locale === 'zh' && ` · ${t(ui.profile.now)}`} <span class="dim">{nowUpdated}</span></h2>
 		<ul class="now-list">
 			{now.map((n) => (<li><span class="now-label">{t(n.label)}</span>{t(n.text)}</li>))}
 		</ul>

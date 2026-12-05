@@ -38,7 +38,7 @@ const t = (l: { zh: string; en: string }) => tx(l, locale);
 
 	<aside class="now" aria-labelledby="now-title">
 		<span class="tape tape-now" aria-hidden="true"></span>
-		<h3 id="now-title" class="now-title">NOW · {t(ui.profile.now)} <span class="now-date">{nowUpdated}</span></h3>
+		<h3 id="now-title" class="now-title">NOW{locale === 'zh' && ` · ${t(ui.profile.now)}`} <span class="now-date">{nowUpdated}</span></h3>
 		<ul>
 			{now.map((n) => (<li><span class="now-label">{t(n.label)}</span>{t(n.text)}</li>))}
 		</ul>

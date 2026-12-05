@@ -5,15 +5,19 @@ import SiteLayout from '../layouts/SiteLayout.astro';
 
 <SiteLayout title="迷路了 · moyo" description="这一页不在绘本里。">
 	<section class="lost">
+		<img class="lost-art" src="/moyo/lost-moon.webp" alt="坐在弯月上翻星图的女孩" width="1200" height="900" decoding="async" />
 		<p class="big" aria-hidden="true">404</p>
 		<h1>这一页不在绘本里</h1>
 		<p>可能是链接写错了，也可能它还没画完。</p>
+		<p lang="en" class="en">This page isn't in the picture book.</p>
 		<p><a href="/">回到首页</a> · <a href="/en/" lang="en">English home</a></p>
 	</section>
 </SiteLayout>
 
 <style>
-	.lost { max-width: 36rem; margin: 18vh auto 12vh; padding: 0 20px; text-align: center; }
-	.big { margin: 0; font-family: var(--font-display); font-size: clamp(3.5rem, 12vw, 6rem); line-height: 1; color: var(--ink-3); }
+	.lost { max-width: 40rem; margin: 6vh auto 10vh; padding: 0 20px; text-align: center; }
+	.lost-art { display: block; width: 100%; height: auto; margin: 0 auto 18px; border-radius: 6px; box-shadow: var(--shadow-paper); rotate: -0.8deg; }
+	.big { margin: 0; font-family: var(--font-display); font-size: clamp(3rem, 10vw, 5rem); line-height: 1; color: var(--ink-3); }
 	h1 { font-family: var(--font-display); }
+	.en { color: var(--ink-3); font-size: 0.9rem; }
 </style>

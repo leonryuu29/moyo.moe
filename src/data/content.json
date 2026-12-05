@@ -252,14 +252,14 @@
 			"name": "小山百代",
 			"sub": {
 				"zh": "「moyo」这个名字的由来",
-				"en": "Where the name “moyo” comes from"
+				"en": "Where the name \"moyo\" comes from"
 			}
 		},
 		{
 			"name": "リュー・リオン",
 			"sub": {
 				"zh": "《地错》的「疾风」，最喜欢的精灵",
-				"en": "DanMachi’s “Gale Wind”, my favorite elf"
+				"en": "DanMachi's \"Gale Wind\", my favorite elf"
 			},
 			"avatar": "/oshi/ryu-av.webp",
 			"img": "/oshi/ryu.webp",
@@ -271,7 +271,7 @@
 			"name": "明透",
 			"sub": {
 				"zh": "神椿家的歌姬，声音像清晨一样透明",
-				"en": "KAMITSUBAKI’s singer with a voice clear as morning"
+				"en": "KAMITSUBAKI's singer with a voice clear as morning"
 			},
 			"avatar": "/oshi/asu-av.webp",
 			"img": "/oshi/asu.webp",
@@ -308,7 +308,10 @@
 					"zh": "非想天则 LV5 铃仙",
 					"en": "Hisoutensoku LV5 Reisen"
 				},
-				"魂音泉 TAMAONSEN"
+				{
+					"zh": "魂音泉 TAMAONSEN",
+					"en": "TAMAONSEN"
+				}
 			],
 			"note": {
 				"zh": "2020 年高一入坑。同人音乐最爱魂音泉，coro签名 CD 一直有在存着",
@@ -326,7 +329,10 @@
 				"wotaku",
 				"R Sound Design",
 				"Thoma",
-				"夏代孝明"
+				{
+					"zh": "夏代孝明",
+					"en": "Takaaki Natsushiro"
+				}
 			],
 			"note": {
 				"zh": "初中开始听。年度歌手连着三年都是初音ミク，今年说不定要换人了。",
@@ -340,8 +346,14 @@
 				"en": "KAMITSUBAKI STUDIO"
 			},
 			"tags": [
-				"明透",
-				"理芽",
+				{
+					"zh": "明透",
+					"en": "ASU"
+				},
+				{
+					"zh": "理芽",
+					"en": "RIM"
+				},
 				{
 					"zh": "虚拟歌手",
 					"en": "Virtual singers"
@@ -359,13 +371,22 @@
 				"en": "Revue Starlight"
 			},
 			"tags": [
-				"愛城華恋",
-				"露崎まひる",
-				"小山百代"
+				{
+					"zh": "愛城華恋",
+					"en": "Karen Aijo"
+				},
+				{
+					"zh": "露崎まひる",
+					"en": "Mahiru Tsuyuzaki"
+				},
+				{
+					"zh": "小山百代",
+					"en": "Momoyo Koyama"
+				}
 			],
 			"note": {
 				"zh": "因为喜欢小山百代（もよもよ），才有了 moyo 这个名字。2025 年初去日本看了 4th「Starry Ocean」。",
-				"en": "I love Momoyo Koyama, hence the name moyo. Flew to Japan for the 4th live “Starry Ocean” in early 2025."
+				"en": "I love Momoyo Koyama, hence the name moyo. Flew to Japan for the 4th live \"Starry Ocean\" in early 2025."
 			}
 		},
 		{
@@ -384,7 +405,10 @@
 					"zh": "gal 纯音乐",
 					"en": "Visual-novel OSTs"
 				},
-				"川谷絵音",
+				{
+					"zh": "川谷絵音",
+					"en": "Enon Kawatani"
+				},
 				{
 					"zh": "凯尔特 · 多利亚调式",
 					"en": "Celtic · Dorian"
@@ -517,7 +541,7 @@
 			"h": 665,
 			"title": {
 				"zh": "魂音泉《Elysion》签名 CD",
-				"en": "TAMAONSEN “Elysion”, signed"
+				"en": "TAMAONSEN \"Elysion\", signed"
 			},
 			"meta": {
 				"zh": "東方同人音乐",
@@ -578,7 +602,7 @@
 						"zh": "结月缘桌宠 · 制作中",
 						"en": "Yukari desktop pet · WIP"
 					},
-					"url": "/works/#hardcore"
+					"url": "/works/yukari-pet/"
 				}
 			]
 		},
@@ -773,7 +797,7 @@
 					"kind": "bili",
 					"title": {
 						"zh": "《文乃的幸福理论》指弹",
-						"en": "Ayano’s theory of happiness · fingerstyle"
+						"en": "Ayano's theory of happiness · fingerstyle"
 					},
 					"url": "https://www.bilibili.com/video/BV1VE9PBNEb9/"
 				},
@@ -781,7 +805,7 @@
 					"kind": "bili",
 					"title": {
 						"zh": "萃梦想「碎月」指弹",
-						"en": "Touhou “Broken Moon” · fingerstyle"
+						"en": "Touhou \"Broken Moon\" · fingerstyle"
 					},
 					"url": "https://www.bilibili.com/video/BV1pi4y1u7pA/"
 				}
@@ -980,7 +1004,7 @@
 			"kind": "bili",
 			"title": {
 				"zh": "《文乃的幸福理论》· 吉他指弹",
-				"en": "Ayano’s Theory of Happiness · fingerstyle"
+				"en": "Ayano's Theory of Happiness · fingerstyle"
 			},
 			"meta": {
 				"zh": "吉他",
@@ -992,7 +1016,7 @@
 			"kind": "bili",
 			"title": {
 				"zh": "东方萃梦想「碎月」· 吉他指弹",
-				"en": "Touhou “Broken Moon” · fingerstyle"
+				"en": "Touhou \"Broken Moon\" · fingerstyle"
 			},
 			"meta": {
 				"zh": "吉他 · 东方",
@@ -1024,7 +1048,7 @@
 				"zh": "Electron · Three.js · VRM · 制作中",
 				"en": "Electron · Three.js · VRM · WIP"
 			},
-			"url": "/works/#hardcore",
+			"url": "/works/yukari-pet/",
 			"img": "/works/yukari-pet.webp"
 		},
 		{

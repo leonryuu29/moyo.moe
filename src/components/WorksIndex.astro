@@ -12,7 +12,7 @@ const groups: { id: string; title: { zh: string; en: string }; items: IndexItem[
 	{ id: 'art', title: ui.worksIndex.art, items: artIndex },
 	{ id: 'hardcore', title: ui.worksIndex.hard, items: hardcoreIndex },
 ];
-const badge = { bili: 'B站', github: 'GH', wip: 'WIP' } as const;
+const badge = { bili: locale === 'en' ? 'BILI' : 'B站', github: 'GH', wip: 'WIP' } as const;
 ---
 
 <div class="windex" data-works-index>

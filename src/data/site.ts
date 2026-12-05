@@ -102,7 +102,7 @@ export const ui = {
 	zhOnly: { zh: '', en: 'ZH' },
 	atlas: {
 		kicker: { zh: 'SKILLS · 能力星图', en: 'SKILLS · STAR ATLAS' },
-		title: { zh: '仰望我的能力星空', en: 'A sky of things I can do' },
+		title: { zh: '点亮过的星', en: "Stars I've lit up" },
 		hint: { zh: '点一颗星看看；越亮越熟练。', en: 'Tap a star. Brighter means more practiced.' },
 		all: { zh: '全部', en: 'All' },
 		chart: { zh: '星图', en: 'Chart' },
@@ -110,10 +110,10 @@ export const ui = {
 		evidence: { zh: '证据', en: 'Evidence' },
 		none: { zh: '暂无公开证据', en: 'No public link yet' },
 	},
-	profile: { kicker: { zh: 'PROFILE · 藏书票', en: 'PROFILE · EX LIBRIS' }, now: { zh: '最近', en: 'Now' }, langs: { zh: '语言', en: 'Languages' }, more: { zh: '完整履历', en: 'Full story' } },
+	profile: { kicker: { zh: 'PROFILE · 藏书票', en: 'PROFILE · EX LIBRIS' }, now: { zh: '最近', en: '' }, langs: { zh: '语言', en: 'Languages' }, more: { zh: '完整履历', en: 'Full story' } },
 	story: { kicker: { zh: 'STORY · 成长年表', en: 'STORY · TIMELINE' }, edu: { zh: '学业', en: 'EDU' }, work: { zh: '实习', en: 'WORK' }, mile: { zh: '里程碑', en: 'MILESTONE' } },
 	contact: { kicker: { zh: 'CONTACT · 来信', en: 'CONTACT' }, copy: { zh: '复制邮箱', en: 'Copy email' }, copied: { zh: '已复制', en: 'Copied' }, line: { zh: '合作、友链、约战非想天则，或只是打个招呼，都欢迎来信。', en: 'Collabs, link exchanges, a Hisoutensoku match, or just saying hi — write anytime.' } },
-	traits: { kicker: { zh: 'TRAITS · 属性 / 我の推し', en: 'TRAITS · FAVORITES' }, title: { zh: '二次元成分表', en: 'What I’m made of' }, oshi: { zh: '推し', en: 'Oshi' }, more: { zh: '看相册', en: 'See the album' } },
+	traits: { kicker: { zh: 'TRAITS · 属性 / 我の推し', en: 'TRAITS · FAVORITES' }, title: { zh: '二次元成分表', en: "What I'm made of" }, oshi: { zh: '推し', en: 'Oshi' }, more: { zh: '完整成分表和相册', en: 'All favorites & the album' } },
 	album: { kicker: { zh: 'ALBUM · 相册', en: 'ALBUM' }, title: { zh: 'cos 与 Live 的小纪念', en: 'Cosplay & live keepsakes' } },
 	worksIndex: { art: { zh: '艺术 · B站', en: 'Art · Bilibili' }, hard: { zh: '硬核 · GitHub', en: 'Hardcore · GitHub' } },
 } as const;

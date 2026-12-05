@@ -17,7 +17,7 @@ const regions = constellations.map((c) => {
 	return { ...c, placed, edges };
 });
 const first = regions[0].placed[0].id;
-const kindIcon = { github: 'GH', bili: 'B站', cert: 'CERT', site: 'WEB', wip: 'WIP' } as const;
+const kindIcon = { github: 'GH', bili: locale === 'en' ? 'BILI' : 'B站', cert: 'CERT', site: 'WEB', wip: 'WIP' } as const;
 ---
 
 <section id="skills" class="atlas reveal" aria-labelledby="atlas-title" data-atlas data-focus="all" data-mode="chart">

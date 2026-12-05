@@ -3,6 +3,7 @@
 import SiteHeader from '../components/SiteHeader.astro';
 import { tx, type Locale } from '../data/site';
 import BaseLayout from './BaseLayout.astro';
+import Lightbox from '../components/Lightbox.astro';
 
 export type Section = 'home' | 'works' | 'logs' | 'about';
 
@@ -35,6 +36,7 @@ const footer = { zh: '昼夜流转，慢慢更新', en: 'Day and night, slowly u
 			<span>{tx(footer, locale)}</span>
 		</footer>
 	</div>
+	<Lightbox locale={locale} />
 </BaseLayout>
 
 <script>

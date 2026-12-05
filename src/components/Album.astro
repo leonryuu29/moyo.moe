@@ -19,7 +19,9 @@ const TILTS = [-1.6, 1.2, -0.8, 1.8, -1.2];
 		{album.map((a, i) => (
 			<li class="reveal" style={`--tilt:${TILTS[i % TILTS.length]}deg;--reveal-delay:${(i % 3) * 70}ms`}>
 				<figure class="polaroid">
-					<img src={a.src} width={a.w} height={a.h} alt={t(a.title)} loading="lazy" decoding="async" />
+					<button type="button" class="pol-open" aria-haspopup="dialog" data-lightbox="album" data-img={a.src} data-w={a.w} data-h={a.h} data-name={t(a.title)} data-sub={t(a.meta)}>
+						<img src={a.src} width={a.w} height={a.h} alt={t(a.title)} loading="lazy" decoding="async" />
+					</button>
 					<figcaption><b>{t(a.title)}</b><span>{t(a.meta)}</span></figcaption>
 				</figure>
 			</li>
@@ -40,6 +42,8 @@ const TILTS = [-1.6, 1.2, -0.8, 1.8, -1.2];
 		rotate: var(--tilt); transition: rotate 0.3s var(--ease), translate 0.3s var(--ease);
 	}
 	.polaroid:hover { rotate: 0deg; translate: 0 -4px; }
+	.pol-open { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+	.pol-open:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
 	.polaroid img { display: block; width: 100%; height: auto; border-radius: 2px; }
 	figcaption { display: flex; flex-direction: column; gap: 2px; padding: 10px 4px 0; }
 	figcaption b { font-family: var(--font-hand); font-weight: 400; font-size: 1rem; line-height: 1.4; }

@@ -1,6 +1,6 @@
 ---
 title: 建站手记：把网站画成水彩绘本
-tag: DRAFT
+tag: SITE
 date: 2026-12-05
 summary: 从骨架到上线，一点点把小站画出来。
 ---

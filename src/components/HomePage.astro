@@ -28,13 +28,13 @@ const T = en
 			title: 'moyo · personal homepage',
 			desc: "moyo's starry watercolor picture book: skills, works, logs and links.",
 			kicker: 'PERSONAL PICTURE BOOK',
-			subtitle: ['Collecting light by day, writing dreams by night —', 'the scenes, works and small feelings I love,', 'painted into this book page by page.'],
+			subtitle: ['Light by day, dreams by night —', 'code, sound, rhythm games and the characters I love,', 'kept in this picture book page by page.'],
 			anchorsLabel: 'Jump to section',
 			anchors: [['#skills', 'Skills'], ['#works', 'Works'], ['#logs', 'Logs']],
 			fortuneLabel: "Today's star slip",
 			fortuneHead: 'STAR SLIP',
 			stageAlt: 'Yuzuki Yukari in a bunny hood, looking up at a watercolor nebula',
-			stageAria: 'Say hi to moyo',
+			stageAria: 'Tap Yukari',
 			stageCaption: 'Yukari · mascot',
 			stageHint: 'tap her ☆',
 			exploreKicker: 'EXPLORE',
@@ -47,13 +47,13 @@ const T = en
 			title: 'moyo 的个人主页',
 			desc: undefined,
 			kicker: 'PERSONAL PICTURE BOOK · 个人绘本',
-			subtitle: ['白昼拾光，星夜写梦——', '把喜欢的画面、作品与零碎心情，', '一页一页画进这本绘本里。'],
+			subtitle: ['白昼拾光，星夜写梦——', '代码、声音、音游和喜欢的角色，', '都一页一页收在这本绘本里。'],
 			anchorsLabel: '快速分区导航',
 			anchors: [['#skills', '能力'], ['#works', '作品'], ['#logs', '日志']],
 			fortuneLabel: '今日星签',
 			fortuneHead: '今日星签',
 			stageAlt: '戴兔耳兜帽的结月ゆかり仰望水彩星云',
-			stageAria: '和 moyo 打个招呼',
+			stageAria: '点点结月ゆかり',
 			stageCaption: 'ゆかり · 看板娘',
 			stageHint: '点点她试试 ☆',
 			exploreKicker: 'EXPLORE',
@@ -96,8 +96,8 @@ const cards: SectionCard[] = [
 		title: en ? 'Logs' : '日志',
 		enTitle: 'LOGS',
 		summary: en
-			? 'Anime chatter, making-of notes and site-building diaries (written in Chinese).'
-			: '追番碎碎念、制作过程、日常灵感，还有折腾这座小站的手记。',
+			? 'Site-building notes and color studies; tuning and desktop-pet logs to come (written in Chinese).'
+			: '建站手记和配色笔记，以后还有调音和桌宠的开发记录。',
 		note: en ? 'a little every day' : '今天也写一点',
 		items: logs.slice(0, 2).map(({ id, data }) => ({ label: data.title, meta: en ? T.zh : data.tag, href: `/logs/${id}/` })),
 		more: { href: '/logs/', label: en ? 'All logs (ZH)' : '全部日志' },
@@ -109,12 +109,12 @@ const cards: SectionCard[] = [
 		title: en ? 'Links' : '链接',
 		enTitle: 'LINKS',
 		summary: en
-			? 'Doors to my other homes and friends’ sites. Drop by anytime.'
-			: '通往外部主页、同好站点与友链小屋的任意门，欢迎来串门。',
+			? 'Where else to find me. For a link exchange, just write to me.'
+			: '我在别处的主页。想交换友链的话，来信就好。',
 		note: en ? 'link exchange open ☆' : '招募友链中 ☆',
 		items: links.map(({ data }) => ({
-			label: en && data.label !== 'GitHub' ? 'Friends’ links' : data.label,
-			meta: en && data.meta === '招募中' ? 'open' : data.meta,
+			label: data.label,
+			meta: data.meta,
 			href: data.url,
 			external: true,
 		})),
@@ -124,33 +124,33 @@ const cards: SectionCard[] = [
 
 const fortunes = en
 	? [
-			'A good day to loop your favorite song ten times.',
-			'Look up — there are stars behind the clouds.',
-			'Slow is fine. Picture books are painted page by page.',
-			'Send a goodnight to a friend you miss.',
-			'Inspiration is hiding on your way home.',
-			'Small progress still deserves a star sticker.',
+			'A good day to loop "Namida to Ryuusei" ten times.',
+			'If your hands feel right today, go play a few credits of maimai.',
+			"If the sky is clear tonight, find the three stars of Orion's belt.",
+			'Stuck on code? Put it down, play some fingerstyle, then come back.',
+			'A good day for a round of Hisoutensoku.',
+			"The line that won't tune today, tomorrow's ears will catch.",
+			'Small commits, and every step should still run.',
 			'Make something warm to drink, then carry on.',
-			'Leave the unfinished dreams to tonight’s sky.',
-			'Today’s color is coral. Something nice will happen.',
-			'Rest when you’re tired. Orion will wait for you.',
-			'Tidy your room, and your heart along with it.',
-			'Write down one small thing that made you smile.',
+			'Ten German words today; a compound word counts as one.',
+			'Rest when you are tired. Orion will wait for you.',
+			'Send a goodnight to a friend you have not talked to in a while.',
+			'Write down one small thing you got done today.',
 		]
 	: [
-	'今天适合把喜欢的歌循环十遍。',
-	'抬头看看，云后面也有星星。',
-	'慢一点也没关系，绘本是一页一页画的。',
-	'给很久没联系的朋友发一句晚安吧。',
-	'今天的灵感藏在回家的路上。',
-	'小小的进步，也值得贴一枚星星贴纸。',
-	'泡一杯热的，再继续。',
-	'把没做完的梦，留给今晚的星空。',
-	'今天的颜色是珊瑚橙，会有好事发生。',
-	'走累了就停下来，猎户座会等你。',
-	'今天适合整理房间，也整理心情。',
-	'写下一件今天让你笑出来的小事。',
-];
+			'今天适合把《ナミダと流星》循环十遍。',
+			'手感好的话，去打两把 maimai。',
+			'今晚天晴的话，找找猎户座腰带那三颗星。',
+			'代码卡住了就先放下，弹两遍指弹再回来。',
+			'今天适合开一局非想天则。',
+			'今天调不顺的那一句，明天的耳朵会听出来。',
+			'小步提交，每一步都能跑。',
+			'泡一杯热的，再继续。',
+			'今天背十个德语单词，复合词只算一个。',
+			'累了就停下来，猎户座会等你。',
+			'给很久没联系的朋友发一句晚安吧。',
+			'把今天做成的一件小事写下来。',
+		];
 
 // Deterministic star field so the build output is stable.
 let seed = 7;
@@ -292,7 +292,7 @@ const orionLines = [
 
 	<ProfileCard locale={locale} aboutHref={`${p}/about/`} />
 
-	<Traits locale={locale} moreHref={`${p}/about/#album`} />
+	<Traits locale={locale} compact moreHref={`${p}/about/#traits`} />
 
 	<SkillAtlas locale={locale} />
 
@@ -377,12 +377,12 @@ const orionLines = [
 		const en = root.lang === 'en';
 		const lines: Record<Theme, string[]> = en
 			? {
-					day: ['Don’t the clouds look like cotton candy?', 'Welcome to my picture book!', 'I collect stars even in daylight.', 'Wanna go for a walk?'],
-					night: ['Shh — the stars are whispering.', 'Look, that’s Orion’s belt.', 'What color should tonight’s dream be?', 'Stay a little longer before goodnight.'],
+					day: ["Welcome to moyo's picture book!", 'Writing code today, or tuning a song first?', 'I collect stars even in daylight.', 'The desktop me is growing up too.'],
+					night: ['Shh, the stars are whispering.', "Look, that's Orion's belt.", 'The desktop me can talk now, since v0.4.', 'Stay a little longer before goodnight.'],
 				}
 			: {
-					day: ['今天的云，像不像棉花糖？', '欢迎来到我的绘本！', '白天也要偷偷收集星星哦。', '要不要一起去散步？'],
-					night: ['嘘——星星在说悄悄话。', '你看，那是猎户座的腰带。', '今晚的梦，想画成什么颜色？', '晚安之前，再看一会儿星空吧。'],
+					day: ['欢迎来到 moyo 的绘本！', '今天先写代码，还是先调一段歌？', '白天也要偷偷收集星星。', '桌面上的我也在慢慢长大哦。'],
+					night: ['嘘——星星在说悄悄话。', '你看，那是猎户座的腰带。', 'v0.4 的桌宠版我，已经会开口说话了。', '晚安之前，再看一会儿星空吧。'],
 				};
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 		const stage = document.querySelector<HTMLElement>('[data-stage]');

@@ -1,0 +1,105 @@
+---
+// 全站共用的看大图弹窗：任何带 data-lightbox 的按钮点了都在这里打开。
+// 同一个 data-lightbox 组里可以用 ← → 或底部按钮翻页；Esc、× 或点背景关闭。
+// 大图在点开时才创建 <img>，平时不下载；没有常驻动画。
+import { tx, type Locale } from '../data/site';
+
+interface Props {
+	locale: Locale;
+}
+const { locale } = Astro.props;
+const T = {
+	close: { zh: '关闭', en: 'Close' },
+	prev: { zh: '上一张', en: 'Previous' },
+	next: { zh: '下一张', en: 'Next' },
+};
+---
+
+<dialog class="lb" data-lb aria-labelledby="lb-name">
+	<form method="dialog"><button class="lb-close" aria-label={tx(T.close, locale)}>×</button></form>
+	<div class="lb-slot"></div>
+	<p class="lb-text"><b id="lb-name"></b><span></span></p>
+	<small class="lb-credit"></small>
+	<p class="lb-nav" hidden>
+		<button type="button" data-lb-step="-1" aria-label={tx(T.prev, locale)}>←</button>
+		<span class="lb-count"></span>
+		<button type="button" data-lb-step="1" aria-label={tx(T.next, locale)}>→</button>
+	</p>
+</dialog>
+
+<style>
+	.lb {
+		max-width: min(92vw, 560px); max-height: 94vh; padding: 16px 16px 12px; border: 0; border-radius: 8px;
+		background: var(--card); color: var(--ink); box-shadow: var(--shadow-paper);
+	}
+	.lb::backdrop { background: rgba(10, 6, 24, 0.62); }
+	.lb[open] { animation: lb-in 0.22s ease-out; }
+	@keyframes lb-in { from { opacity: 0; translate: 0 8px; } }
+	.lb form { position: absolute; top: 6px; right: 8px; margin: 0; }
+	.lb-close { border: 0; background: none; color: var(--ink-2); font-size: 1.5rem; line-height: 1; cursor: pointer; padding: 4px 8px; }
+	:global(.lb-img) { display: block; width: auto; height: auto; max-width: 100%; max-height: 68vh; margin: 18px auto 10px; border-radius: 4px; }
+	.lb-text { margin: 0; display: flex; flex-direction: column; gap: 2px; text-align: center; }
+	.lb-text b { font-family: var(--font-display); font-size: 1.15rem; }
+	.lb-text span { font-size: 0.86rem; color: var(--ink-2); }
+	.lb-credit { display: block; margin-top: 6px; text-align: center; font-size: 0.72rem; color: var(--ink-3); }
+	.lb-credit:empty { display: none; }
+	.lb-nav { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 10px 0 0; }
+	.lb-nav button {
+		padding: 4px 12px; border: 1.5px solid var(--line-strong); border-radius: 999px; background: none;
+		color: var(--ink-2); font: inherit; cursor: pointer;
+	}
+	.lb-nav button:hover { border-color: var(--link); color: var(--link); }
+	.lb-count { font-family: var(--font-mono); font-size: 0.76rem; color: var(--ink-3); }
+	@media (prefers-reduced-motion: reduce) { .lb[open] { animation: none; } }
+</style>
+
+<script>
+	const dlg = document.querySelector<HTMLDialogElement>('[data-lb]');
+	if (dlg) {
+		const img = document.createElement('img');
+		img.className = 'lb-img';
+		img.alt = '';
+		let placed = false;
+		const [name, sub] = dlg.querySelectorAll<HTMLElement>('.lb-text > *');
+		const credit = dlg.querySelector<HTMLElement>('.lb-credit')!;
+		const nav = dlg.querySelector<HTMLElement>('.lb-nav')!;
+		const count = dlg.querySelector<HTMLElement>('.lb-count')!;
+		let group: HTMLElement[] = [];
+		let at = 0;
+
+		const show = (btn: HTMLElement) => {
+			const d = btn.dataset;
+			img.src = d.img ?? '';
+			img.width = Number(d.w);
+			img.height = Number(d.h);
+			name.textContent = d.name ?? '';
+			name.lang = d.nameLang ?? '';
+			sub.textContent = d.sub ?? '';
+			credit.textContent = d.credit ?? '';
+			if (!placed) { dlg.querySelector('.lb-slot')!.replaceWith(img); placed = true; }
+			nav.hidden = group.length < 2;
+			count.textContent = `${at + 1} / ${group.length}`;
+		};
+		const step = (k: number) => {
+			if (group.length < 2) return;
+			at = (at + k + group.length) % group.length;
+			show(group[at]);
+		};
+
+		document.addEventListener('click', (e) => {
+			const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-lightbox]');
+			if (!btn) return;
+			group = [...document.querySelectorAll<HTMLElement>(`[data-lightbox="${btn.dataset.lightbox}"]`)];
+			at = Math.max(0, group.indexOf(btn));
+			show(btn);
+			dlg.showModal();
+		});
+		dlg.querySelectorAll<HTMLButtonElement>('[data-lb-step]').forEach((b) => b.addEventListener('click', () => step(Number(b.dataset.lbStep))));
+		dlg.addEventListener('keydown', (e) => {
+			if (e.key === 'ArrowLeft') step(-1);
+			else if (e.key === 'ArrowRight') step(1);
+		});
+		// 点到图片框外面（背景）也关闭
+		dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+	}
+</script>
