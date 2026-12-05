@@ -246,6 +246,14 @@ button {
 	clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 50%);
 	pointer-events: none;
 	z-index: 3;
+	transition: rotate 0.3s var(--ease), translate 0.3s var(--ease);
+}
+/* 悬停时胶带一角被掀起来一点 */
+@media (hover: hover) {
+	:is(.card, .postcard, .polaroid, .skill-card, .witem, .fortune):hover .tape {
+		rotate: 5deg;
+		translate: 0 -3px;
+	}
 }
 
 /* ── 小号等宽标签（kicker） ── */

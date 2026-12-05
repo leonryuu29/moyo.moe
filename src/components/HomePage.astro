@@ -46,6 +46,14 @@ const T = en
 			diaryKicker: 'DIARY',
 			diaryTitle: 'Recent updates (in Chinese)',
 			zh: 'ZH',
+			sealAria: 'Seal 百代 (Momoyo) — tap three times',
+			cardKicker: 'POSITION ZERO',
+			cardCue: '位置について — places, please',
+			cardTitle: 'Why “moyo”?',
+			cardBody: ['The name comes from Momoyo Koyama — “moyomoyo” to fans — who plays Karen Aijo in Revue Starlight.', 'I love her work, and that is where the name moyo comes from.'],
+			cardStamp: '4th “Starry Ocean” · 2025 · went to Japan',
+			cardClose: 'Close',
+			cardExit: 'Curtain ✦',
 		}
 	: {
 			title: 'moyo 的个人主页',
@@ -69,6 +77,14 @@ const T = en
 			diaryKicker: 'DIARY',
 			diaryTitle: '最近更新',
 			zh: '',
+			sealAria: '「百代」印章（连点三下）',
+			cardKicker: 'POSITION ZERO',
+			cardCue: '位置について——各就各位',
+			cardTitle: '为什么叫 moyo？',
+			cardBody: ['名字来自小山百代——粉丝叫她「もよもよ」，《少女☆歌剧 Revue Starlight》里爱城华恋的声优。', '因为喜欢她，才有了 moyo 这个名字。'],
+			cardStamp: '4th「Starry Ocean」· 2025 · 去日本看了',
+			cardClose: '关闭',
+			cardExit: '谢幕 ✦',
 		};
 
 interface SectionCard {
@@ -230,11 +246,11 @@ const orionLines = [
 		<div class="hero-copy">
 			<p class="kicker reveal">{T.kicker}</p>
 
-			<h1 id="hero-title" class="title reveal" style="--reveal-delay:80ms">
+			<h1 id="hero-title" class="title reveal" style="--reveal-delay:80ms" aria-label="moyo もよ">
 				<span class="title-romaji">moyo</span>
 				<span class="title-line">
 					<span class="title-main" lang="ja">もよ</span>
-					<span class="title-seal" lang="ja" aria-hidden="true">百代</span>
+					<button type="button" class="title-seal" lang="ja" data-seal aria-label={T.sealAria} aria-haspopup="dialog">百代</button>
 				</span>
 			</h1>
 
@@ -283,10 +299,16 @@ const orionLines = [
 				<svg class="orion" viewBox="0 0 900 1125" aria-hidden="true" focusable="false">
 					<defs>
 						<path id="spark" d="M0,-10 Q1.4,-1.4 10,0 Q1.4,1.4 0,10 Q-1.4,1.4 -10,0 Q-1.4,-1.4 0,-10 Z" />
+						{/* 蘸水笔描线：每条星线配一张遮罩，遮罩里的实线从头到尾画出来；画完 JS 撤掉遮罩，不留常驻开销 */}
+						{orionLines.map((d, i) => (
+							<mask id={`om-${i}`} maskUnits="userSpaceOnUse" x="-100" y="-100" width="1100" height="1325">
+								<path class="draw" d={d} pathLength="1" style={`--i:${i}`} />
+							</mask>
+						))}
 					</defs>
 					<g transform="translate(311 261) scale(1.3) translate(-311 -261)">
 					<g class="orion-lines">
-						{orionLines.map((d, i) => <path d={d} style={`--i:${i}`} />)}
+						{orionLines.map((d, i) => <path d={d} mask={`url(#om-${i})`} />)}
 					</g>
 					<g class="orion-stars">
 						{orionStars.map((s) => (
@@ -377,6 +399,19 @@ const orionLines = [
 			))}
 		</ol>
 	</section>
+
+	{/* 彩蛋 B2：连点三下「百代」印章 → 聚光灯扫过，落下一张手写舞台卡（只有文字，不放真人图） */}
+	<dialog class="stagecard" data-stagecard aria-labelledby="stagecard-title">
+		<span class="spot" aria-hidden="true"></span>
+		<form method="dialog"><button class="sc-close" aria-label={T.cardClose}>×</button></form>
+		<p class="sc-kicker">{T.cardKicker}</p>
+		<p class="sc-cue" lang="ja">{T.cardCue}</p>
+		<h3 id="stagecard-title">{T.cardTitle}</h3>
+		<p class="sc-name"><span lang="ja">小山百代</span> → <span lang="ja">もよもよ</span> → <b>moyo</b></p>
+		{T.cardBody.map((line) => <p class="sc-body">{line}</p>)}
+		<p class="sc-stamp">{T.cardStamp}</p>
+		<form method="dialog" class="sc-exit-wrap"><button class="sc-exit">{T.cardExit}</button></form>
+	</dialog>
 	<script>
 		// 由 Astro 打包成外部模块（受 CSP 'self' 放行），星签数据经 data-fortunes 传入
 		import { DORIAN, bindSoundToggles, pluck, soundOn } from '../scripts/sound';
@@ -583,6 +618,24 @@ const orionLines = [
 		if (stage && 'IntersectionObserver' in window) {
 			new IntersectionObserver(([e]) => stage.classList.toggle('is-offscreen', !e.isIntersecting)).observe(stage);
 		}
+		// 彩蛋 B2：「百代」印章连点三下 → 舞台卡
+		const seal = document.querySelector<HTMLButtonElement>('[data-seal]');
+		const card = document.querySelector<HTMLDialogElement>('[data-stagecard]');
+		let taps: number[] = [];
+		seal?.addEventListener('click', () => {
+			const t = performance.now();
+			taps = [...taps.filter((x) => t - x < 900), t];
+			seal.classList.remove('is-stamped');
+			void seal.offsetWidth;
+			seal.classList.add('is-stamped');
+			if (taps.length >= 3 && card && !card.open) {
+				taps = [];
+				card.showModal();
+				if (soundOn()) [0, 4, 7, 11].forEach((n, i) => pluck(DORIAN[n], i * 0.11, 0.09));
+			}
+		});
+		card?.addEventListener('click', (e) => { if (e.target === card) card.close(); });
+
 		// 彩蛋：双击夜空空白处许个愿
 		document.querySelector('[data-hero]')?.addEventListener('dblclick', (ev) => {
 			if ((ev.target as HTMLElement).closest('a, button')) return;
@@ -724,6 +777,26 @@ const orionLines = [
 		letter-spacing: 0.14em;
 		rotate: 2deg;
 		transition: color var(--theme-t), border-color var(--theme-t);
+	}
+	button.title-seal {
+		position: relative;
+		background: none;
+		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+	}
+	/* 小印章，命中区扩到 44px */
+	button.title-seal::before {
+		content: '';
+		position: absolute;
+		inset: 50% auto auto 50%;
+		width: 44px;
+		height: 44px;
+		translate: -50% -50%;
+	}
+	button.title-seal:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+	.title-seal.is-stamped { animation: seal-stamp 0.32s cubic-bezier(0.3, 1.6, 0.5, 1); }
+	@keyframes seal-stamp {
+		40% { scale: 0.86; rotate: -1deg; }
 	}
 	:global([data-theme='night']) .title-seal {
 		border-color: color-mix(in srgb, var(--wc-gold) 65%, transparent);
@@ -942,12 +1015,96 @@ const orionLines = [
 		50% { opacity: 0.65; }
 	}
 	/* 进入视口时连线依次浮现（无 JS 时直接显示） */
-	:global(.js) .stage:not(.is-in) .orion-lines path,
 	:global(.js) .stage:not(.is-in) .orion-label {
 		opacity: 0;
 	}
-	.stage.is-in .orion-lines path {
-		animation: orion-line-in 0.7s var(--ease) calc(0.5s + var(--i) * 0.12s) both;
+	/* 星线描线：遮罩里的实线按 pathLength=1 从 0 画到 1（无 JS / 减少动态时直接完整显示） */
+	.draw {
+		fill: none;
+		stroke: #fff;
+		stroke-width: 12;
+		stroke-linecap: butt;
+		stroke-dasharray: 1 1;
+		stroke-dashoffset: 0;
+	}
+	:global(.js) .stage:not(.is-in) .draw { stroke-dashoffset: 1; }
+	.stage.is-in .draw {
+		animation: ink-draw 0.9s cubic-bezier(0.45, 0.05, 0.35, 1) calc(0.5s + var(--i) * 0.16s) both;
+	}
+	.stage.is-drawn .orion-lines path { mask: none; }
+	/* —— 舞台卡 —— */
+	.stagecard {
+		position: fixed;
+		overflow: hidden;
+		width: min(92vw, 400px);
+		padding: 30px 26px 22px;
+		border: 1px solid #c9a24a;
+		border-radius: 6px;
+		background:
+			linear-gradient(90deg, rgba(122, 16, 34, 0.16), transparent 14%, transparent 86%, rgba(122, 16, 34, 0.16)),
+			#fbf4e6;
+		color: #3a2418;
+		box-shadow: 0 0 0 5px #fbf4e6, 0 0 0 6px #c9a24a, 0 18px 50px rgba(20, 4, 10, 0.5);
+		text-align: center;
+	}
+	.stagecard::backdrop {
+		background:
+			linear-gradient(90deg, rgba(110, 10, 28, 0.9), rgba(30, 4, 10, 0.55) 22%, rgba(30, 4, 10, 0.55) 78%, rgba(110, 10, 28, 0.9));
+	}
+	.stagecard[open] { animation: card-drop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15) 0.35s both; }
+	@keyframes card-drop { from { opacity: 0; translate: 0 -24px; } }
+	/* 聚光灯：从左上扫到卡片中间，一次 */
+	.spot {
+		position: absolute;
+		left: 50%;
+		top: -40%;
+		width: 360px;
+		height: 360px;
+		margin-left: -180px;
+		border-radius: 50%;
+		background: radial-gradient(closest-side, rgba(255, 236, 170, 0.55), rgba(255, 236, 170, 0));
+		opacity: 0;
+		pointer-events: none;
+	}
+	.stagecard[open] .spot { animation: spot-sweep 1.1s ease-out 0.1s both; }
+	@keyframes spot-sweep {
+		0% { opacity: 0; translate: -260px -60px; }
+		45% { opacity: 1; }
+		100% { opacity: 0.55; translate: 0 0; }
+	}
+	.stagecard form:first-of-type { position: absolute; top: 6px; right: 8px; margin: 0; }
+	.sc-close { border: 0; background: none; color: #7a5a40; font-size: 1.5rem; line-height: 1; cursor: pointer; padding: 4px 8px; }
+	.sc-kicker { position: relative; margin: 0; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.2em; color: #a8243a; }
+	.sc-cue { position: relative; margin: 4px 0 0; font-family: var(--font-hand); font-size: 1.05rem; color: #a8243a; }
+	.stagecard h3 { position: relative; margin: 10px 0 6px; font-family: var(--font-hand); font-size: 1.5rem; }
+	.sc-name { position: relative; margin: 0 0 10px; font-family: var(--font-hand); font-size: 1.1rem; }
+	.sc-name b { color: #a8243a; }
+	.sc-body { position: relative; margin: 0 0 8px; font-size: 0.92rem; line-height: 1.7; text-align: left; }
+	.sc-stamp {
+		position: relative;
+		display: inline-block;
+		margin: 8px 0 0;
+		padding: 4px 10px;
+		border: 1.5px solid #a8243a;
+		border-radius: 3px;
+		color: #a8243a;
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		letter-spacing: 0.06em;
+		rotate: -3deg;
+	}
+	.sc-exit-wrap { position: relative; margin: 14px 0 0; }
+	.sc-exit {
+		padding: 6px 16px;
+		border: 1px solid #c9a24a;
+		border-radius: 999px;
+		background: #7a1022;
+		color: #fbe9c0;
+		font-family: var(--font-hand);
+		cursor: pointer;
+	}
+	@keyframes ink-draw {
+		from { stroke-dashoffset: 1; }
 	}
 	.stage.is-in .orion-label {
 		animation: orion-line-in 1s var(--ease) 1.6s both;

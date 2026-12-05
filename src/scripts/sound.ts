@@ -63,6 +63,35 @@ export const pluck = (f: number, when = 0, gain = 0.11) => {
 	} catch {}
 };
 
+/**
+ * 按一条音高曲线唱一个长音（CeVIO 音高条试听用）：三角波 + 柔和包络。
+ * cents 是均匀采样的音分偏移（相对 base），dur 秒。静音时什么也不做。
+ */
+export const glide = (base: number, cents: number[], dur = 1.6, gain = 0.08) => {
+	if (!soundOn() || !cents.length) return;
+	try {
+		ctx ??= new AudioContext();
+		if (ctx.state === 'suspended') void ctx.resume();
+		const t0 = ctx.currentTime + 0.02;
+		const osc = ctx.createOscillator();
+		osc.type = 'triangle';
+		const curve = new Float32Array(cents.map((c) => base * 2 ** (c / 1200)));
+		osc.frequency.setValueCurveAtTime(curve, t0, dur);
+		const lp = ctx.createBiquadFilter();
+		lp.type = 'lowpass';
+		lp.frequency.value = 1800;
+		const g = ctx.createGain();
+		const peak = Math.min(gain, 0.12);
+		g.gain.setValueAtTime(0, t0);
+		g.gain.linearRampToValueAtTime(peak, t0 + 0.06);
+		g.gain.setValueAtTime(peak, t0 + dur - 0.25);
+		g.gain.linearRampToValueAtTime(0, t0 + dur);
+		osc.connect(lp).connect(g).connect(ctx.destination);
+		osc.start(t0);
+		osc.stop(t0 + dur + 0.05);
+	} catch {}
+};
+
 // 切到后台就挂起，回来时等下一次拨弦再恢复
 document.addEventListener('visibilitychange', () => { if (document.hidden) ctx?.suspend(); });
 

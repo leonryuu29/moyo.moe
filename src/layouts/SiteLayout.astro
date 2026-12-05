@@ -42,16 +42,59 @@ const footer = { zh: '昼夜流转，慢慢更新', en: 'Day and night, slowly u
 <script>
 	// 滚动浮现：进入视口一次后取消观察；无 IntersectionObserver 时直接显示
 	const items = document.querySelectorAll('.reveal');
+	// 蘸水笔描线（.draw 在 SVG 遮罩里）：描完给容器加 .is-drawn，撤掉遮罩，不留常驻开销
+	const reveal = (el: Element) => {
+		el.classList.add('is-in');
+		if (!el.querySelector('.draw')) return;
+		const done = () => el.classList.add('is-drawn');
+		requestAnimationFrame(() => {
+			const runs = el.getAnimations({ subtree: true }).filter((a) => (a.effect as KeyframeEffect | null)?.target instanceof Element && ((a.effect as KeyframeEffect).target as Element).classList.contains('draw'));
+			if (!runs.length) return done();
+			Promise.all(runs.map((a) => a.finished)).then(done, done);
+			setTimeout(done, 6000); // 兜底
+		});
+	};
 	if ('IntersectionObserver' in window) {
 		const io = new IntersectionObserver((entries) => {
 			for (const e of entries) {
-				if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+				if (e.isIntersecting) { reveal(e.target); io.unobserve(e.target); }
 			}
 		}, { rootMargin: '0px 0px -2% 0px' });
 		items.forEach((el) => io.observe(el));
 	} else {
-		items.forEach((el) => el.classList.add('is-in'));
+		items.forEach(reveal);
 	}
+
+	// 纸片按压回弹：卡片 / 邮票 / 拍立得按下去微微一沉，松手弹回（键盘触发只弹一下）
+	const PRESS = '.card, .postcard, .polaroid, .witem, .oshi-card, .bookmark, .skill-card, .ticket, .pill, .mode, .duel-btn, .copy-btn, .fortune-again, .pitch-btn';
+	const calm = matchMedia('(prefers-reduced-motion: reduce)');
+	let pressed: HTMLElement | null = null;
+	let sink: Animation | null = null;
+	const bounce = (el: HTMLElement, from = 0.965) => {
+		el.animate([{ scale: String(from) }, { scale: '1.012' }, { scale: '1' }], { duration: 280, easing: 'ease-out' });
+	};
+	const release = () => {
+		if (!pressed) return;
+		sink?.cancel();
+		bounce(pressed);
+		pressed = null;
+		sink = null;
+	};
+	document.addEventListener('pointerdown', (e) => {
+		if (calm.matches || e.button > 0) return;
+		const el = (e.target as Element).closest<HTMLElement>(PRESS);
+		if (!el || el.closest('[data-no-press]')) return;
+		pressed = el;
+		sink = el.animate([{ scale: '1' }, { scale: '0.965' }], { duration: 90, easing: 'ease-out', fill: 'forwards' });
+	});
+	document.addEventListener('pointerup', release);
+	document.addEventListener('pointercancel', release);
+	document.addEventListener('pointerout', (e) => { if (pressed && e.target === pressed && !pressed.contains(e.relatedTarget as Node)) release(); });
+	document.addEventListener('click', (e) => {
+		if (calm.matches || (e as MouseEvent).detail !== 0) return;
+		const el = (e.target as Element).closest<HTMLElement>(PRESS);
+		if (el && !el.closest('[data-no-press]')) bounce(el, 0.975);
+	});
 	// 标签页切到后台：全站动画暂停（浏览器会降频 rAF，但 CSS 动画仍可能合成）
 	const syncPaused = () => document.documentElement.toggleAttribute('data-paused', document.hidden);
 	document.addEventListener('visibilitychange', syncPaused);

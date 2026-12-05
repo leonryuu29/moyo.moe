@@ -28,6 +28,7 @@ const { y, m, d } = dateParts(date);
 ---
 
 <SiteLayout title={`${title} · ${section} · moyo`} description={summary ?? `${section}：${title}`} current={collection}>
+	<div class="read-ink" aria-hidden="true"><span></span></div>
 	<article class="leaf reveal" data-page="detail">
 		<span class="tape" aria-hidden="true"></span>
 
@@ -92,6 +93,35 @@ const { y, m, d } = dateParts(date);
 </SiteLayout>
 
 <style>
+	/* 阅读墨线：顶端一条水彩渐变，随滚动从左往右洇开（纯 CSS 滚动时间线，不支持的浏览器不显示） */
+	.read-ink { display: none; }
+	@supports (animation-timeline: scroll()) {
+		.read-ink {
+			display: block;
+			position: fixed;
+			inset: 0 0 auto 0;
+			height: 3px;
+			overflow: hidden;
+			z-index: 60;
+			pointer-events: none;
+		}
+		.read-ink span {
+			display: block;
+			height: 100%;
+			border-radius: 0 3px 3px 0;
+			background: linear-gradient(90deg, #8a5cc8, #e0508c 45%, #f28b6b 75%, #f2c46d);
+			opacity: 0.85;
+			translate: -100% 0;
+			animation: read-ink linear both;
+		}
+		/* 单独一条规则：避免压缩器把 timeline 并进 animation 简写（Chromium 不认） */
+		.read-ink > span { animation-timeline: scroll(root); }
+		@keyframes read-ink { to { translate: 0 0; } }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.read-ink { display: none; }
+	}
+
 	/* ── 内页纸张 ── */
 	.leaf {
 		position: relative;

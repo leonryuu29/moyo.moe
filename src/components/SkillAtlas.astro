@@ -26,6 +26,9 @@ const S = en
 			char: 'Main', charV: 'Reisen Udongein Inaba · LV5', title: 'Title', titleV: "Germany's strongest Reisen (self-proclaimed)",
 			replay: 'Replay', replayV: 'Match replay on Bilibili', copy: 'Copy the challenge', copied: 'Copied',
 			close: 'Close',
+			pitchHead: 'PIT · pitch curve', pitchAria: 'Pitch curve pad: drag to draw a pitch line over the note',
+			pitchHint: 'drag to draw ↗', presets: [['vib', 'Soft vibrato'], ['jump', 'Overshoot'], ['flat', 'Flat']], play: '▶ Listen',
+			pitchMute: 'turn on Star strings ♪ to hear it',
 		}
 	: {
 			soundOff: '拨星 ♪', soundOn: '拨星 ♪ 开', prev: '上一颗星', next: '下一颗星',
@@ -33,6 +36,9 @@ const S = en
 			char: '使用角色', charV: '铃仙·优昙华院·因幡 · LV5', title: '称号', titleV: '德国最强铃仙（自称）',
 			replay: '录像', replayV: 'B站对战录像', copy: '复制约战帖', copied: '已复制',
 			close: '关闭',
+			pitchHead: 'PIT · 音高曲线', pitchAria: '音高曲线画板：在音符上拖动画出音高线',
+			pitchHint: '拖动来画 ↗', presets: [['vib', '星界 · 柔颤'], ['jump', '术力口 · 跳音'], ['flat', '平直']], play: '▶ 试听',
+			pitchMute: '打开「拨星 ♪」才有声音',
 		};
 const kindIcon = { github: 'GH', bili: locale === 'en' ? 'BILI' : 'B站', cert: 'CERT', site: 'WEB', wip: 'WIP' } as const;
 ---
@@ -70,8 +76,15 @@ const kindIcon = { github: 'GH', bili: locale === 'en' ? 'BILI' : 'B站', cert: 
 				<div class={`region region-${r.id}`} data-region={r.id} style={`--hue:${r.hue}`}>
 					<span class="region-name" aria-hidden="true">{r.latin}</span>
 					<svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+						<defs>
+							{r.edges.map(([a, b], i) => (
+								<mask id={`am-${r.id}-${i}`} maskUnits="userSpaceOnUse" x="-10" y="-10" width="120" height="120">
+									<line class="draw" x1={r.placed[a].slot.x} y1={r.placed[a].slot.y} x2={r.placed[b].slot.x} y2={r.placed[b].slot.y} pathLength="1" style={`--i:${i}`} vector-effect="non-scaling-stroke" />
+								</mask>
+							))}
+						</defs>
 						{r.edges.map(([a, b], i) => (
-							<line x1={r.placed[a].slot.x} y1={r.placed[a].slot.y} x2={r.placed[b].slot.x} y2={r.placed[b].slot.y} style={`--i:${i}`} vector-effect="non-scaling-stroke" />
+							<line x1={r.placed[a].slot.x} y1={r.placed[a].slot.y} x2={r.placed[b].slot.x} y2={r.placed[b].slot.y} mask={`url(#am-${r.id}-${i})`} vector-effect="non-scaling-stroke" />
 						))}
 					</svg>
 					{r.placed.map((s) => (
@@ -122,6 +135,24 @@ const kindIcon = { github: 'GH', bili: locale === 'en' ? 'BILI' : 'B站', cert: 
 								<p class="none">{t(ui.atlas.none)}</p>
 							)}
 							{s.id === 'touhou' && <button type="button" class="duel-btn" data-duel-open>{S.duelBtn}</button>}
+							{s.id === 'cevio' && (
+								<div class="pitch" data-pitch data-no-press>
+									<p class="pitch-head"><span>{S.pitchHead}</span><span class="pitch-hint">{S.pitchHint}</span></p>
+									<svg class="pitch-pad" viewBox="0 0 300 80" role="img" aria-label={S.pitchAria} data-pitch-pad>
+										<line class="pitch-grid" x1="0" y1="10" x2="300" y2="10" />
+										<line class="pitch-grid" x1="0" y1="70" x2="300" y2="70" />
+										<rect class="pitch-note" x="10" y="34" width="280" height="12" rx="3" />
+										<text class="pitch-lyric" x="16" y="43.5" lang="ja">ら</text>
+										<polyline class="pitch-curve" data-pitch-curve points="" />
+										<line class="pitch-playhead" data-pitch-head x1="10" y1="4" x2="10" y2="76" />
+									</svg>
+									<div class="pitch-btns">
+										{S.presets.map(([id, label], i) => <button type="button" class="pitch-btn" data-preset={id} aria-pressed={String(i === 0)}>{label}</button>)}
+										<button type="button" class="pitch-btn pitch-play" data-pitch-play data-mute={S.pitchMute}>{S.play}</button>
+									</div>
+									<p class="pitch-mute" data-pitch-mute aria-live="polite"></p>
+								</div>
+							)}
 						</article>
 					))}
 				</div>
@@ -153,7 +184,7 @@ const kindIcon = { github: 'GH', bili: locale === 'en' ? 'BILI' : 'B站', cert: 
 </section>
 
 <script>
-	import { DORIAN, bindSoundToggles, pluck } from '../scripts/sound';
+	import { DORIAN, bindSoundToggles, glide, pluck, soundOn } from '../scripts/sound';
 	const atlas = document.querySelector<HTMLElement>('[data-atlas]');
 	if (atlas) {
 		const stars = [...atlas.querySelectorAll<HTMLButtonElement>('[data-star]')];
@@ -263,6 +294,92 @@ const kindIcon = { github: 'GH', bili: locale === 'en' ? 'BILI' : 'B站', cert: 
 			const dx = e.clientX - sx;
 			if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - sy) * 1.5) stepCard(dx < 0 ? 1 : -1);
 		});
+		// 彩蛋 B6：CeVIO 音高条（PIT）——在音符上画音高线，三个预设，试听时播放头扫过去；拨星开着才出声
+		const pitch = atlas.querySelector<HTMLElement>('[data-pitch]');
+		const pad = pitch?.querySelector<SVGSVGElement>('[data-pitch-pad]');
+		const curveEl = pitch?.querySelector<SVGPolylineElement>('[data-pitch-curve]');
+		if (pitch && pad && curveEl) {
+			const N = 60;
+			const X0 = 10;
+			const X1 = 290;
+			const yOf = (c: number) => 40 - c * 0.15; // ±200 音分 ↔ ±30
+			const presets: Record<string, () => number[]> = {
+				flat: () => Array.from({ length: N }, () => 0),
+				// 星界式：起音轻轻从下面滑上来，后半段颤音慢慢加深
+				vib: () => Array.from({ length: N }, (_, i) => {
+					const t = i / (N - 1);
+					const scoop = t < 0.14 ? -70 * (1 - t / 0.14) ** 2 : 0;
+					const depth = t > 0.4 ? 38 * Math.min(1, (t - 0.4) / 0.35) : 0;
+					return scoop + depth * Math.sin((t - 0.4) * 2 * Math.PI * 5.2);
+				}),
+				// 术力口式：从下方猛冲上来过冲再回落，中段再跳一个全音
+				jump: () => Array.from({ length: N }, (_, i) => {
+					const t = i / (N - 1);
+					const settle = (u: number) => 1 - Math.exp(-u * 9) * Math.cos(u * 14);
+					const a = -180 + 180 * settle(Math.min(t / 0.45, 1) * 1.4);
+					const b = t > 0.55 ? 200 * settle(((t - 0.55) / 0.45) * 1.4) : 0;
+					return Math.max(-200, Math.min(200, a + b));
+				}),
+			};
+			let cents = presets.vib();
+			const draw = () => {
+				curveEl.setAttribute('points', cents.map((c, i) => `${(X0 + ((X1 - X0) * i) / (N - 1)).toFixed(1)},${yOf(c).toFixed(1)}`).join(' '));
+			};
+			draw();
+			const presetBtns = [...pitch.querySelectorAll<HTMLButtonElement>('[data-preset]')];
+			presetBtns.forEach((b) => b.addEventListener('click', () => {
+				cents = presets[b.dataset.preset ?? 'flat']();
+				for (const o of presetBtns) o.setAttribute('aria-pressed', String(o === b));
+				draw();
+			}));
+			// 手绘：拖动时把经过的采样点都改掉（中间线性补齐，快速划也不断）
+			let last = -1;
+			const at = (e: PointerEvent) => {
+				const r = pad.getBoundingClientRect();
+				const x = ((e.clientX - r.left) / r.width) * 300;
+				const y = ((e.clientY - r.top) / r.height) * 80;
+				const i = Math.round(((x - X0) / (X1 - X0)) * (N - 1));
+				return { i: Math.max(0, Math.min(N - 1, i)), c: Math.max(-200, Math.min(200, (40 - y) / 0.15)) };
+			};
+			const paint = (e: PointerEvent) => {
+				const { i, c } = at(e);
+				if (last < 0) cents[i] = c;
+				else {
+					const from = cents[last];
+					const step = i > last ? 1 : -1;
+					for (let k = last; k !== i + step; k += step) cents[k] = from + ((c - from) * (k - last)) / ((i - last) || 1);
+				}
+				last = i;
+				draw();
+			};
+			pad.addEventListener('pointerdown', (e) => {
+				e.stopPropagation();
+				e.preventDefault();
+				pad.setPointerCapture(e.pointerId);
+				last = -1;
+				for (const o of presetBtns) o.setAttribute('aria-pressed', 'false');
+				paint(e);
+			});
+			pad.addEventListener('pointermove', (e) => { if (pad.hasPointerCapture(e.pointerId)) { e.stopPropagation(); paint(e); } });
+			const end = (e: PointerEvent) => { e.stopPropagation(); last = -1; };
+			pad.addEventListener('pointerup', end);
+			pad.addEventListener('pointercancel', end);
+
+			const head = pitch.querySelector<SVGLineElement>('[data-pitch-head]');
+			const playBtn = pitch.querySelector<HTMLButtonElement>('[data-pitch-play]');
+			const muteNote = pitch.querySelector<HTMLElement>('[data-pitch-mute]');
+			const DUR = 1.6;
+			playBtn?.addEventListener('click', () => {
+				if (head && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+					head.animate([{ opacity: 1, translate: '0 0' }, { opacity: 1, translate: `${X1 - X0}px 0`, offset: 0.97 }, { opacity: 0, translate: `${X1 - X0}px 0` }], { duration: DUR * 1000, easing: 'linear' });
+				}
+				if (soundOn()) {
+					glide(DORIAN[7], cents, DUR);
+					if (muteNote) muteNote.textContent = '';
+				} else if (muteNote) muteNote.textContent = playBtn.dataset.mute ?? '';
+			});
+		}
+
 		new MutationObserver(updateCount).observe(atlas, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
 		updateCount();
 		bindSoundToggles();
@@ -357,11 +474,14 @@ const kindIcon = { github: 'GH', bili: locale === 'en' ? 'BILI' : 'B站', cert: 
 		color: color-mix(in srgb, var(--hue) 70%, var(--ink-2)); opacity: 0.85;
 	}
 	.lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-	.lines line { stroke: color-mix(in srgb, var(--hue) 75%, var(--ink-2)); stroke-width: 1.6; stroke-dasharray: 2 6; stroke-linecap: round; opacity: 0.7; }
-	:global(.js) .atlas:not(.is-in) .lines line { opacity: 0; }
-	.atlas.is-in .lines line { animation: line-in 0.6s var(--ease) calc(0.3s + var(--i) * 0.12s) both; }
-	@keyframes line-in { from { opacity: 0; } }
-	.atlas.is-stargazer .lines line { animation: line-pulse 1.4s ease-in-out 1; }
+	.lines > line { stroke: color-mix(in srgb, var(--hue) 75%, var(--ink-2)); stroke-width: 1.6; stroke-dasharray: 2 6; stroke-linecap: round; opacity: 0.7; }
+	/* 蘸水笔描线：遮罩里的实线从一颗星画到另一颗（无 JS / 减少动态时直接完整） */
+	.lines .draw { fill: none; stroke: #fff; stroke-width: 8; stroke-dasharray: 1 1; stroke-dashoffset: 0; opacity: 1; }
+	:global(.js) .atlas:not(.is-in) .lines .draw { stroke-dashoffset: 1; }
+	.atlas.is-in .lines .draw { animation: ink-draw 0.7s cubic-bezier(0.45, 0.05, 0.35, 1) calc(0.3s + var(--i) * 0.14s) both; }
+	.atlas.is-drawn .lines > line { mask: none; }
+	@keyframes ink-draw { from { stroke-dashoffset: 1; } }
+	.atlas.is-stargazer .lines > line { animation: line-pulse 1.4s ease-in-out 1; }
 	@keyframes line-pulse { 50% { opacity: 1; } }
 
 	/* stars: 44px hit target, dot size = magnitude */
@@ -478,6 +598,22 @@ const kindIcon = { github: 'GH', bili: locale === 'en' ? 'BILI' : 'B站', cert: 
 		transition: translate 0.2s var(--ease);
 	}
 	.duel-btn:hover { translate: 0 -2px; }
+	/* —— CeVIO 音高条 —— */
+	.pitch { margin-top: 12px; padding: 10px 10px 8px; border: 1px dashed color-mix(in srgb, var(--hue, #8a5cc8) 45%, var(--line)); border-radius: 6px; background: color-mix(in srgb, var(--card) 85%, var(--paper, transparent)); }
+	.pitch-head { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.08em; color: var(--ink-2); }
+	.pitch-hint { font-family: var(--font-hand); letter-spacing: 0; color: var(--ink-3); }
+	.pitch-pad { display: block; width: 100%; height: auto; aspect-ratio: 300 / 80; touch-action: none; cursor: crosshair; border-radius: 4px; background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), color-mix(in srgb, var(--line) 60%, transparent) calc(25% - 1px) 25%); }
+	.pitch-grid { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
+	.pitch-note { fill: color-mix(in srgb, #8a5cc8 22%, transparent); stroke: color-mix(in srgb, #8a5cc8 70%, transparent); stroke-width: 1; }
+	.pitch-lyric { font-size: 9px; fill: var(--ink-2); font-family: var(--font-hand); }
+	.pitch-curve { fill: none; stroke: #e0508c; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+	.pitch-playhead { stroke: var(--wc-gold, #f2c46d); stroke-width: 2; opacity: 0; }
+	.pitch-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+	.pitch-btn { min-height: 32px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink-2); font-size: 0.78rem; cursor: pointer; }
+	.pitch-btn[aria-pressed='true'] { border-color: #e0508c; color: var(--ink); background: color-mix(in srgb, #e0508c 12%, var(--card)); }
+	.pitch-play { margin-left: auto; border-color: #8a5cc8; color: var(--ink); }
+	.pitch-mute { margin: 4px 0 0; min-height: 1em; font-size: 0.72rem; color: var(--ink-3); }
+	.pitch-mute:empty { display: none; }
 	.duel {
 		position: fixed; overflow: hidden;
 		width: min(92vw, 420px); padding: 26px 24px 20px; border: 0; border-radius: 8px;
