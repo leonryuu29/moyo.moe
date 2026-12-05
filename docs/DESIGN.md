@@ -18,7 +18,7 @@
 规则：粉嫩/饱和色只用于装饰，文字与交互用上表语义色，正文对比度 ≥ 4.5:1。
 
 ## 3. 字体
-- 标题/圆体：Resource Han Rounded CN（源样黑体圆体）Bold 700 / Heavy 900。
+- 标题/圆体：Resource Han Rounded CN（源样黑体圆体）Bold 700；`font-weight: 900` 也落在同一个 700 文件上（2026-12-05 第十轮合并，省约 190KB，主人已同意标题略变细）。
 - 手写注释：LXGW WenKai（霞鹜文楷，Klee One 的中文衍生）Regular 400。
 - 两者均为 OFL 1.1，用 `scripts/subset-fonts.py` 按 `src/` 内实际用字子集化成 woff2（各 ~90–105KB），授权文本随字体放在 `public/fonts/`。**改了文案后重跑一次子集脚本。**
 - 正文走系统中文字体。

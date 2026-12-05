@@ -4,13 +4,8 @@
 @font-face {
 	font-family: 'moyo Round';
 	src: url('/fonts/moyo-round-700.woff2') format('woff2');
-	font-weight: 700;
-	font-display: swap;
-}
-@font-face {
-	font-family: 'moyo Round';
-	src: url('/fonts/moyo-round-900.woff2') format('woff2');
-	font-weight: 900;
+	/* 900 shares this file (merged in round 10, one 190 KB request fewer); the range stops faux-bold synthesis */
+	font-weight: 700 900;
 	font-display: swap;
 }
 @font-face {

@@ -66,7 +66,8 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 			const page = await open(ctx, path, tag);
 			// 懒加载图片：滚到底再回来，确保都被请求过
 			await page.evaluate(async () => { window.scrollTo(0, document.body.scrollHeight); await new Promise((r) => setTimeout(r, 300)); window.scrollTo(0, 0); });
-			const broken = await page.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src));
+			// 没写 src 的图（按需加载的另一主题立绘）还没开始加载，不算坏图
+			const broken = await page.evaluate(() => [...document.images].filter((i) => i.getAttribute('src') && i.complete && i.naturalWidth === 0).map((i) => i.src));
 			if (broken.length) fail(`${tag} ${path} 图片坏了：${broken.join(', ')}`);
 			const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 			if (over > 1) fail(`${tag} ${path} 横向溢出 ${over}px`);
@@ -175,6 +176,52 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 	await page.locator('.lang-switch').click();
 	await page.waitForURL(/\/en\/$/);
 	await ctx.close();
+}
+
+// ── 第十轮（二）：手机首屏看得到立绘；首屏只下载当前主题的立绘 ──
+{
+	const visible = (page) => page.evaluate(() => {
+		const r = document.querySelector('.stage-page').getBoundingClientRect();
+		const f = document.querySelector('.fortune').getBoundingClientRect();
+		const shown = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+		return { top: Math.round(r.top), ratio: shown / r.height, fortuneBelow: f.top >= r.bottom - 1, fortuneLeft: f.right <= r.left + 1 };
+	});
+	// [视口, 最低露出比例]：立绘顶部要在 360px 以内
+	for (const [vp, min] of [[{ width: 390, height: 844 }, 0.9], [{ width: 375, height: 667 }, 0.75]]) {
+		const ctx = await browser.newContext({ viewport: vp });
+		const page = await open(ctx, '/', `[first-screen ${vp.width}x${vp.height}]`);
+		const v = await visible(page);
+		if (v.top > 360) fail(`${vp.width}×${vp.height} 立绘顶部在 ${v.top}px，应 ≤ 360px`);
+		if (v.ratio < min) fail(`${vp.width}×${vp.height} 首屏只露出立绘 ${(v.ratio * 100).toFixed(0)}%，应 ≥ ${min * 100}%`);
+		if (!v.fortuneBelow) fail(`${vp.width}×${vp.height} 星签不在立绘下方`);
+		await ctx.close();
+	}
+	{
+		const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop });
+		const page = await open(ctx, '/', '[first-screen desktop]');
+		if (!(await visible(page)).fortuneLeft) fail('桌面端星签应在左列（立绘左侧）');
+		await ctx.close();
+	}
+	for (const theme of ['night', 'day']) {
+		const other = theme === 'day' ? 'night' : 'day';
+		const ctx = await browser.newContext({ viewport: VIEWPORTS.mobile });
+		await ctx.addInitScript((t) => { try { localStorage.setItem('moyo-theme', t); } catch {} }, theme);
+		const got = [];
+		ctx.on('request', (r) => { const m = r.url().match(/yukari-(day|night)\.webp/); if (m) got.push(m[1]); });
+		const page = await open(ctx, '/', `[portrait ${theme}]`);
+		await page.waitForTimeout(800);
+		if (!got.includes(theme)) fail(`${theme} 首屏没有下载 ${theme} 立绘`);
+		if (got.includes(other)) fail(`${theme} 首屏多下载了 ${other} 立绘`);
+		const shownOk = await page.evaluate((t) => {
+			const img = document.querySelector(`[data-portrait="${t}"]`);
+			return !!img && img.complete && img.naturalWidth === 900;
+		}, theme);
+		if (!shownOk) fail(`${theme} 当前主题立绘没有显示出来`);
+		// 切换主题后，另一张按需加载出来
+		await page.locator('#theme-toggle').click();
+		await page.waitForFunction((t) => { const i = document.querySelector(`[data-portrait="${t}"]`); return i && i.complete && i.naturalWidth === 900; }, other, { timeout: 5000 }).catch(() => fail(`${theme} → ${other} 切换后 ${other} 立绘没加载出来`));
+		await ctx.close();
+	}
 }
 
 // ── 减少动态：没有在跑的 CSS 动画 ──

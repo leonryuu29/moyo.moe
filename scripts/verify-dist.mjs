@@ -240,6 +240,17 @@ for (const [col, ids] of [['works', works], ['logs', logs]]) {
 	}
 }
 
+// ── 8. 字体减重：圆体只留 700 一个文件，900 用它（声明 700 900 区间，不做假粗体）；字体总量有上限 ──
+{
+	const fontDir = join(dist, 'fonts');
+	const woff2 = readdirSync(fontDir).filter((f) => f.endsWith('.woff2'));
+	const total = woff2.reduce((s, f) => s + statSync(join(fontDir, f)).size, 0);
+	if (woff2.includes('moyo-round-900.woff2')) fail('仍然发布了 moyo-round-900.woff2（已合并进 700）');
+	if (allCss.includes('moyo-round-900')) fail('CSS 仍引用 moyo-round-900.woff2');
+	if (!/font-weight:\s*700 900/.test(allCss)) fail('moyo Round 应声明 font-weight: 700 900，让 900 直接用 700 字形');
+	if (total > 460 * 1024) fail(`字体总量 ${(total / 1024).toFixed(0)} KB，超过 460 KB 上限`);
+}
+
 if (failures.length) {
 	console.error(`\n✗ 产物验收失败 ${failures.length} 项：`);
 	for (const f of failures) console.error(`  - ${f}`);

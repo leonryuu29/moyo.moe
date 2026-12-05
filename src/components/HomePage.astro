@@ -261,41 +261,17 @@ const orionLines = [
 			<nav class="anchors reveal" style="--reveal-delay:240ms" aria-label={T.anchorsLabel}>
 				{T.anchors.map(([href, label], i) => <a href={href}>{`0${i + 1}`} {label}</a>)}
 			</nav>
-
-			<aside class="fortune reveal" style="--reveal-delay:320ms" aria-label={T.fortuneLabel} data-fortunes={JSON.stringify(fortunes)}>
-				<span class="tape tape-fortune" aria-hidden="true"></span>
-				<span class="fortune-head">{T.fortuneHead} <span data-fortune-date></span> <span class="moon-name" data-moon-name></span></span>
-				<p class="fortune-text" data-fortune>{fortunes[0]}</p>
-				<p class="fortune-foot">
-					<span class="fortune-no" data-fortune-no></span>
-					<button type="button" class="fortune-again" data-fortune-again>{T.fortuneAgain} ↻</button>
-				</p>
-			</aside>
 		</div>
 
 		<figure class="stage reveal" style="--reveal-delay:120ms">
 			<span class="tape tape-stage" aria-hidden="true"></span>
 			<button class="stage-page" type="button" data-stage aria-label={T.stageAria}>
-				<img
-					class="stage-portrait"
-					src="/moyo/yukari-day.webp"
-					alt={T.stageAlt}
-					width="900"
-					height="1125"
-					loading="eager"
-					decoding="async"
-				/>
-				<img
-					class="stage-portrait stage-portrait-night"
-					src="/moyo/yukari-night.webp"
-					alt=""
-					aria-hidden="true"
-					width="900"
-					height="1125"
-					loading="eager"
-					decoding="async"
-					fetchpriority="high"
-				/>
+				{/* No src on either portrait: theme-init preloads only the current theme's image in <head>, the script
+				     below sets src; the other one loads on hover/focus of the theme toggle or on switch (saves 140–190 KB).
+				     The button carries aria-label, so alt stays empty. */}
+				<img class="stage-portrait" data-portrait="day" data-src="/moyo/yukari-day.webp" alt="" width="900" height="1125" decoding="async" />
+				<img class="stage-portrait stage-portrait-night" data-portrait="night" data-src="/moyo/yukari-night.webp" alt="" width="900" height="1125" decoding="async" fetchpriority="high" />
+				<noscript><img class="stage-portrait stage-portrait-night" src="/moyo/yukari-night.webp" alt={T.stageAlt} width="900" height="1125" /></noscript>
 				<svg class="orion" viewBox="0 0 900 1125" aria-hidden="true" focusable="false">
 					<defs>
 						<path id="spark" d="M0,-10 Q1.4,-1.4 10,0 Q1.4,1.4 0,10 Q-1.4,1.4 -10,0 Q-1.4,-1.4 0,-10 Z" />
@@ -334,6 +310,17 @@ const orionLines = [
 			</figcaption>
 			<span class="vertical-note" aria-hidden="true">オリオンを見上げて</span>
 		</figure>
+
+		{/* Fortune comes after the stage: below the portrait on phones; grid puts it back in the left column on desktop */}
+		<aside class="fortune reveal" style="--reveal-delay:320ms" aria-label={T.fortuneLabel} data-fortunes={JSON.stringify(fortunes)}>
+			<span class="tape tape-fortune" aria-hidden="true"></span>
+			<span class="fortune-head">{T.fortuneHead} <span data-fortune-date></span> <span class="moon-name" data-moon-name></span></span>
+			<p class="fortune-text" data-fortune>{fortunes[0]}</p>
+			<p class="fortune-foot">
+				<span class="fortune-no" data-fortune-no></span>
+				<button type="button" class="fortune-again" data-fortune-again>{T.fortuneAgain} ↻</button>
+			</p>
+		</aside>
 	</section>
 
 	<ProfileCard locale={locale} aboutHref={`${p}/about/`} />
@@ -422,6 +409,17 @@ const orionLines = [
 			const t = root.dataset.theme;
 			return t === 'day' || t === 'night' ? t : mq.matches ? 'night' : 'day';
 		};
+
+		// Portrait per theme: current one gets src now (preloaded in head → cache hit); the other on toggle hover/focus or switch
+		const loadPortrait = (t: Theme) => {
+			const img = document.querySelector<HTMLImageElement>(`[data-portrait="${t}"]`);
+			if (img && !img.getAttribute('src') && img.dataset.src) img.src = img.dataset.src;
+		};
+		loadPortrait(current());
+		new MutationObserver(() => loadPortrait(current())).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+		const themeToggle = document.getElementById('theme-toggle');
+		const warmOther = () => loadPortrait(current() === 'day' ? 'night' : 'day');
+		for (const ev of ['pointerenter', 'focus', 'pointerdown']) themeToggle?.addEventListener(ev, warmOther, { once: true });
 
 		// 今日星签：按访客本地日期确定性选择
 		const fortuneBox = document.querySelector<HTMLElement>('[data-fortunes]');
@@ -710,14 +708,20 @@ const orionLines = [
 	}
 
 	/* ── 首屏 ── */
+	/* Desktop: left column = copy over fortune, portrait spans both rows on the right; phones: see responsive block */
 	.hero {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+		grid-template-rows: auto auto;
 		align-items: center;
-		gap: clamp(28px, 5vw, 64px);
+		column-gap: clamp(28px, 5vw, 64px);
+		row-gap: 24px;
 		padding-block: clamp(16px, 4vw, 40px) clamp(40px, 6vw, 72px);
 	}
 	.hero-copy {
+		grid-column: 1;
+		grid-row: 1;
+		align-self: end;
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
@@ -825,8 +829,11 @@ const orionLines = [
 
 	/* 便签 · 今日星签 */
 	.fortune {
+		grid-column: 1;
+		grid-row: 2;
+		align-self: start;
+		justify-self: start;
 		position: relative;
-		margin-top: 6px;
 		max-width: 320px;
 		padding: 18px 18px 14px;
 		background: var(--card);
@@ -906,6 +913,8 @@ const orionLines = [
 
 	/* 立绘舞台 = 绘本一页 */
 	.stage {
+		grid-column: 2;
+		grid-row: 1 / 3;
 		position: relative;
 		margin: 0;
 		min-width: 0;
@@ -1430,12 +1439,31 @@ const orionLines = [
 
 	/* ── 响应式 ── */
 	@media (max-width: 860px) {
+		/* Phones: copy → portrait → fortune; title and upper portrait both in the first screen (DESIGN.md) */
 		.hero {
 			grid-template-columns: minmax(0, 1fr);
-			gap: 34px;
+			grid-template-rows: none;
+			row-gap: 22px;
+			padding-top: 8px;
+		}
+		.hero-copy,
+		.stage,
+		.fortune {
+			grid-column: auto;
+			grid-row: auto;
+		}
+		.hero-copy {
+			gap: 12px;
+		}
+		.title-main {
+			font-size: clamp(3rem, 8.5vw, 5.4rem);
 		}
 		.stage {
 			width: min(380px, 100%);
+		}
+		.fortune {
+			justify-self: center;
+			margin-top: 10px;
 		}
 		.vertical-note {
 			display: none;

@@ -6,7 +6,7 @@
 字体源目录里需要（均为 SIL OFL 1.1，可商用）：
     LXGWWenKai-Regular.ttf          https://github.com/lxgw/LxgwWenKai/releases
     ResourceHanRoundedCN-Bold.ttf   https://github.com/CyanoHao/Resource-Han-Rounded/releases
-    ResourceHanRoundedCN-Heavy.ttf  （同上，RHR-CN-*.7z 内）
+（第十轮起不再生成 Heavy 900：CSS 里 900 直接用 Bold 700 的文件，省一个请求）
 
 依赖：pip install fonttools brotli
 """
@@ -24,7 +24,6 @@ OUT = ROOT / 'public' / 'fonts'
 JOBS = [
 	('LXGWWenKai-Regular.ttf', 'moyo-hand-400.woff2'),
 	('ResourceHanRoundedCN-Bold.ttf', 'moyo-round-700.woff2'),
-	('ResourceHanRoundedCN-Heavy.ttf', 'moyo-round-900.woff2'),
 ]
 
 # 常备字符：ASCII、常用中日文标点与符号，保证后续小改文案不至于立刻缺字
