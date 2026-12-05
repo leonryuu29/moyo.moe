@@ -33,7 +33,7 @@ export const profile = {
 /* ── NOW ── */
 export const now: { label: L; text: L }[] = [
 	{ label: { zh: '在学', en: 'Studying' }, text: { zh: '软件工程最后一个学期', en: 'Final semester of Software Engineering' } },
-	{ label: { zh: '备考', en: 'Exams' }, text: { zh: '期末考试 1 月 4 日开考；IELTS 目标 6.5–7.0，1–2 月应考', en: 'Finals from Jan 4; IELTS (target 6.5–7.0) in Jan–Feb' } },
+	{ label: { zh: '备考', en: 'Exams' }, text: { zh: '期末考试 1 月 4 日至 26 日；IELTS 目标 6.5–7.0，1–2 月应考', en: 'Finals Jan 4–26; IELTS (target 6.5–7.0) in Jan–Feb' } },
 	{ label: { zh: '在做', en: 'Building' }, text: { zh: '结月缘桌宠 v0.4（语音合成 + 口型同步），以及这座小站', en: 'Yukari desktop pet v0.4 (voice + lip-sync) and this site' } },
 ];
 export const nowUpdated = '2026-12';
@@ -43,10 +43,11 @@ export type StoryKind = 'edu' | 'work' | 'mile';
 export const story: { when: string; kind: StoryKind; title: L; note?: L }[] = [
 	{ when: '2020', kind: 'mile', title: { zh: '高一入坑东方 Project', en: 'Fell into Touhou Project in high school' }, note: { zh: '后来练成了非想天则 LV5 铃仙', en: 'Later grew into an LV5 Reisen in Hisoutensoku' } },
 	{ when: '2023.09', kind: 'edu', title: { zh: '本科入学 · 中德双学位轨道', en: 'Started BSc · Sino-German double-degree track' } },
-	{ when: '2024', kind: 'work', title: { zh: '江苏帝联 · AI 应用与 EDR 部署实习', en: 'Jiangsu Dilian · AI apps & EDR deployment intern' }, note: { zh: '做了劳动法数字人和 Dify 工作流', en: 'Built a labor-law digital human and Dify workflows' } },
-	{ when: '2025', kind: 'work', title: { zh: 'Crazy Sports · 海外推广与剪辑实习', en: 'Crazy Sports · overseas marketing & video intern' }, note: { zh: '获评「优秀剪辑」', en: 'Named "Outstanding Editor"' } },
+	{ when: '2024', kind: 'work', title: { zh: 'Crazy Sports · 海外推广与剪辑实习', en: 'Crazy Sports · overseas marketing & video intern' }, note: { zh: '第一段实习，获评「优秀剪辑」', en: 'First internship · named "Outstanding Editor"' } },
+	{ when: '2024.12', kind: 'mile', title: { zh: '学业奖学金 · 第一学年', en: 'Academic scholarship · first year' } },
+	{ when: '2025', kind: 'work', title: { zh: '江苏帝联 · AI 应用与 EDR 部署实习', en: 'Jiangsu Dilian · AI apps & EDR deployment intern' }, note: { zh: '做了劳动法数字人和 Dify 工作流', en: 'Built a labor-law digital human and Dify workflows' } },
 	{ when: '2025', kind: 'mile', title: { zh: '学业奖学金 · 年级前 5%', en: 'Academic scholarship · top 5%' } },
-	{ when: '2025.12', kind: 'work', title: { zh: '魏德米勒（上海）· APPS 部门 · 自动化应用实习', en: 'Weidmüller Shanghai · APPS · automation intern' }, note: { zh: '至 2026.02，PLC 与远程 IO 调试', en: 'Until 2026.02 · PLC and remote I/O testing' } },
+	{ when: '2025.12', kind: 'work', title: { zh: '魏德米勒（上海）· PAPPS 部门 · 自动化应用实习', en: 'Weidmüller Shanghai · PAPPS · automation intern' }, note: { zh: '至 2026.02，PLC 与远程 IO 调试', en: 'Until 2026.02 · PLC and remote I/O testing' } },
 	{ when: '2026.05', kind: 'mile', title: { zh: '德语 telc C1 Hochschule', en: 'German telc C1 Hochschule' } },
 	{ when: '2026.11', kind: 'mile', title: { zh: 'CeVIO AI 简中汉化工具开源', en: 'Open-sourced a CeVIO AI zh-CN localization kit' } },
 	{ when: '2026.12', kind: 'mile', title: { zh: 'moyo.moe 上线', en: 'moyo.moe goes live' } },

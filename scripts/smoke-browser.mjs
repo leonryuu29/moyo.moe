@@ -137,6 +137,16 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 	await page.locator('[data-stage]').click();
 	if (!(await page.locator('[data-bubble]').isVisible())) fail('点击立绘后没有台词便签');
 	if (!(await page.locator('[data-glyphs] i').count())) fail('点击立绘后没有符号粒子');
+	// 连点 30 下：同屏粒子有上限，停手后全部清掉（曾经卡住越堆越多）
+	{
+		const r = await page.locator('[data-stage]').boundingBox();
+		for (let i = 0; i < 30; i++) { await page.mouse.click(r.x + 100, r.y + 150); await page.waitForTimeout(40); }
+		const peak = await page.locator('[data-glyphs] i').count();
+		if (peak > 12) fail(`连点立绘后同屏粒子 ${peak} 颗，超过上限 12`);
+		await page.waitForTimeout(1800);
+		const left = await page.locator('[data-glyphs] i').count();
+		if (left) fail(`连点立绘停手后仍残留 ${left} 颗粒子`);
+	}
 
 	// 语言切换
 	await page.locator('.lang-switch').click();
