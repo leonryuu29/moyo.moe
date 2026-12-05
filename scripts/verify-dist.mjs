@@ -106,6 +106,29 @@ for (const [url, html] of pages) {
 	}
 }
 
+// ── 样式：外部 CSS + 内联 <style> 一起检查 ──
+const cssSources = [
+	...[...walk(dist)].filter((p) => p.endsWith('.css')).map((p) => [p.slice(dist.length), readFileSync(p, 'utf8')]),
+	...[...pages].flatMap(([url, html]) => [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => [`${url} <style>`, m[1]])),
+];
+const allCss = cssSources.map(([, css]) => css).join('\n');
+for (const [src, css] of cssSources) {
+	for (const m of css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) {
+		const ref = m[1];
+		if (ref.startsWith('/') && !ref.startsWith('//') && !resolves(ref)) fail(`${src} 引用了不存在的文件 ${ref}`);
+	}
+	// 性能护栏：大面积动画图层上的 blur 滤镜 / 混合模式曾让 GPU 持续满载（见 docs/decisions）
+	if (/filter\s*:\s*[^;}]*blur\(/.test(css)) fail(`${src} 含 filter: blur()，会导致持续 GPU 重绘`);
+	if (/mix-blend-mode\s*:/.test(css)) fail(`${src} 含 mix-blend-mode，会导致持续 GPU 混合`);
+}
+// 漂移动画只允许平移：旋转/缩放会让合成器每帧重新采样整张图片
+const drift = allCss.match(/@keyframes drift\{([\s\S]*?\})\s*\}/)?.[1] ?? '';
+if (/rotate|scale/.test(drift)) fail('@keyframes drift 含 rotate/scale，会导致每帧重新采样背景图');
+// 背景水彩用生成的图片（scripts/gen-watercolor.py）
+for (const n of ['a', 'b', 'c']) {
+	if (!allCss.includes(`/wash/${n}.webp`)) fail(`背景水彩没有使用生成图 /wash/${n}.webp`);
+}
+
 if (failures.length) {
 	console.error(`\n✗ 产物验收失败 ${failures.length} 项：`);
 	for (const f of failures) console.error(`  - ${f}`);
