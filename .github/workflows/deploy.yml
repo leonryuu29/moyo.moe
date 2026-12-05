@@ -1,0 +1,40 @@
+# 推送到 master → 构建 → 发布到 Cloudflare Pages（项目 moyo）
+# 需要仓库 Secret：CLOUDFLARE_API_TOKEN（仅 Account · Cloudflare Pages · Edit 权限）
+name: Deploy
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - run: npm ci
+
+      # prebuild 会先跑字体漏字检查，缺字直接失败，不会把乱码发上线
+      - run: npm run build
+
+      - name: Publish to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 38371aac6e6b726cb988167dcd5d0c68
+          wranglerVersion: '4.171.0'
+          command: pages deploy dist --project-name=moyo --branch=master --commit-dirty=true
