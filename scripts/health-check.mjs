@@ -1,5 +1,5 @@
 // 线上体检：node scripts/health-check.mjs [--full]
-// 平时（每 3 小时）：主要页面能打开、内容没被换掉、安全头还在。
+// 平时（每 3 小时）：主要页面能打开、内容没被换掉、安全头还在、站长后台没登录被拦。
 // --full（每周一次）：再查站内外链、HTTPS 证书剩余天数、DNSSEC 和防冒名邮件记录。
 // 有任何一项不过就以非 0 退出，GitHub 会给仓库主人发邮件。
 import tls from 'node:tls';
@@ -77,6 +77,18 @@ try {
 	const html = htmlOf['/'] ?? '';
 	if (!/http-equiv="content-security-policy"[^>]*img-src 'self' data:/i.test(html)) fail('首页 <meta> CSP 缺失或 img-src 被放宽');
 } catch (e) { fail(`安全头检查失败：${e.message}`); }
+
+// ── 3. 站长后台：没登录必须被拦（跳到 Access 登录页，或中间件直接 403），绝不能 200 ──
+for (const host of ['https://admin.moyo.moe', 'https://moyo-admin.pages.dev']) {
+	for (const path of ['/', '/api/stats', '/api/status', '/app.js']) {
+		try {
+			const r = await get(host + path);
+			const to = r.headers.get('location') ?? '';
+			const blocked = (r.status === 302 && /^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com\//.test(to)) || r.status === 403;
+			if (!blocked) fail(`后台 ${host}${path} 没登录也返回 ${r.status}${to ? ` → ${to.slice(0, 80)}` : ''}，登录保护可能失效`);
+		} catch (e) { fail(`后台 ${host}${path} 检查失败：${e.message}`); }
+	}
+}
 
 if (full) {
 	// ── 3. 链接 ──
