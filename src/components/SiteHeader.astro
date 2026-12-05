@@ -1,28 +1,45 @@
 ---
+import { tx, ui, type Locale } from '../data/site';
+
 interface Props {
 	/** 当前所在栏目，用于 aria-current */
-	current?: 'home' | 'works' | 'logs';
+	current?: 'home' | 'works' | 'logs' | 'about';
+	locale?: Locale;
+	/** the same page in the other language, if it exists */
+	alt?: string;
 }
-const { current = 'home' } = Astro.props;
+const { current = 'home', locale = 'zh', alt } = Astro.props;
+const en = locale === 'en';
+const p = en ? '/en' : '';
 const nav = [
-	{ href: '/works/', label: '作品', key: 'works' },
-	{ href: '/logs/', label: '日志', key: 'logs' },
+	{ href: `${p}/works/`, label: tx(ui.nav.works, locale), key: 'works' },
+	// logs are Chinese-only
+	{ href: '/logs/', label: tx(ui.nav.logs, locale), key: 'logs', zhOnly: en },
+	{ href: `${p}/about/`, label: tx(ui.nav.about, locale), key: 'about' },
 ] as const;
+const S = en
+	? { home: 'moyo.moe home', nav: 'Main', toggle: 'Toggle day and night', day: 'Day', night: 'Night', toNight: 'Day now, switch to night', toDay: 'Night now, switch to day', lang: '中', langLabel: '中文版' }
+	: { home: 'moyo.moe 首页', nav: '主导航', toggle: '切换昼夜', day: '昼', night: '夜', toNight: '当前白昼，切换到星夜', toDay: '当前星夜，切换到白昼', lang: 'EN', langLabel: 'English version' };
+const langHref = alt ?? (en ? '/' : '/en/');
 ---
 
 <header class="site-header">
-	<a class="brand" href="/" aria-label="moyo.moe 首页" aria-current={current === 'home' ? 'page' : undefined}>
+	<a class="brand" href={`${p}/`} aria-label={S.home} aria-current={current === 'home' ? 'page' : undefined}>
 		<span class="brand-mark" aria-hidden="true">✦</span>
 		<span class="brand-text">moyo.moe</span>
 	</a>
 
-	<nav class="site-nav" aria-label="主导航">
+	<nav class="site-nav" aria-label={S.nav}>
 		{nav.map((n) => (
-			<a href={n.href} aria-current={current === n.key ? 'page' : undefined}>{n.label}</a>
+			<a href={n.href} aria-current={current === n.key ? 'page' : undefined} lang={'zhOnly' in n && n.zhOnly ? 'zh-CN' : undefined}>
+				{n.label}{'zhOnly' in n && n.zhOnly && <sup class="zh-only">ZH</sup>}
+			</a>
 		))}
+		<a class="lang-switch" href={langHref} hreflang={en ? 'zh-CN' : 'en'} lang={en ? 'zh-CN' : 'en'} aria-label={S.langLabel}>{S.lang}</a>
 	</nav>
 
-	<button id="theme-toggle" class="stamp" type="button" aria-pressed="false" aria-label="切换昼夜">
+	<button id="theme-toggle" class="stamp" type="button" aria-pressed="false" aria-label={S.toggle}
+		data-day={S.day} data-night={S.night} data-to-night={S.toNight} data-to-day={S.toDay}>
 		<span class="stamp-ring" aria-hidden="true">
 			<span class="stamp-orbit">
 				<svg class="orb orb-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -34,7 +51,7 @@ const nav = [
 				</svg>
 			</span>
 		</span>
-		<span class="stamp-label" data-theme-label>昼</span>
+		<span class="stamp-label" data-theme-label>{S.day}</span>
 	</button>
 </header>
 
@@ -55,8 +72,9 @@ const nav = [
 		const night = current() === 'night';
 		if (!toggle) return;
 		toggle.setAttribute('aria-pressed', String(night));
-		toggle.setAttribute('aria-label', night ? '当前星夜，切换到白昼' : '当前白昼，切换到星夜');
-		if (label) label.textContent = night ? '夜' : '昼';
+		const d = toggle.dataset;
+		toggle.setAttribute('aria-label', (night ? d.toDay : d.toNight) ?? '');
+		if (label) label.textContent = (night ? d.night : d.day) ?? '';
 	};
 	toggle?.addEventListener('click', () => {
 		const next: Theme = current() === 'night' ? 'day' : 'night';
@@ -126,6 +144,21 @@ const nav = [
 		z-index: -1;
 	}
 
+	.zh-only {
+		margin-left: 2px;
+		font-family: var(--font-mono);
+		font-size: 0.55rem;
+		color: var(--ink-3);
+	}
+	.site-nav .lang-switch {
+		margin-left: 4px;
+		border: 1.5px dashed var(--line-strong);
+		border-radius: var(--radius-pill);
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+		font-weight: 700;
+	}
+
 	/* 昼夜印章：日月沿弧线交替 */
 	.stamp {
 		display: inline-flex;
@@ -184,6 +217,11 @@ const nav = [
 		opacity: 0;
 	}
 
+	@media (max-width: 520px) {
+		.site-nav a {
+			padding: 4px 7px;
+		}
+	}
 	@media (max-width: 420px) {
 		.brand-text {
 			display: none;

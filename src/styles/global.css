@@ -34,7 +34,7 @@
 	--card: #fbf6ea;
 	--ink: #3b2f2a;
 	--ink-2: #6f5f53;
-	--ink-3: #8a7869;
+	--ink-3: #776558;
 	--link: #b23a72;
 	--line: rgba(59, 47, 42, 0.16);
 	--line-strong: rgba(59, 47, 42, 0.32);
@@ -286,5 +286,19 @@ button {
 	.js .reveal {
 		opacity: 1;
 		transform: none;
+	}
+}
+
+/* ── 标签页在后台：所有 CSS 动画暂停（SiteLayout 按 visibilitychange 设置） ── */
+html[data-paused] *,
+html[data-paused] *::before,
+html[data-paused] *::after {
+	animation-play-state: paused !important;
+}
+
+/* ── 页面之间的原生淡入淡出（不支持的浏览器直接跳转） ── */
+@media (prefers-reduced-motion: no-preference) {
+	@view-transition {
+		navigation: auto;
 	}
 }

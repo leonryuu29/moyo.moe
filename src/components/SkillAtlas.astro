@@ -1,0 +1,343 @@
+---
+// Skill atlas: four constellations, magnitude = brightness, field-note card on the right.
+// No-JS / list mode: every card is visible as a grouped list. Chart mode needs JS (.js on <html>).
+import { constellations, magnitudes, skills, tx, ui, type Locale } from '../data/site';
+
+interface Props {
+	locale: Locale;
+}
+const { locale } = Astro.props;
+const t = (l: { zh: string; en: string }) => tx(l, locale);
+
+const regions = constellations.map((c) => {
+	const members = skills.filter((s) => s.c === c.id);
+	if (members.length > c.slots.length) throw new Error(`constellation ${c.id} has more skills than slots`);
+	const placed = members.map((s, i) => ({ ...s, slot: c.slots[i], main: i === 0 }));
+	const edges = c.edges.filter(([a, b]) => a < placed.length && b < placed.length);
+	return { ...c, placed, edges };
+});
+const first = regions[0].placed[0].id;
+const kindIcon = { github: 'GH', bili: 'B站', cert: 'CERT', site: 'WEB', wip: 'WIP' } as const;
+---
+
+<section id="skills" class="atlas reveal" aria-labelledby="atlas-title" data-atlas data-focus="all" data-mode="chart">
+	<div class="section-head">
+		<span class="section-kicker">{t(ui.atlas.kicker)}</span>
+		<h2 id="atlas-title">{t(ui.atlas.title)}</h2>
+	</div>
+	<p class="atlas-hint">{t(ui.atlas.hint)}</p>
+
+	<div class="atlas-bar">
+		<div class="pills" role="group" aria-label={t(ui.atlas.kicker)}>
+			<button type="button" class="pill" data-filter="all" aria-pressed="true">{t(ui.atlas.all)}</button>
+			{regions.map((r) => (
+				<button type="button" class="pill" data-filter={r.id} aria-pressed="false" style={`--hue:${r.hue}`}>
+					<span class="pill-dot" aria-hidden="true"></span>{t(r.name)}
+				</button>
+			))}
+		</div>
+		<div class="modes" role="group" aria-label="view">
+			<button type="button" class="mode" data-mode-btn="chart" aria-pressed="true">{t(ui.atlas.chart)}</button>
+			<button type="button" class="mode" data-mode-btn="list" aria-pressed="false">{t(ui.atlas.list)}</button>
+		</div>
+	</div>
+
+	<div class="atlas-body">
+		<div class="sky" data-sky>
+			<span class="sky-glow" aria-hidden="true"></span>
+			<svg class="belt" viewBox="0 0 60 30" aria-hidden="true" focusable="false">
+				<circle cx="10" cy="20" r="2.4" /><circle cx="30" cy="15" r="2.6" /><circle cx="50" cy="10" r="2.2" />
+			</svg>
+			{regions.map((r) => (
+				<div class={`region region-${r.id}`} data-region={r.id} style={`--hue:${r.hue}`}>
+					<span class="region-name" aria-hidden="true">{r.latin}</span>
+					<svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+						{r.edges.map(([a, b], i) => (
+							<line x1={r.placed[a].slot.x} y1={r.placed[a].slot.y} x2={r.placed[b].slot.x} y2={r.placed[b].slot.y} style={`--i:${i}`} vector-effect="non-scaling-stroke" />
+						))}
+					</svg>
+					{r.placed.map((s) => (
+						<button
+							type="button"
+							class={`star m${s.mag}${s.main ? ' main' : ''}`}
+							style={`--x:${s.slot.x}%;--y:${s.slot.y}%`}
+							data-star={s.id}
+							data-c={s.c}
+							aria-pressed={s.id === first ? 'true' : 'false'}
+							aria-controls={`skill-${s.id}`}
+							aria-label={`${t(s.name)} · ${t(magnitudes[s.mag])}`}
+						>
+							<span class="dot" aria-hidden="true"></span>
+							<span class={`label a-${s.slot.a}`} data-label aria-hidden="true">{s.short}</span>
+						</button>
+					))}
+				</div>
+			))}
+			<span class="stargazer" aria-hidden="true">STARGAZER</span>
+		</div>
+
+		<div class="notes" data-notes aria-live="polite">
+			{regions.map((r) => (
+				<div class="note-group" data-group={r.id} style={`--hue:${r.hue}`}>
+					<h3 class="group-title"><span class="pill-dot" aria-hidden="true"></span>{t(r.name)} <span class="latin">{r.latin}</span></h3>
+					{r.placed.map((s) => (
+						<article id={`skill-${s.id}`} class={`skill-card${s.id === first ? ' is-current' : ''}`} data-card={s.id}>
+							<span class="tape" aria-hidden="true"></span>
+							<p class="mag">{t(magnitudes[s.mag])}</p>
+							<h4>{t(s.name)}</h4>
+							<p class="note">{t(s.note)}</p>
+							{s.evidence.length > 0 ? (
+								<ul class="tickets" aria-label={t(ui.atlas.evidence)}>
+									{s.evidence.map((e) => (
+										<li>
+											{e.url ? (
+												<a class={`ticket k-${e.kind}`} href={e.url} {...(e.url.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}>
+													<span class="ticket-kind">{kindIcon[e.kind]}</span>{t(e.title)}
+												</a>
+											) : (
+												<span class={`ticket k-${e.kind}`}><span class="ticket-kind">{kindIcon[e.kind]}</span>{t(e.title)}</span>
+											)}
+										</li>
+									))}
+								</ul>
+							) : (
+								<p class="none">{t(ui.atlas.none)}</p>
+							)}
+						</article>
+					))}
+				</div>
+			))}
+		</div>
+	</div>
+</section>
+
+<script>
+	const atlas = document.querySelector<HTMLElement>('[data-atlas]');
+	if (atlas) {
+		const stars = [...atlas.querySelectorAll<HTMLButtonElement>('[data-star]')];
+		const cards = [...atlas.querySelectorAll<HTMLElement>('[data-card]')];
+		const pills = [...atlas.querySelectorAll<HTMLButtonElement>('[data-filter]')];
+		const modes = [...atlas.querySelectorAll<HTMLButtonElement>('[data-mode-btn]')];
+		const mains = new Set(stars.filter((s) => s.classList.contains('main')).map((s) => s.dataset.star));
+		const seen = new Set<string>();
+		const narrow = window.matchMedia('(max-width: 720px)');
+
+		const select = (id: string, focus = false) => {
+			for (const s of stars) s.setAttribute('aria-pressed', String(s.dataset.star === id));
+			for (const c of cards) c.classList.toggle('is-current', c.dataset.card === id);
+			const star = stars.find((s) => s.dataset.star === id);
+			if (focus) star?.focus();
+			if (id && mains.has(id)) {
+				seen.add(id);
+				if (seen.size === mains.size && !atlas.classList.contains('is-stargazer')) {
+					atlas.classList.add('is-stargazer');
+					window.dispatchEvent(new CustomEvent('moyo:meteor'));
+				}
+			}
+		};
+		const filter = (f: string) => {
+			atlas.dataset.focus = f;
+			for (const p of pills) p.setAttribute('aria-pressed', String(p.dataset.filter === f));
+			const cur = stars.find((s) => s.getAttribute('aria-pressed') === 'true');
+			if (f !== 'all' && cur?.dataset.c !== f) {
+				const main = stars.find((s) => s.dataset.c === f && s.classList.contains('main'));
+				if (main?.dataset.star) select(main.dataset.star);
+			}
+		};
+		const visible = () => stars.filter((s) => atlas.dataset.focus === 'all' || s.dataset.c === atlas.dataset.focus);
+
+		stars.forEach((s) => s.addEventListener('click', () => s.dataset.star && select(s.dataset.star)));
+		pills.forEach((p) => p.addEventListener('click', () => filter(p.dataset.filter ?? 'all')));
+		modes.forEach((m) => m.addEventListener('click', () => {
+			atlas.dataset.mode = m.dataset.modeBtn ?? 'chart';
+			for (const b of modes) b.setAttribute('aria-pressed', String(b === m));
+		}));
+		atlas.querySelector('[data-sky]')?.addEventListener('keydown', (ev) => {
+			const e = ev as KeyboardEvent;
+			if (e.key === 'Escape') { if (!narrow.matches) filter('all'); return; }
+			if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+			const list = visible();
+			const i = list.findIndex((s) => s === document.activeElement);
+			if (i < 0) return;
+			e.preventDefault();
+			const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
+			const next = list[(i + step + list.length) % list.length];
+			if (next.dataset.star) select(next.dataset.star, true);
+		});
+		// Phones: one constellation at a time.
+		if (narrow.matches) filter('codex');
+
+		// Pause the main-star twinkle while the atlas is off screen.
+		if ('IntersectionObserver' in window) {
+			let met = false;
+			new IntersectionObserver(([e]) => {
+				atlas.classList.toggle('is-offscreen', !e.isIntersecting);
+				if (e.isIntersecting && !met) { met = true; window.dispatchEvent(new CustomEvent('moyo:meteor')); }
+			}).observe(atlas);
+		}
+	}
+</script>
+
+<style>
+	.atlas {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		padding-bottom: clamp(40px, 6vw, 64px);
+	}
+	.section-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+	.section-kicker { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.16em; color: var(--link); }
+	.section-head h2 { margin: 0; font-family: var(--font-display); font-size: 1.45rem; }
+	.atlas-hint { margin: -6px 0 0; font-family: var(--font-hand); color: var(--ink-2); }
+
+	.atlas-bar { display: none; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
+	:global(.js) .atlas-bar { display: flex; }
+	.pills, .modes { display: flex; flex-wrap: wrap; gap: 8px; }
+	.pill, .mode {
+		display: inline-flex; align-items: center; gap: 6px;
+		min-height: 36px; padding: 6px 14px;
+		border: 1.5px solid var(--line-strong); border-radius: var(--radius-pill);
+		background: var(--card); color: var(--ink); font: inherit; font-size: 0.88rem; font-weight: 600;
+		cursor: pointer; transition: border-color 0.2s, color 0.2s, translate 0.2s var(--ease);
+	}
+	.pill:hover, .mode:hover { translate: 0 -2px; }
+	.pill[aria-pressed='true'], .mode[aria-pressed='true'] { border-color: var(--link); color: var(--link); }
+	.pill-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--hue, var(--link)); flex-shrink: 0; }
+
+	.atlas-body { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(18px, 3vw, 32px); align-items: start; }
+
+	/* ── sky: feathered nebula, no hard frame ── */
+	.sky { position: relative; display: none; aspect-ratio: 16 / 11; min-width: 0; }
+	:global(.js) .sky { display: block; }
+	.sky-glow {
+		position: absolute; inset: -6%;
+		background:
+			radial-gradient(40% 45% at 26% 28%, color-mix(in srgb, var(--wc-violet) 26%, transparent), transparent 70%),
+			radial-gradient(38% 42% at 76% 30%, color-mix(in srgb, var(--wc-gold) 16%, transparent), transparent 70%),
+			radial-gradient(40% 44% at 28% 76%, color-mix(in srgb, var(--wc-magenta) 20%, transparent), transparent 70%),
+			radial-gradient(40% 44% at 76% 76%, color-mix(in srgb, var(--wc-coral) 18%, transparent), transparent 70%);
+		opacity: 0.55;
+		pointer-events: none;
+	}
+	:global([data-theme='night']) .sky-glow { opacity: 1; }
+	.belt { position: absolute; left: 50%; top: 50%; width: 54px; translate: -50% -50%; fill: var(--wc-gold); opacity: 0.55; }
+
+	.region { position: absolute; width: 46%; height: 46%; transition: opacity 0.35s ease; }
+	.region-codex { left: 1%; top: 1%; }
+	.region-machina { left: 53%; top: 3%; }
+	.region-lyra { left: 3%; top: 52%; }
+	.region-ludus { left: 52%; top: 51%; }
+	.atlas:not([data-focus='all']) .region { opacity: 0.28; }
+	.atlas[data-focus='codex'] .region-codex,
+	.atlas[data-focus='machina'] .region-machina,
+	.atlas[data-focus='lyra'] .region-lyra,
+	.atlas[data-focus='ludus'] .region-ludus { opacity: 1; }
+	.region-name {
+		position: absolute; left: 0; bottom: -2px;
+		font-family: var(--font-hand); font-size: 0.85rem; letter-spacing: 0.14em;
+		color: color-mix(in srgb, var(--hue) 70%, var(--ink-2)); opacity: 0.85;
+	}
+	.lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+	.lines line { stroke: color-mix(in srgb, var(--hue) 75%, var(--ink-2)); stroke-width: 1.6; stroke-dasharray: 2 6; stroke-linecap: round; opacity: 0.7; }
+	:global(.js) .atlas:not(.is-in) .lines line { opacity: 0; }
+	.atlas.is-in .lines line { animation: line-in 0.6s var(--ease) calc(0.3s + var(--i) * 0.12s) both; }
+	@keyframes line-in { from { opacity: 0; } }
+	.atlas.is-stargazer .lines line { animation: line-pulse 1.4s ease-in-out 1; }
+	@keyframes line-pulse { 50% { opacity: 1; } }
+
+	/* stars: 44px hit target, dot size = magnitude */
+	.star {
+		position: absolute; left: var(--x); top: var(--y);
+		width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0;
+		display: grid; place-items: center;
+		border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer;
+	}
+	.dot { display: block; width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--hue) 40%, #fff8e6); transition: translate 0.2s var(--ease); }
+	.m1 .dot { width: 16px; height: 16px; background: radial-gradient(circle, #fff8e6 35%, color-mix(in srgb, var(--hue) 70%, #fff8e6) 75%); }
+	.m2 .dot { width: 11px; height: 11px; }
+	.m4 .dot { background: transparent; border: 1.5px solid color-mix(in srgb, var(--hue) 60%, var(--ink-2)); }
+	:global([data-theme='day']) .dot { background: color-mix(in srgb, var(--hue) 70%, var(--ink)); }
+	:global([data-theme='day']) .m1 .dot { background: radial-gradient(circle, color-mix(in srgb, var(--hue) 55%, #fff) 30%, color-mix(in srgb, var(--hue) 85%, var(--ink)) 80%); }
+	:global([data-theme='day']) .m4 .dot { background: transparent; }
+	.main .dot { animation: main-twinkle 4.6s ease-in-out infinite; }
+	.region-machina .main .dot { animation-delay: -1.2s; }
+	.region-lyra .main .dot { animation-delay: -2.3s; }
+	.region-ludus .main .dot { animation-delay: -3.4s; }
+	@keyframes main-twinkle { 50% { opacity: 0.6; } }
+	.atlas.is-offscreen .dot { animation-play-state: paused; }
+	.star:hover .dot, .star:focus-visible .dot { translate: 0 -2px; }
+	.star[aria-pressed='true']::before {
+		content: ''; position: absolute; inset: 8px; border-radius: 50%;
+		border: 1.5px dashed var(--link);
+	}
+	.star:focus-visible { outline: 2px solid var(--link); outline-offset: -4px; }
+
+	.label {
+		position: absolute; white-space: nowrap; pointer-events: none;
+		font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; color: var(--ink-2);
+		opacity: 0; transition: opacity 0.2s;
+	}
+	.main .label, .star:hover .label, .star:focus-visible .label, .star[aria-pressed='true'] .label { opacity: 1; }
+	.star[aria-pressed='true'] .label { color: var(--link); }
+	.a-top { bottom: 34px; left: 50%; translate: -50% 0; }
+	.a-bottom { top: 34px; left: 50%; translate: -50% 0; }
+	.a-left { right: 34px; top: 50%; translate: 0 -50%; }
+	.a-right { left: 34px; top: 50%; translate: 0 -50%; }
+
+	.stargazer {
+		position: absolute; right: 2%; bottom: 2%;
+		padding: 6px 12px; border: 2px solid var(--link); border-radius: 4px;
+		font-family: var(--font-mono); font-weight: 700; letter-spacing: 0.2em; font-size: 0.8rem; color: var(--link);
+		rotate: -8deg; opacity: 0; pointer-events: none;
+	}
+	.atlas.is-stargazer .stargazer { animation: stamp-in 0.5s var(--ease) both; }
+	@keyframes stamp-in { from { opacity: 0; translate: 0 -10px; } to { opacity: 0.85; } }
+
+	/* ── field notes ── */
+	.notes { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+	.group-title { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-family: var(--font-display); font-size: 1rem; }
+	.latin { font-family: var(--font-hand); font-weight: 400; color: var(--ink-3); }
+	.skill-card {
+		position: relative; padding: 20px 20px 16px; border-radius: 4px 4px 14px 4px;
+		background: var(--card); box-shadow: var(--shadow-paper);
+		transition: background-color var(--theme-t);
+	}
+	.skill-card .tape { left: 24px; width: 64px; rotate: -6deg; }
+	.mag { margin: 0; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em; color: color-mix(in srgb, var(--hue) 55%, var(--ink-2)); }
+	.skill-card h4 { margin: 4px 0 6px; font-family: var(--font-display); font-size: 1.2rem; }
+	.note { margin: 0; color: var(--ink-2); font-size: 0.94rem; }
+	.none { margin: 10px 0 0; font-family: var(--font-hand); color: var(--ink-3); }
+	.tickets { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+	.ticket {
+		display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 5px 12px 5px 5px;
+		border: 1.5px dashed var(--line-strong); border-radius: 6px; font-size: 0.86rem; color: var(--ink);
+		transition: border-color 0.2s, translate 0.2s var(--ease);
+	}
+	a.ticket:hover { border-color: var(--link); color: var(--link); translate: 0 -2px; }
+	.ticket-kind { padding: 3px 6px; border-radius: 4px; background: color-mix(in srgb, var(--hue) 22%, transparent); font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; }
+
+	/* chart mode (JS): only the current card */
+	:global(.js) .atlas[data-mode='chart'] .skill-card:not(.is-current),
+	:global(.js) .atlas[data-mode='chart'] .group-title { display: none; }
+	:global(.js) .atlas[data-mode='chart'] .note-group:not(:has(.is-current)) { display: none; }
+	:global(.js) .atlas[data-mode='chart'] .skill-card.is-current { animation: card-in 0.35s var(--ease); }
+	@keyframes card-in { from { opacity: 0; translate: 0 8px; } }
+	/* list mode or no JS: grouped list, full width */
+	.atlas[data-mode='list'] .sky { display: none; }
+	.atlas[data-mode='list'] .atlas-body, :global(html:not(.js)) .atlas-body { grid-template-columns: minmax(0, 1fr); }
+	.atlas[data-mode='list'] .notes, :global(html:not(.js)) .notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px 18px; }
+	.atlas[data-mode='list'] .note-group, :global(html:not(.js)) .note-group { display: contents; }
+	.atlas[data-mode='list'] .group-title, :global(html:not(.js)) .group-title { grid-column: 1 / -1; }
+
+	@media (max-width: 720px) {
+		.atlas-body { grid-template-columns: minmax(0, 1fr); }
+		.sky { aspect-ratio: 1 / 0.82; }
+		.atlas:not([data-focus='all']) .region { display: none; }
+		.atlas[data-focus='codex'] .region-codex,
+		.atlas[data-focus='machina'] .region-machina,
+		.atlas[data-focus='lyra'] .region-lyra,
+		.atlas[data-focus='ludus'] .region-ludus { display: block; left: 6%; top: 6%; width: 88%; height: 84%; }
+		.belt { left: 92%; top: 92%; }
+		.pill[data-filter='all'] { display: none; }
+	}
+</style>

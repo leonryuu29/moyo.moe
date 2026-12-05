@@ -129,6 +129,88 @@ for (const n of ['a', 'b', 'c']) {
 	if (!allCss.includes(`/wash/${n}.webp`)) fail(`背景水彩没有使用生成图 /wash/${n}.webp`);
 }
 
+// 常驻动画（infinite）只许动 opacity / translate：scale/rotate/filter 会让合成器每帧重采样或重绘
+const keyframes = new Map([...allCss.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*[^{}]*)\}/g)].map((m) => [m[1], m[2]]));
+const persistent = new Set();
+for (const m of allCss.matchAll(/animation(?:-name)?\s*:\s*([^;}]+)/g)) {
+	const value = m[1];
+	const names = value.split(/[\s,]+/).filter((t) => keyframes.has(t));
+	if (/infinite/.test(value) || m[0].startsWith('animation-name')) names.forEach((n) => persistent.add(n));
+}
+for (const n of persistent) {
+	if (/scale|rotate|filter|box-shadow/.test(keyframes.get(n))) fail(`常驻动画 @keyframes ${n} 动了 scale/rotate/filter/box-shadow`);
+}
+// 同一条规则里既有常驻动画又有 filter：滤镜会跟着每帧重绘
+for (const m of allCss.matchAll(/\{([^{}]*)\}/g)) {
+	if (/animation[^;]*infinite/.test(m[1]) && /(^|;)\s*filter\s*:/.test(m[1])) fail(`常驻动画元素带 filter：${m[1].slice(0, 80)}`);
+}
+
+// ── 4. 中英双语：/、/works/、/about/ 成对存在且互相 hreflang；日志只有中文 ──
+for (const zh of ['/', '/works/', '/about/']) {
+	const en = `/en${zh}`;
+	for (const [url, lang] of [[zh, 'zh-CN'], [en, 'en']]) {
+		const html = page(url);
+		if (!html.includes(`<html lang="${lang}"`)) fail(`${url} 的 <html lang> 应为 ${lang}`);
+		if (!html.includes(`hreflang="zh-CN" href="${SITE}${zh}"`)) fail(`${url} 缺少 hreflang zh-CN → ${zh}`);
+		if (!html.includes(`hreflang="en" href="${SITE}${en}"`)) fail(`${url} 缺少 hreflang en → ${en}`);
+	}
+}
+for (const [url, html] of pages) {
+	if (url.startsWith('/logs/') && html.includes('rel="alternate" hreflang="en"')) fail(`${url} 只有中文，不应声明 hreflang en`);
+	if (/href="\/en\/logs\//.test(html)) fail(`${url} 链接到了不存在的英文日志`);
+}
+
+// ── 5. 能力图鉴、名片、年表、联系 ──
+for (const url of ['/', '/en/']) {
+	const html = page(url);
+	if (!html.includes('data-atlas')) fail(`${url} 没有能力星图 data-atlas`);
+	if (!html.includes('id="profile"')) fail(`${url} 没有藏书票名片 #profile`);
+	const stars = [...html.matchAll(/<button[^>]*\sdata-star="([^"]+)"[^>]*>/g)].map((m) => m[0]);
+	if (!stars.length) fail(`${url} 星图里没有星星`);
+	const perSky = {};
+	for (const b of stars) {
+		const c = b.match(/data-c="([^"]+)"/)?.[1] ?? '?';
+		perSky[c] = (perSky[c] ?? 0) + 1;
+	}
+	for (const [c, n] of Object.entries(perSky)) if (n > 6) fail(`${url} 星座 ${c} 有 ${n} 颗星，模板只有 6 个位置`);
+	const cards = (html.match(/\sdata-card="/g) ?? []).length;
+	if (cards !== stars.length) fail(`${url} 星星 ${stars.length} 颗，但卡片 ${cards} 张（无 JS 时卡片就是清单）`);
+}
+for (const url of ['/about/', '/en/about/']) {
+	const html = page(url);
+	for (const mark of ['data-story', 'id="contact"', 'data-copy-email']) if (!html.includes(mark)) fail(`${url} 缺少 ${mark}`);
+}
+for (const url of ['/works/', '/en/works/']) {
+	if (!page(url).includes('data-works-index')) fail(`${url} 缺少作品索引 data-works-index`);
+}
+// 邮箱只在浏览器里拼出来，HTML 里不出现完整地址
+for (const [url, html] of pages) {
+	if (/leonryuu29@gmail\.com/.test(html)) fail(`${url} HTML 里出现了完整邮箱地址`);
+}
+
+// ── 6. 文字对比度（WCAG AA 4.5:1）：正文/次要/链接色 × 纸/卡片，昼夜各一套 ──
+const globalCss = readFileSync(join(root, 'src', 'styles', 'global.css'), 'utf8');
+const tokens = (block) => Object.fromEntries([...block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2]]));
+const dayTok = tokens(globalCss.match(/:root\s*\{([^}]*)\}/)?.[1] ?? '');
+const nightTok = tokens(globalCss.match(/:root\[data-theme='night'\]\s*\{([^}]*)\}/)?.[1] ?? '');
+const lum = (h) => {
+	const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+	return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+const ratio = (a, b) => {
+	const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+	return (x + 0.05) / (y + 0.05);
+};
+for (const [name, t] of [['昼', dayTok], ['夜', nightTok]]) {
+	for (const fg of ['ink', 'ink-2', 'ink-3', 'link']) {
+		for (const bg of ['paper', 'card']) {
+			if (!t[fg] || !t[bg]) { fail(`${name}间色板缺少 --${fg} 或 --${bg}`); continue; }
+			const r = ratio(t[fg], t[bg]);
+			if (r < 4.5) fail(`${name}间 --${fg} 在 --${bg} 上对比度 ${r.toFixed(2)} < 4.5`);
+		}
+	}
+}
+
 if (failures.length) {
 	console.error(`\n✗ 产物验收失败 ${failures.length} 项：`);
 	for (const f of failures) console.error(`  - ${f}`);

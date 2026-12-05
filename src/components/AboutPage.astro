@@ -1,0 +1,122 @@
+---
+// /about/ and /en/about/: profile, languages, story timeline, contact.
+import CopyEmail from './CopyEmail.astro';
+import { BILI_SPACE, GITHUB, now, nowUpdated, profile, story, tx, ui, type Locale } from '../data/site';
+
+interface Props {
+	locale: Locale;
+}
+const { locale } = Astro.props;
+const t = (l: { zh: string; en: string }) => tx(l, locale);
+const kindLabel = { edu: ui.story.edu, work: ui.story.work, mile: ui.story.mile };
+---
+
+<header class="about-head reveal">
+	<span class="mono-kicker">{t(ui.profile.kicker)}</span>
+	<h1>{profile.handle} <span class="alias">/ {profile.alias}</span></h1>
+	<p class="intro">{t(profile.tagline)}</p>
+</header>
+
+<div class="about-grid">
+	<section class="paper reveal" aria-labelledby="facts-title">
+		<span class="tape" aria-hidden="true"></span>
+		<h2 id="facts-title" class="mono-kicker">PROFILE</h2>
+		<dl class="facts">
+			{profile.facts.map((f) => (<div><dt>{t(f.k)}</dt><dd>{t(f.v)}</dd></div>))}
+		</dl>
+		<h3 class="sub">{t(ui.profile.langs)}</h3>
+		<ul class="langs">
+			{profile.languages.map((l) => (<li><b>{t(l.name)}</b><span>{t(l.level)}</span></li>))}
+		</ul>
+	</section>
+
+	<section class="paper now reveal" aria-labelledby="now-title" style="--reveal-delay:80ms">
+		<span class="tape" aria-hidden="true"></span>
+		<h2 id="now-title" class="mono-kicker">NOW · {t(ui.profile.now)} <span class="dim">{nowUpdated}</span></h2>
+		<ul class="now-list">
+			{now.map((n) => (<li><span class="now-label">{t(n.label)}</span>{t(n.text)}</li>))}
+		</ul>
+	</section>
+</div>
+
+<section id="story" class="story-sec reveal" aria-labelledby="story-title">
+	<div class="section-head">
+		<span class="section-kicker">{t(ui.story.kicker)}</span>
+	</div>
+	<h2 id="story-title" class="visually-hidden">STORY</h2>
+	<ol class="story" data-story>
+		{story.map((s) => (
+			<li class={`k-${s.kind}`}>
+				<span class="when">{s.when}</span>
+				<span class="kind">{t(kindLabel[s.kind])}</span>
+				<p class="what">{t(s.title)}</p>
+				{s.note && <p class="what-note">{t(s.note)}</p>}
+			</li>
+		))}
+	</ol>
+</section>
+
+<section id="contact" class="paper contact reveal" aria-labelledby="contact-title">
+	<span class="tape" aria-hidden="true"></span>
+	<h2 id="contact-title" class="mono-kicker">{t(ui.contact.kicker)}</h2>
+	<p class="contact-line">{t(ui.contact.line)}</p>
+	<CopyEmail locale={locale} />
+	<p class="socials">
+		<a href={GITHUB} target="_blank" rel="noopener">GitHub · @leonryuu29</a>
+		<a href={BILI_SPACE} target="_blank" rel="noopener">Bilibili · ヰ格迪奥斯</a>
+	</p>
+</section>
+
+<style>
+	.about-head { display: flex; flex-direction: column; gap: 6px; padding: clamp(18px, 4vw, 40px) 0 clamp(22px, 4vw, 32px); }
+	.about-head h1 { margin: 0; font-family: var(--font-display); font-size: clamp(2rem, 6vw, 2.8rem); font-weight: 900; line-height: 1.2; }
+	.alias { font-family: var(--font-hand); font-weight: 400; font-size: 0.5em; color: var(--ink-3); }
+	.intro { margin: 0; color: var(--ink-2); }
+	.mono-kicker { margin: 0 0 12px; font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.16em; color: var(--link); font-weight: 700; }
+	.dim { color: var(--ink-3); }
+	.about-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 32px); align-items: start; }
+	.paper { position: relative; padding: 24px 22px 18px; border-radius: 6px; background: var(--card); box-shadow: var(--shadow-paper); }
+	.paper .tape { left: 28px; width: 64px; rotate: -6deg; }
+	.facts { margin: 0; display: grid; gap: 8px; }
+	.facts div { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 10px; }
+	.facts dt { font-family: var(--font-hand); color: var(--ink-3); }
+	.facts dd { margin: 0; }
+	.sub { margin: 18px 0 8px; font-family: var(--font-display); font-size: 1rem; }
+	.langs { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+	.langs li { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1.5px dashed var(--line); padding-bottom: 6px; }
+	.langs span { color: var(--ink-2); font-size: 0.92rem; text-align: right; }
+	.now { background: color-mix(in srgb, var(--wc-gold) 16%, var(--card)); rotate: 0.8deg; }
+	.now-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+	.now-label { margin-right: 8px; font-family: var(--font-hand); color: var(--link); }
+
+	.story-sec { padding: clamp(36px, 6vw, 56px) 0 clamp(28px, 4vw, 40px); }
+	.section-head { margin-bottom: 18px; }
+	.section-kicker { font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.16em; color: var(--link); font-weight: 700; }
+	.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+	.story { position: relative; margin: 0; padding: 0 0 0 30px; list-style: none; display: grid; gap: 18px; }
+	.story::before { content: ''; position: absolute; left: 9px; top: 6px; bottom: 6px; border-left: 1.5px dashed var(--line-strong); }
+	.story li { position: relative; display: grid; grid-template-columns: 6.5em 6.5em minmax(0, 1fr); gap: 4px 12px; align-items: baseline; }
+	.story li::before {
+		content: ''; position: absolute; left: -26px; top: 6px; width: 12px; height: 12px; border-radius: 50%;
+		background: var(--hue); box-shadow: 0 0 0 3px var(--paper);
+	}
+	.k-edu { --hue: var(--wc-violet); }
+	.k-work { --hue: var(--wc-gold); }
+	.k-mile { --hue: var(--wc-magenta); }
+	.when { font-family: var(--font-mono); font-weight: 700; color: var(--ink); }
+	.kind { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.12em; color: color-mix(in srgb, var(--hue) 60%, var(--ink-2)); }
+	.what { margin: 0; font-weight: 600; }
+	.what-note { grid-column: 3; margin: 0; color: var(--ink-2); font-size: 0.9rem; }
+
+	.contact { margin-bottom: clamp(40px, 6vw, 64px); display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+	.contact .mono-kicker { margin: 0; }
+	.contact-line { margin: 0; color: var(--ink-2); }
+	.socials { margin: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+	.socials a { color: var(--link); font-weight: 600; }
+
+	@media (max-width: 720px) {
+		.about-grid { grid-template-columns: minmax(0, 1fr); }
+		.story li { grid-template-columns: minmax(0, auto) minmax(0, 1fr); }
+		.what, .what-note { grid-column: 1 / -1; }
+	}
+</style>

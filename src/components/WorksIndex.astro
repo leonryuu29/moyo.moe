@@ -1,0 +1,58 @@
+---
+// Works index: art (Bilibili) and hardcore (GitHub + WIP). External links open in a new tab;
+// no third-party embeds or images (CSP img-src 'self').
+import { artIndex, hardcoreIndex, tx, ui, type IndexItem, type Locale } from '../data/site';
+
+interface Props {
+	locale: Locale;
+}
+const { locale } = Astro.props;
+const t = (l: { zh: string; en: string }) => tx(l, locale);
+const groups: { id: string; title: { zh: string; en: string }; items: IndexItem[] }[] = [
+	{ id: 'art', title: ui.worksIndex.art, items: artIndex },
+	{ id: 'hardcore', title: ui.worksIndex.hard, items: hardcoreIndex },
+];
+const badge = { bili: 'B站', github: 'GH', wip: 'WIP' } as const;
+---
+
+<div class="windex" data-works-index>
+	{groups.map((g, gi) => (
+		<section id={g.id} class="wgroup reveal" aria-labelledby={`wi-${g.id}`} style={`--reveal-delay:${gi * 80}ms`}>
+			<h2 id={`wi-${g.id}`} class="wtitle">{t(g.title)}</h2>
+			<ul class="wlist">
+				{g.items.map((it) => {
+					const external = it.url.startsWith('http');
+					return (
+						<li>
+							<a class={`witem k-${it.kind}`} href={it.url} {...(external ? { target: '_blank', rel: 'noopener' } : {})}>
+								{it.img && <img src={it.img} alt="" width="320" height="200" loading="lazy" decoding="async" />}
+								<span class="wbadge">{badge[it.kind]}</span>
+								<span class="wname">{t(it.title)}</span>
+								<span class="wmeta">{t(it.meta)}</span>
+							</a>
+						</li>
+					);
+				})}
+			</ul>
+		</section>
+	))}
+</div>
+
+<style>
+	.windex { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(20px, 3vw, 32px); margin-bottom: clamp(36px, 6vw, 56px); }
+	.wtitle { margin: 0 0 12px; font-family: var(--font-display); font-size: 1.2rem; }
+	.wlist { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+	.witem {
+		display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: center;
+		padding: 12px 14px; border-radius: 6px; background: var(--card); box-shadow: var(--shadow-paper);
+		border: 1.5px dashed transparent; transition: border-color 0.2s, translate 0.2s var(--ease), background-color var(--theme-t);
+	}
+	.witem:hover { border-color: var(--link); translate: 0 -2px; }
+	.witem img { grid-column: 1 / -1; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 4px; margin-bottom: 8px; }
+	.wbadge { grid-row: span 2; padding: 4px 7px; border-radius: 4px; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; background: color-mix(in srgb, var(--wc-violet) 22%, transparent); }
+	.k-bili .wbadge { background: color-mix(in srgb, var(--wc-magenta) 24%, transparent); }
+	.k-wip .wbadge { background: color-mix(in srgb, var(--wc-gold) 34%, transparent); }
+	.wname { font-weight: 700; color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+	.wmeta { font-size: 0.82rem; color: var(--ink-3); }
+	@media (max-width: 720px) { .windex { grid-template-columns: minmax(0, 1fr); } }
+</style>

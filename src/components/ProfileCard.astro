@@ -1,0 +1,98 @@
+---
+// Home: ex-libris name card + NOW sticky note.
+import CopyEmail from './CopyEmail.astro';
+import { now, nowUpdated, profile, tx, ui, type Locale } from '../data/site';
+
+interface Props {
+	locale: Locale;
+	aboutHref: string;
+}
+const { locale, aboutHref } = Astro.props;
+const t = (l: { zh: string; en: string }) => tx(l, locale);
+---
+
+<section id="profile" class="profile reveal" aria-labelledby="profile-title">
+	<article class="exlibris">
+		<span class="tape" aria-hidden="true"></span>
+		<p class="ex-kicker">{t(ui.profile.kicker)}</p>
+		<div class="ex-head">
+			<img class="ex-avatar" src="/icon-192.png" alt="" width="72" height="72" loading="lazy" decoding="async" />
+			<div>
+				<h2 id="profile-title" class="ex-name">{profile.handle} <span class="ex-alias">/ {profile.alias}</span></h2>
+				<p class="ex-tagline">{t(profile.tagline)}</p>
+			</div>
+		</div>
+		<dl class="ex-facts">
+			{profile.facts.map((f) => (<div><dt>{t(f.k)}</dt><dd>{t(f.v)}</dd></div>))}
+			<div>
+				<dt>{t(ui.profile.langs)}</dt>
+				<dd class="langs">{profile.languages.map((l) => <span><b>{t(l.name)}</b> {t(l.level)}</span>)}</dd>
+			</div>
+		</dl>
+		<div class="ex-foot">
+			<CopyEmail locale={locale} />
+			<a class="ex-more" href={aboutHref}>{t(ui.profile.more)} →</a>
+		</div>
+		<span class="ex-seal" aria-hidden="true">EX LIBRIS<br />moyo</span>
+	</article>
+
+	<aside class="now" aria-labelledby="now-title">
+		<span class="tape tape-now" aria-hidden="true"></span>
+		<h3 id="now-title" class="now-title">NOW · {t(ui.profile.now)} <span class="now-date">{nowUpdated}</span></h3>
+		<ul>
+			{now.map((n) => (<li><span class="now-label">{t(n.label)}</span>{t(n.text)}</li>))}
+		</ul>
+	</aside>
+</section>
+
+<style>
+	.profile {
+		display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 32px);
+		align-items: start; padding-bottom: clamp(40px, 6vw, 64px);
+	}
+	.exlibris {
+		position: relative; padding: 26px 26px 20px; border-radius: 6px;
+		background:
+			repeating-linear-gradient(0deg, transparent 0 27px, color-mix(in srgb, var(--line) 55%, transparent) 27px 28px),
+			var(--card);
+		box-shadow: var(--shadow-paper);
+		outline: 1.5px dashed color-mix(in srgb, var(--link) 35%, transparent); outline-offset: -10px;
+		rotate: -0.6deg;
+	}
+	.exlibris .tape { left: 40%; width: 80px; rotate: 3deg; }
+	.ex-kicker { margin: 0 0 12px; font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.16em; color: var(--link); }
+	.ex-head { display: flex; gap: 16px; align-items: center; }
+	.ex-avatar { width: 72px; height: 72px; border-radius: 50%; border: 3px solid var(--paper); box-shadow: var(--shadow-paper); flex-shrink: 0; object-fit: cover; }
+	.ex-name { margin: 0; font-family: var(--font-display); font-size: 1.6rem; }
+	.ex-alias { font-family: var(--font-hand); font-weight: 400; font-size: 1rem; color: var(--ink-3); }
+	.ex-tagline { margin: 2px 0 0; color: var(--ink-2); font-size: 0.95rem; }
+	.ex-facts { margin: 16px 0 0; display: grid; gap: 8px; }
+	.ex-facts div { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 10px; align-items: baseline; }
+	.ex-facts dt { font-family: var(--font-hand); color: var(--ink-3); }
+	.ex-facts dd { margin: 0; }
+	.langs { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.92rem; }
+	.langs b { font-weight: 700; }
+	.ex-foot { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+	.ex-more { font-weight: 600; color: var(--link); font-size: 0.9rem; }
+	.ex-seal {
+		position: absolute; top: 18px; right: 20px; padding: 8px 10px;
+		border: 2px solid color-mix(in srgb, var(--link) 60%, transparent); border-radius: 50%;
+		font-family: var(--font-mono); font-size: 0.6rem; line-height: 1.3; letter-spacing: 0.12em; text-align: center;
+		color: color-mix(in srgb, var(--link) 75%, transparent); rotate: 12deg;
+	}
+	.now {
+		position: relative; padding: 22px 20px 16px; border-radius: 4px 4px 14px 4px;
+		background: color-mix(in srgb, var(--wc-gold) 16%, var(--card)); box-shadow: var(--shadow-paper);
+		rotate: 1.2deg;
+	}
+	.tape-now { left: 30px; width: 60px; rotate: -8deg; }
+	.now-title { margin: 0 0 10px; font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.14em; color: var(--link); }
+	.now-date { color: var(--ink-3); }
+	.now ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+	.now li { font-size: 0.94rem; color: var(--ink); }
+	.now-label { display: inline-block; margin-right: 8px; font-family: var(--font-hand); color: var(--link); }
+	@media (max-width: 860px) {
+		.profile { grid-template-columns: minmax(0, 1fr); }
+		.ex-seal { display: none; }
+	}
+</style>

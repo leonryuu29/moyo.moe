@@ -1,27 +1,38 @@
 ---
-// 所有页面的外壳：页眉 + 内容 + 页脚 + 滚动浮现
+// 所有页面的外壳：页眉 + 内容 + 页脚 + 滚动浮现 + 后台暂停动画
 import SiteHeader from '../components/SiteHeader.astro';
+import { tx, type Locale } from '../data/site';
 import BaseLayout from './BaseLayout.astro';
+
+export type Section = 'home' | 'works' | 'logs' | 'about';
 
 interface Props {
 	title?: string;
 	description?: string;
-	current?: 'home' | 'works' | 'logs';
+	current?: Section;
+	locale?: Locale;
 }
-const { title, description, current } = Astro.props;
+const { title, description, current, locale = 'zh' } = Astro.props;
+
+// Pages that exist in both languages; everything else (logs, entries) is Chinese-only.
+const BILINGUAL = ['/', '/works/', '/about/'];
+const path = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
+const zhPath = locale === 'en' ? path.replace(/^\/en(?=\/)/, '') : path;
+const alternates = BILINGUAL.includes(zhPath) ? { zh: zhPath, en: `/en${zhPath}` } : undefined;
+const footer = { zh: '昼夜流转，慢慢更新', en: 'Day and night, slowly updated' };
 ---
 
-<BaseLayout title={title} description={description}>
+<BaseLayout title={title} description={description} lang={locale === 'en' ? 'en' : 'zh-CN'} alternates={alternates}>
 	<slot name="backdrop" />
 	<div class="page-shell site">
-		<SiteHeader current={current} />
+		<SiteHeader current={current} locale={locale} alt={alternates ? (locale === 'en' ? alternates.zh : alternates.en) : undefined} />
 		<main id="top">
 			<slot />
 		</main>
 		<footer class="site-footer">
 			<span>© {new Date().getFullYear()} moyo.moe</span>
 			<span aria-hidden="true">·</span>
-			<span>昼夜流转，慢慢更新</span>
+			<span>{tx(footer, locale)}</span>
 		</footer>
 	</div>
 </BaseLayout>
@@ -39,6 +50,10 @@ const { title, description, current } = Astro.props;
 	} else {
 		items.forEach((el) => el.classList.add('is-in'));
 	}
+	// 标签页切到后台：全站动画暂停（浏览器会降频 rAF，但 CSS 动画仍可能合成）
+	const syncPaused = () => document.documentElement.toggleAttribute('data-paused', document.hidden);
+	document.addEventListener('visibilitychange', syncPaused);
+	syncPaused();
 </script>
 
 <style>

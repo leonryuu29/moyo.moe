@@ -5,15 +5,16 @@ interface Props {
 	intro: string;
 	count: number;
 	unit: string;
+	en?: boolean;
 }
-const { kicker, title, intro, count, unit } = Astro.props;
+const { kicker, title, intro, count, unit, en = false } = Astro.props;
 ---
 
 <header class="archive-head reveal">
 	<span class="mono-kicker">{kicker}</span>
 	<h1>{title}</h1>
 	<p class="intro">{intro}</p>
-	<p class="count">目前收录 <b>{count}</b> {unit}</p>
+	{en ? <p class="count"><b>{count}</b> {unit} so far</p> : <p class="count">目前收录 <b>{count}</b> {unit}</p>}
 </header>
 
 <style>

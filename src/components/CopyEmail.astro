@@ -1,0 +1,58 @@
+---
+// One-click copy. The address is joined in the browser from data attributes,
+// so the plain address never appears in the HTML (light scraper protection).
+import { EMAIL_PARTS, tx, ui, type Locale } from '../data/site';
+
+interface Props {
+	locale: Locale;
+}
+const { locale } = Astro.props;
+---
+
+<span class="copy-email" data-copy-email data-u={EMAIL_PARTS[0]} data-d={EMAIL_PARTS[1]} data-done={tx(ui.contact.copied, locale)}>
+	<code class="addr" data-addr>{EMAIL_PARTS[0]} [at] {EMAIL_PARTS[1]}</code>
+	<button type="button" class="copy-btn" data-copy hidden>{tx(ui.contact.copy, locale)}</button>
+	<a class="mail-link" data-mail hidden>✉</a>
+</span>
+
+<script>
+	for (const box of document.querySelectorAll<HTMLElement>('[data-copy-email]')) {
+		const addr = `${box.dataset.u}@${box.dataset.d}`;
+		const code = box.querySelector('[data-addr]');
+		const btn = box.querySelector<HTMLButtonElement>('[data-copy]');
+		const mail = box.querySelector<HTMLAnchorElement>('[data-mail]');
+		if (code) code.textContent = addr;
+		if (mail) { mail.href = `mailto:${addr}`; mail.hidden = false; mail.setAttribute('aria-label', `mailto ${addr}`); }
+		if (!btn) continue;
+		const label = btn.textContent ?? '';
+		btn.hidden = false;
+		let timer: number | undefined;
+		btn.addEventListener('click', async () => {
+			try {
+				await navigator.clipboard.writeText(addr);
+			} catch {
+				const r = document.createRange();
+				if (code) { r.selectNodeContents(code); getSelection()?.removeAllRanges(); getSelection()?.addRange(r); }
+				return;
+			}
+			btn.textContent = box.dataset.done ?? 'OK';
+			btn.classList.add('is-done');
+			clearTimeout(timer);
+			timer = window.setTimeout(() => { btn.textContent = label; btn.classList.remove('is-done'); }, 1800);
+		});
+	}
+</script>
+
+<style>
+	.copy-email { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+	.addr { padding: 4px 10px; border-radius: 6px; background: color-mix(in srgb, var(--paper-deep) 80%, transparent); font-family: var(--font-mono); font-size: 0.9rem; color: var(--ink); }
+	.copy-btn, .mail-link {
+		display: inline-grid; place-items: center; min-height: 36px; min-width: 36px; padding: 4px 14px;
+		border: 1.5px solid var(--link); border-radius: var(--radius-pill); background: var(--card);
+		color: var(--link); font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer;
+		transition: translate 0.2s var(--ease);
+	}
+	.mail-link { padding: 4px 10px; }
+	.copy-btn:hover, .mail-link:hover { translate: 0 -2px; }
+	.copy-btn.is-done { background: var(--link); color: var(--card); }
+</style>
