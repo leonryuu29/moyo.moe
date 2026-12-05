@@ -22,6 +22,8 @@
   Cache-Control: public, max-age=3600, must-revalidate
 /album/*
   Cache-Control: public, max-age=3600, must-revalidate
+/oshi/*
+  Cache-Control: public, max-age=3600, must-revalidate
 
 # pages.dev 预览/生产别名不进搜索引擎，只收录 moyo.moe
 https://:project.pages.dev/*

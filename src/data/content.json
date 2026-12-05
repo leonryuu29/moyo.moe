@@ -63,8 +63,8 @@
 					"en": "German"
 				},
 				"level": {
-					"zh": "C1 · telc Hochschule",
-					"en": "C1 · telc Hochschule"
+					"zh": "C1（telc）",
+					"en": "C1 (telc)"
 				}
 			},
 			{
@@ -199,8 +199,8 @@
 			"when": "2026.11",
 			"kind": "mile",
 			"title": {
-				"zh": "德语 telc C1 Hochschule",
-				"en": "German telc C1 Hochschule"
+				"zh": "德语 C1（telc Hochschule）",
+				"en": "German C1 (telc Hochschule)"
 			}
 		},
 		{
@@ -234,7 +234,12 @@
 			"sub": {
 				"zh": "桌宠就是为她做的",
 				"en": "The desktop pet is for her"
-			}
+			},
+			"avatar": "/oshi/yukari-av.webp",
+			"img": "/oshi/yukari.webp",
+			"w": 290,
+			"h": 203,
+			"credit": "© AHS / VOCALOMAKETS"
 		},
 		{
 			"name": "ReoNa",
@@ -255,21 +260,36 @@
 			"sub": {
 				"zh": "《地错》的「疾风」，最喜欢的精灵",
 				"en": "DanMachi’s “Gale Wind”, my favorite elf"
-			}
+			},
+			"avatar": "/oshi/ryu-av.webp",
+			"img": "/oshi/ryu.webp",
+			"w": 262,
+			"h": 771,
+			"credit": "© 大森藤ノ・SBクリエイティブ／ダンまち5製作委員会"
 		},
 		{
 			"name": "明透",
 			"sub": {
 				"zh": "神椿家的歌姬，声音像清晨一样透明",
 				"en": "KAMITSUBAKI’s singer with a voice clear as morning"
-			}
+			},
+			"avatar": "/oshi/asu-av.webp",
+			"img": "/oshi/asu.webp",
+			"w": 620,
+			"h": 600,
+			"credit": "© KAMITSUBAKI STUDIO"
 		},
 		{
 			"name": "露崎まひる",
 			"sub": {
 				"zh": "少女歌剧里的小太阳",
 				"en": "The little sun of Revue Starlight"
-			}
+			},
+			"avatar": "/oshi/mahiru-av.webp",
+			"img": "/oshi/mahiru.webp",
+			"w": 643,
+			"h": 900,
+			"credit": "© Project Revue Starlight"
 		}
 	],
 	"traits": [
@@ -753,7 +773,7 @@
 					"kind": "bili",
 					"title": {
 						"zh": "《文乃的幸福理论》指弹",
-						"en": "Fumino’s theory of happiness · fingerstyle"
+						"en": "Ayano’s theory of happiness · fingerstyle"
 					},
 					"url": "https://www.bilibili.com/video/BV1VE9PBNEb9/"
 				},
@@ -807,8 +827,8 @@
 				"en": "German"
 			},
 			"note": {
-				"zh": "telc C1 Hochschule，在德国读书和生活。",
-				"en": "telc C1 Hochschule; studying and living in Germany."
+				"zh": "德语 C1（telc），在德国读书和生活。",
+				"en": "German C1 (telc); studying and living in Germany."
 			},
 			"evidence": [
 				{
@@ -960,7 +980,7 @@
 			"kind": "bili",
 			"title": {
 				"zh": "《文乃的幸福理论》· 吉他指弹",
-				"en": "Fumino’s Theory of Happiness · fingerstyle"
+				"en": "Ayano’s Theory of Happiness · fingerstyle"
 			},
 			"meta": {
 				"zh": "吉他",

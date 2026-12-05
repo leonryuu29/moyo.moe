@@ -9,6 +9,8 @@ interface Props {
 	lang?: 'zh-CN' | 'en';
 	/** zh / en paths of this page, for hreflang; omit when the page has one language only */
 	alternates?: { zh: string; en: string };
+	/** 只有首页才预加载立绘 */
+	preloadPortrait?: boolean;
 }
 
 const {
@@ -16,6 +18,7 @@ const {
 	description = 'moyo 的星夜水彩绘本——白昼拾光，星夜写梦。作品、日志与链接。',
 	lang = 'zh-CN',
 	alternates,
+	preloadPortrait = false,
 } = Astro.props;
 const abs = (p: string) => new URL(p, Astro.site);
 ---
@@ -39,7 +42,7 @@ const abs = (p: string) => new URL(p, Astro.site);
 		<link rel="icon" href="/favicon.ico" sizes="48x48" />
 		<link rel="icon" type="image/png" href="/icon-192.png" sizes="192x192" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-		<link rel="preload" as="image" href="/moyo/yukari-night.webp" />
+		{preloadPortrait && <link rel="preload" as="image" href="/moyo/yukari-night.webp" />}
 		<link rel="preload" as="font" type="font/woff2" href="/fonts/moyo-hand-400.woff2" crossorigin />
 		<title>{title}</title>
 		<!-- 防闪烁：在首帧前恢复访客选过的昼夜（默认星夜写死在 <html>）。

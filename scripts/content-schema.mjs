@@ -38,7 +38,15 @@ export function validateContent(c, publicDir) {
 		L(s.title, `${p} · 标题`);
 		if (s.note !== undefined) L(s.note, `${p} · 备注`);
 	});
-	arr(c.oshi, '推し').forEach((o, i) => { str(o.name, `推し ${i + 1} · 名字`); L(o.sub, `推し ${i + 1} · 说明`); });
+	arr(c.oshi, '推し').forEach((o, i) => {
+		const p = `推し ${i + 1}`;
+		str(o.name, `${p} · 名字`); L(o.sub, `${p} · 说明`);
+		// 图片可选：要放就头像、大图、宽高、出处一起填
+		if (o.img !== undefined || o.avatar !== undefined) {
+			url(o.avatar, `${p} · 头像`); url(o.img, `${p} · 大图`); str(o.credit, `${p} · 图片出处`);
+			if (!(o.w > 0 && o.h > 0)) at(p, '大图宽高要是正数');
+		}
+	});
 	arr(c.traits, '属性').forEach((t, i) => {
 		const p = `属性 ${i + 1}`;
 		str(t.id, `${p} · ID`); L(t.title, `${p} · 标题`); L(t.note, `${p} · 说明`);

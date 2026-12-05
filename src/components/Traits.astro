@@ -9,6 +9,9 @@ interface Props {
 const { locale, moreHref } = Astro.props;
 const t = (l: { zh: string; en: string }) => tx(l, locale);
 const tag = (x: Tag) => (typeof x === 'string' ? x : t(x));
+const lang = locale === 'en' ? 'en' : 'zh-CN';
+const OPEN = { zh: '点开看图', en: 'Tap to see the picture' };
+const CLOSE = { zh: '关闭', en: 'Close' };
 ---
 
 <section id="traits" class="traits" aria-labelledby="traits-title">
@@ -20,9 +23,40 @@ const tag = (x: Tag) => (typeof x === 'string' ? x : t(x));
 	<div class="oshi reveal" style="--reveal-delay:60ms">
 		<span class="oshi-label">{t(ui.traits.oshi)}</span>
 		<ul>
-			{oshi.map((o) => (<li lang="ja"><b>{o.name}</b><span lang={locale === 'en' ? 'en' : 'zh-CN'}>{t(o.sub)}</span></li>))}
+			{oshi.map((o) => (
+				<li lang="ja">
+					{o.img ? (
+						<button
+							type="button"
+							class="oshi-card"
+							aria-haspopup="dialog"
+							title={t(OPEN)}
+							data-img={o.img}
+							data-w={o.w}
+							data-h={o.h}
+							data-name={o.name}
+							data-sub={t(o.sub)}
+							data-credit={o.credit}
+						>
+							<img class="oshi-av" src={o.avatar} alt="" width="40" height="40" loading="lazy" decoding="async" />
+							<span class="oshi-txt"><b>{o.name}</b><span lang={lang}>{t(o.sub)}</span></span>
+						</button>
+					) : (
+						<div class="oshi-card">
+							<span class="oshi-txt"><b>{o.name}</b><span lang={lang}>{t(o.sub)}</span></span>
+						</div>
+					)}
+				</li>
+			))}
 		</ul>
 	</div>
+
+	<dialog class="oshi-dialog" data-oshi-dialog aria-labelledby={`oshi-d-name-${locale}`}>
+		<form method="dialog"><button class="oshi-close" aria-label={t(CLOSE)}>×</button></form>
+		<div class="oshi-big-slot"></div>
+		<p class="oshi-d-text"><b lang="ja" id={`oshi-d-name-${locale}`}></b><span lang={lang}></span></p>
+		<small class="oshi-d-credit"></small>
+	</dialog>
 
 	<ul class="trait-grid">
 		{traits.map((g, i) => (
@@ -50,14 +84,36 @@ const tag = (x: Tag) => (typeof x === 'string' ? x : t(x));
 		font-family: var(--font-hand); color: var(--link); font-size: 1rem;
 	}
 	.oshi ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 10px 14px; }
-	.oshi li {
-		display: flex; flex-direction: column; gap: 2px; padding: 8px 14px; border-radius: 6px;
-		background: var(--card); box-shadow: var(--shadow-paper);
+	.oshi-card {
+		display: flex; align-items: center; gap: 10px; padding: 8px 14px; border: 0; border-radius: 6px;
+		background: var(--card); box-shadow: var(--shadow-paper); color: inherit; font: inherit; text-align: left;
 	}
-	.oshi li:nth-child(3n + 2) { rotate: 0.8deg; }
-	.oshi li:nth-child(3n) { rotate: -0.6deg; }
+	button.oshi-card { cursor: zoom-in; transition: translate 0.2s ease; }
+	button.oshi-card:hover { translate: 0 -2px; }
+	button.oshi-card:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+	.oshi li:nth-child(3n + 2) .oshi-card { rotate: 0.8deg; }
+	.oshi li:nth-child(3n) .oshi-card { rotate: -0.6deg; }
+	.oshi-av { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--paper, #fff); box-shadow: 0 0 0 1.5px var(--link); }
+	.oshi-txt { display: flex; flex-direction: column; gap: 2px; }
 	.oshi b { font-family: var(--font-display); font-size: 1.1rem; }
-	.oshi li span { font-size: 0.8rem; color: var(--ink-3); }
+	.oshi-txt span { font-size: 0.8rem; color: var(--ink-3); }
+
+	/* 推し大图：原生 dialog，点背景或 × 关闭 */
+	.oshi-dialog {
+		max-width: min(92vw, 520px); max-height: 92vh; padding: 16px 16px 12px; border: 0; border-radius: 8px;
+		background: var(--card); color: var(--ink); box-shadow: var(--shadow-paper);
+	}
+	.oshi-dialog::backdrop { background: rgba(10, 6, 24, 0.62); }
+	.oshi-dialog[open] { animation: oshi-in 0.22s ease-out; }
+	@keyframes oshi-in { from { opacity: 0; translate: 0 8px; } }
+	.oshi-dialog form { position: absolute; top: 6px; right: 8px; margin: 0; }
+	.oshi-close { border: 0; background: none; color: var(--ink-2); font-size: 1.5rem; line-height: 1; cursor: pointer; padding: 4px 8px; }
+	:global(.oshi-big) { display: block; width: auto; height: auto; max-width: 100%; max-height: 70vh; margin: 18px auto 10px; border-radius: 4px; }
+	.oshi-d-text { margin: 0; display: flex; flex-direction: column; gap: 2px; text-align: center; }
+	.oshi-d-text b { font-family: var(--font-display); font-size: 1.2rem; }
+	.oshi-d-text span { font-size: 0.86rem; color: var(--ink-2); }
+	.oshi-d-credit { display: block; margin-top: 8px; text-align: center; font-size: 0.72rem; color: var(--ink-3); }
+	@media (prefers-reduced-motion: reduce) { .oshi-dialog[open] { animation: none; } button.oshi-card { transition: none; } }
 
 	.trait-grid { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 	.trait {
@@ -77,3 +133,31 @@ const tag = (x: Tag) => (typeof x === 'string' ? x : t(x));
 	@media (max-width: 900px) { .trait-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 	@media (max-width: 560px) { .trait-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>
+
+<script>
+	for (const dlg of document.querySelectorAll<HTMLDialogElement>('[data-oshi-dialog]')) {
+		const root = dlg.closest('section');
+		const img = document.createElement('img');
+		img.className = 'oshi-big';
+		img.alt = '';
+		let placed = false;
+		const [name, sub] = dlg.querySelectorAll<HTMLElement>('.oshi-d-text > *');
+		const credit = dlg.querySelector<HTMLElement>('.oshi-d-credit')!;
+		root?.querySelectorAll<HTMLButtonElement>('button.oshi-card').forEach((btn) => {
+			btn.addEventListener('click', () => {
+				const d = btn.dataset;
+				img.src = d.img ?? '';
+				img.width = Number(d.w);
+				img.height = Number(d.h);
+				name.textContent = d.name ?? '';
+				sub.textContent = d.sub ?? '';
+				credit.textContent = d.credit ?? '';
+				if (!placed) { dlg.querySelector('.oshi-big-slot')!.replaceWith(img); placed = true; }
+				dlg.showModal();
+			});
+		});
+		// 点到对话框外面（背景）也关闭
+		dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+	}
+</script>
+
