@@ -1,0 +1,36 @@
+# 线上体检：每 3 小时快速查一次（页面能开、安全头还在），每周一完整查一次（再加外链、证书、DNSSEC）。
+# 任何一项失败 → 这次运行标红，GitHub 会发邮件通知仓库主人。
+name: Health
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+    - cron: '41 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      full:
+        description: '完整体检（外链、证书、DNS）'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            .node-version
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: 体检
+        run: node scripts/health-check.mjs ${{ (github.event.schedule == '41 6 * * 1' || inputs.full) && '--full' || '' }}
