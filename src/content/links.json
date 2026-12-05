@@ -1,0 +1,4 @@
+[
+	{ "id": "social", "label": "GitHub / 社交主页", "meta": "待绑定", "order": 1 },
+	{ "id": "friends", "label": "友情链接传送门", "meta": "招募中", "order": 2 }
+]

@@ -1,5 +1,18 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+// 内容来自 src/content/（works / logs 为 Markdown，links / updates 为 JSON）
+const byDateDesc = (a: { data: { date: Date } }, b: { data: { date: Date } }) =>
+	b.data.date.getTime() - a.data.date.getTime();
+const works = (await getCollection('works', ({ data }) => !data.draft)).sort(byDateDesc);
+const logs = (await getCollection('logs', ({ data }) => !data.draft)).sort(byDateDesc);
+const links = (await getCollection('links')).sort((a, b) => a.data.order - b.data.order);
+const fmtDate = (d: Date) =>
+	`${String(d.getUTCMonth() + 1).padStart(2, '0')}.${String(d.getUTCDate()).padStart(2, '0')}`;
+const updates = (await getCollection('updates'))
+	.sort(byDateDesc)
+	.map(({ data }) => ({ date: fmtDate(data.date), text: data.text }));
 
 interface SectionCard {
 	id: string;
@@ -8,7 +21,7 @@ interface SectionCard {
 	enTitle: string;
 	summary: string;
 	note: string;
-	items: { label: string; meta: string }[];
+	items: { label: string; meta: string; url?: string }[];
 	tilt: number;
 }
 
@@ -20,10 +33,7 @@ const cards: SectionCard[] = [
 		enTitle: 'WORKS',
 		summary: '个人创作、网页小实验与视觉企划，一页一页慢慢贴进这本绘本。',
 		note: '还在画草稿…',
-		items: [
-			{ label: '星屑调色盘 · 互动小玩具', meta: '筹备中' },
-			{ label: 'moyo.moe 视觉企划', meta: '进行中' },
-		],
+		items: works.slice(0, 2).map(({ data }) => ({ label: data.title, meta: data.status })),
 		tilt: -1.2,
 	},
 	{
@@ -33,10 +43,7 @@ const cards: SectionCard[] = [
 		enTitle: 'LOGS',
 		summary: '追番碎碎念、制作过程、日常灵感，还有折腾这座小站的手记。',
 		note: '今天也写一点',
-		items: [
-			{ label: '建站手记：把网站画成水彩绘本', meta: 'DRAFT' },
-			{ label: '《オリオンの夢》配色笔记', meta: 'NOTE' },
-		],
+		items: logs.slice(0, 2).map(({ data }) => ({ label: data.title, meta: data.tag })),
 		tilt: 0.8,
 	},
 	{
@@ -46,18 +53,9 @@ const cards: SectionCard[] = [
 		enTitle: 'LINKS',
 		summary: '通往外部主页、同好站点与友链小屋的任意门，欢迎来串门。',
 		note: '招募友链中 ☆',
-		items: [
-			{ label: 'GitHub / 社交主页', meta: '待绑定' },
-			{ label: '友情链接传送门', meta: '招募中' },
-		],
+		items: links.slice(0, 2).map(({ data }) => ({ label: data.label, meta: data.meta, url: data.url })),
 		tilt: -0.6,
 	},
-];
-
-const updates = [
-	{ date: '12.05', text: '换上水彩绘本新装，moyo 第一次抬头看星星。' },
-	{ date: '12.04', text: '小站骨架搭好，昼夜切换上线。' },
-	{ date: '12.04', text: '决定叫它 moyo.moe。' },
 ];
 
 const fortunes = [
@@ -88,6 +86,35 @@ const stars = Array.from({ length: 26 }, () => ({
 	d: +(rand() * 6).toFixed(2),
 	t: +(2.6 + rand() * 3.4).toFixed(2),
 }));
+
+// 猎户座：坐标对齐立绘原图（900×1125），落在 moyo 仰望的左上星云里
+const O = {
+	meissa: { x: 300, y: 112, r: 7 },
+	betelgeuse: { x: 208, y: 182, r: 13 },
+	bellatrix: { x: 392, y: 206, r: 9 },
+	alnitak: { x: 268, y: 300, r: 8 },
+	alnilam: { x: 308, y: 287, r: 8.5 },
+	mintaka: { x: 347, y: 272, r: 7.5 },
+	saiph: { x: 226, y: 410, r: 8 },
+	rigel: { x: 414, y: 396, r: 12.5 },
+};
+const orionStars = Object.values(O);
+// 两点之间画一条略带弧度的“手绘”线
+const wobble = (a: { x: number; y: number }, b: { x: number; y: number }, k = 0.06) => {
+	const mx = (a.x + b.x) / 2 - (b.y - a.y) * k;
+	const my = (a.y + b.y) / 2 + (b.x - a.x) * k;
+	return `M${a.x} ${a.y} Q${mx.toFixed(1)} ${my.toFixed(1)} ${b.x} ${b.y}`;
+};
+const orionLines = [
+	wobble(O.meissa, O.betelgeuse),
+	wobble(O.meissa, O.bellatrix, -0.05),
+	wobble(O.betelgeuse, O.alnitak, -0.04),
+	wobble(O.bellatrix, O.mintaka, 0.05),
+	wobble(O.alnitak, O.alnilam, 0.03),
+	wobble(O.alnilam, O.mintaka, -0.03),
+	wobble(O.alnitak, O.saiph, 0.05),
+	wobble(O.mintaka, O.rigel, -0.05),
+];
 ---
 
 <BaseLayout title="moyo.moe — 白昼拾光，星夜写梦">
@@ -160,7 +187,35 @@ const stars = Array.from({ length: 26 }, () => ({
 							decoding="async"
 							fetchpriority="high"
 						/>
-						<span class="stage-veil" aria-hidden="true"></span>
+						<img
+							class="stage-portrait stage-portrait-night"
+							src="/moyo/portrait-night.webp"
+							alt=""
+							aria-hidden="true"
+							width="900"
+							height="1125"
+							loading="eager"
+							decoding="async"
+						/>
+						<svg class="orion" viewBox="0 0 900 1125" aria-hidden="true" focusable="false">
+							<defs>
+								<path id="spark" d="M0,-10 Q1.4,-1.4 10,0 Q1.4,1.4 0,10 Q-1.4,1.4 -10,0 Q-1.4,-1.4 0,-10 Z" />
+							</defs>
+							<g transform="translate(311 261) scale(1.3) translate(-311 -261)">
+							<g class="orion-lines">
+								{orionLines.map((d, i) => <path d={d} style={`--i:${i}`} />)}
+							</g>
+							<g class="orion-stars">
+								{orionStars.map((s, i) => (
+									<g transform={`translate(${s.x} ${s.y})`}>
+										<circle r={s.r * 0.9} class="orion-halo" />
+										<use href="#spark" class="orion-star" style={`--s:${s.r / 10};--d:${(i * 0.73) % 4}s`} />
+									</g>
+								))}
+							</g>
+							</g>
+							<text class="orion-label" x="352" y="84">Orion</text>
+						</svg>
 						<span class="stardust" aria-hidden="true">
 							<i></i><i></i><i></i><i></i><i></i><i></i><i></i>
 						</span>
@@ -193,7 +248,11 @@ const stars = Array.from({ length: 26 }, () => ({
 							<ul class="card-list">
 								{card.items.map((item) => (
 									<li>
-										<span class="item-label">{item.label}</span>
+										{item.url ? (
+											<a class="item-label" href={item.url} rel="noopener" target="_blank">{item.label}</a>
+										) : (
+											<span class="item-label">{item.label}</span>
+										)}
 										<span class="item-meta">{item.meta}</span>
 									</li>
 								))}
@@ -578,17 +637,85 @@ const stars = Array.from({ length: 26 }, () => ({
 		aspect-ratio: 4 / 5;
 		object-fit: cover;
 		border-radius: 3px;
-		filter: var(--portrait-filter);
-		transition: filter var(--theme-t);
+		display: block;
 	}
-	.stage-veil {
+	/* 昼夜两张立绘交叉淡入（同构图） */
+	.stage-portrait-night {
+		position: absolute;
+		top: 12px;
+		left: 12px;
+		width: calc(100% - 24px);
+		opacity: 0;
+		transition: opacity var(--theme-t);
+	}
+	:global([data-theme='night']) .stage-portrait-night {
+		opacity: 1;
+	}
+	/* 猎户座：手绘金线 + 七星闪烁 */
+	.orion {
 		position: absolute;
 		inset: 12px 12px 0;
-		border-radius: 3px;
-		background: var(--portrait-veil);
+		width: calc(100% - 24px);
+		height: auto;
+		aspect-ratio: 4 / 5;
+		overflow: visible;
 		pointer-events: none;
-		transition: background var(--theme-t);
+		/* 白昼：浅底上用深一点的琥珀色铅笔线；星夜：暖金发光 */
+		--orion-ink: #c27a2c;
+		--orion-star: #f2b85a;
+		opacity: 0.9;
+		transition: opacity var(--theme-t);
 	}
+	:global([data-theme='night']) .orion {
+		--orion-ink: color-mix(in srgb, var(--wc-gold) 85%, #fff);
+		--orion-star: #fff8e6;
+		opacity: 1;
+		filter: drop-shadow(0 0 4px color-mix(in srgb, var(--wc-gold) 70%, transparent));
+	}
+	.orion-lines path {
+		fill: none;
+		stroke: var(--orion-ink);
+		stroke-width: 2.2;
+		stroke-linecap: round;
+		stroke-dasharray: 1 9;
+		opacity: 0.85;
+	}
+	.orion-halo {
+		fill: color-mix(in srgb, var(--wc-gold) 30%, transparent);
+	}
+	.orion-star {
+		fill: var(--orion-star);
+		transform-box: fill-box;
+		transform-origin: center;
+		transform: scale(var(--s));
+		animation: orion-twinkle 4s ease-in-out var(--d) infinite;
+	}
+	.orion-label {
+		font-family: var(--font-hand);
+		font-size: 26px;
+		letter-spacing: 0.12em;
+		fill: var(--orion-ink);
+		opacity: 0.9;
+	}
+	@keyframes orion-twinkle {
+		0%, 100% { opacity: 1; transform: scale(var(--s)); }
+		50% { opacity: 0.55; transform: scale(calc(var(--s) * 0.78)); }
+	}
+	/* 进入视口时连线依次浮现（无 JS 时直接显示） */
+	:global(.js) .stage:not(.is-in) .orion-lines path,
+	:global(.js) .stage:not(.is-in) .orion-label {
+		opacity: 0;
+	}
+	.stage.is-in .orion-lines path {
+		animation: orion-line-in 0.7s var(--ease) calc(0.5s + var(--i) * 0.12s) both;
+	}
+	.stage.is-in .orion-label {
+		animation: orion-line-in 1s var(--ease) 1.6s both;
+	}
+	@keyframes orion-line-in {
+		from { opacity: 0; }
+	}
+
 	.stage-caption {
 		display: flex;
 		justify-content: space-between;

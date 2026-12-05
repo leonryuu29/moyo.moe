@@ -1,9 +1,4 @@
 ---
-// 自托管字体：fontsource 按 unicode-range 分片，浏览器只下载页面用到的字符块
-import '@fontsource/zen-maru-gothic/700.css';
-import '@fontsource/zen-maru-gothic/900.css';
-import '@fontsource/klee-one/400.css';
-import '@fontsource/klee-one/600.css';
 import '../styles/global.css';
 
 interface Props {
@@ -27,7 +22,8 @@ const {
 		<meta name="generator" content={Astro.generator} />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" />
-		<link rel="preload" as="image" href="/moyo/portrait.webp" />
+		<link rel="preload" as="image" href="/moyo/portrait-night.webp" />
+		<link rel="preload" as="font" type="font/woff2" href="/fonts/moyo-round-900.woff2" crossorigin />
 		<title>{title}</title>
 		<script is:inline>
 			(() => {

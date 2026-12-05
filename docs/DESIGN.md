@@ -18,9 +18,10 @@
 规则：粉嫩/饱和色只用于装饰，文字与交互用上表语义色，正文对比度 ≥ 4.5:1。
 
 ## 3. 字体
-- 拉丁/假名标题：Zen Maru Gothic（自托管子集 woff2，`font-display: swap`）。
-- 中文标题：一款圆体，按页面实际用字做子集（< 60KB）；正文走系统中文字体。
-- 手写小注释：一款手写体子集，仅用于便签与印章。
+- 标题/圆体：Resource Han Rounded CN（源样黑体圆体）Bold 700 / Heavy 900。
+- 手写注释：LXGW WenKai（霞鹜文楷，Klee One 的中文衍生）Regular 400。
+- 两者均为 OFL 1.1，用 `scripts/subset-fonts.py` 按 `src/` 内实际用字子集化成 woff2（各 ~90–105KB），授权文本随字体放在 `public/fonts/`。**改了文案后重跑一次子集脚本。**
+- 正文走系统中文字体。
 
 ## 4. 质感
 - 底纹：纸张颗粒 + 极淡圆点（SVG noise / CSS），取代毛玻璃。
@@ -30,7 +31,8 @@
 
 ## 5. 首屏
 - 左：标题「moyo / もよ」、主题句、三颗锚点按钮。
-- 右：立绘舞台 = 一页绘本：奶油纸 + 水彩星云背景 + moyo 立绘（`portrait.webp`，水彩版；`portrait-blue.webp` 为备用）。
+- 右：立绘舞台 = 一页绘本：白昼 `portrait.webp`（奶油纸底）/ 星夜 `portrait-night.webp`（深紫夜空底），同构图，切换时交叉淡入；`portrait-blue.webp` 为备用。
+- 立绘左上（moyo 仰望的方向）叠一层手绘金线猎户座 SVG：7 颗主星 + Meissa，虚点连线，星星错峰闪烁；白昼琥珀铅笔线，星夜暖金发光。
 - 角落：昼夜印章（小圆章，切换时换图案）。
 - 移动端：收紧间距，首屏同时看到标题与立绘上半身。
 
@@ -42,8 +44,8 @@
 - `prefers-reduced-motion` 下全部退化为淡入淡出或静止。
 
 ## 7. 内容结构
-- 作品 / 日志 / 链接：Astro Content Collections（Markdown），首页读取最新条目。
-- 「最近更新」：日期印章排布的时间线。
+- 作品 `src/content/works/*.md`、日志 `src/content/logs/*.md`（Markdown，`draft: true` 不显示）；链接 `src/content/links.json`；首页各取最新 2 条。
+- 「最近更新」：`src/content/updates.json`，日期印章排布的时间线。
 - 每日星签：按访客本地日期确定性选一句 moyo 的小签，纯前端。
 
 ## 8. 技术约束

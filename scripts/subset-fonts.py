@@ -1,0 +1,69 @@
+"""把中文字体子集化成站内实际用到的字符，输出到 public/fonts/。
+
+用法（改了文案后重跑一次）：
+    python scripts/subset-fonts.py <字体源目录>
+
+字体源目录里需要（均为 SIL OFL 1.1，可商用）：
+    LXGWWenKai-Regular.ttf          https://github.com/lxgw/LxgwWenKai/releases
+    ResourceHanRoundedCN-Bold.ttf   https://github.com/CyanoHao/Resource-Han-Rounded/releases
+    ResourceHanRoundedCN-Heavy.ttf  （同上，RHR-CN-*.7z 内）
+
+依赖：pip install fonttools brotli
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+from fontTools import subset
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / 'public' / 'fonts'
+
+JOBS = [
+	('LXGWWenKai-Regular.ttf', 'moyo-hand-400.woff2'),
+	('ResourceHanRoundedCN-Bold.ttf', 'moyo-round-700.woff2'),
+	('ResourceHanRoundedCN-Heavy.ttf', 'moyo-round-900.woff2'),
+]
+
+# 常备字符：ASCII、常用中日文标点与符号，保证后续小改文案不至于立刻缺字
+BASE = ''.join(chr(c) for c in range(0x20, 0x7F))
+BASE += '，。、；：？！…—～·「」『』（）《》〈〉【】“”‘’☆★♪♡→←↑↓・ー〜'
+
+
+def collect_text() -> set[str]:
+	chars: set[str] = set(BASE)
+	for path in (ROOT / 'src').rglob('*'):
+		if path.suffix in {'.astro', '.md', '.mdx', '.ts', '.js', '.json', '.css'}:
+			chars.update(path.read_text(encoding='utf-8'))
+	return {c for c in chars if c.isprintable() and c.strip()} | {' '}
+
+
+def main() -> None:
+	if len(sys.argv) != 2:
+		sys.exit(__doc__)
+	src_dir = Path(sys.argv[1])
+	text = ''.join(sorted(collect_text()))
+	OUT.mkdir(parents=True, exist_ok=True)
+
+	opts = subset.Options()
+	opts.flavor = 'woff2'
+	opts.layout_features = ['*']
+	opts.name_IDs = ['*']
+	opts.notdef_outline = True
+	opts.hinting = False
+
+	for src_name, out_name in JOBS:
+		font = subset.load_font(str(src_dir / src_name), opts)
+		sub = subset.Subsetter(opts)
+		sub.populate(text=text)
+		sub.subset(font)
+		out = OUT / out_name
+		subset.save_font(font, str(out), opts)
+		print(f'{out_name}: {out.stat().st_size / 1024:.1f} KB')
+	print(f'{len(text)} chars')
+
+
+if __name__ == '__main__':
+	main()
