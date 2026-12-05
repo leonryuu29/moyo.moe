@@ -1,6 +1,7 @@
 ---
 import themeInit from '../scripts/theme-init.js?raw';
 import '../styles/global.css';
+import { BILI_SPACE, GITHUB } from '../data/site';
 
 interface Props {
 	title?: string;
@@ -11,6 +12,10 @@ interface Props {
 	alternates?: { zh: string; en: string };
 	/** 只有首页才预加载立绘 */
 	preloadPortrait?: boolean;
+	/** 作品 / 日志详情页：og:type=article + BlogPosting 结构化数据 */
+	article?: { headline: string; published: Date };
+	/** 首页：WebSite + Person 结构化数据 */
+	home?: boolean;
 }
 
 const {
@@ -19,8 +24,39 @@ const {
 	lang = 'zh-CN',
 	alternates,
 	preloadPortrait = false,
+	article,
+	home = false,
 } = Astro.props;
 const abs = (p: string) => new URL(p, Astro.site);
+const siteUrl = abs('/').href;
+const person = {
+	'@type': 'Person',
+	name: 'moyo',
+	alternateName: 'Leonryuu',
+	url: siteUrl,
+	sameAs: [GITHUB, BILI_SPACE],
+};
+const jsonLd = article
+	? {
+			'@context': 'https://schema.org',
+			'@type': 'BlogPosting',
+			headline: article.headline,
+			description,
+			datePublished: article.published.toISOString().slice(0, 10),
+			inLanguage: lang,
+			url: abs(Astro.url.pathname).href,
+			image: abs('/og.jpg').href,
+			author: person,
+		}
+	: home
+		? {
+				'@context': 'https://schema.org',
+				'@graph': [
+					{ '@type': 'WebSite', name: 'moyo.moe', url: siteUrl, inLanguage: ['zh-CN', 'en'] },
+					person,
+				],
+			}
+		: undefined;
 ---
 
 <!doctype html>
@@ -39,7 +75,9 @@ const abs = (p: string) => new URL(p, Astro.site);
 				<link rel="alternate" hreflang="x-default" href={abs(alternates.zh)} />
 			</>
 		)}
-		<meta property="og:type" content="website" />
+		<meta property="og:type" content={article ? 'article' : 'website'} />
+		{article && <meta property="article:published_time" content={article.published.toISOString().slice(0, 10)} />}
+		{jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
 		<meta property="og:site_name" content="moyo.moe" />
 		<meta property="og:title" content={title} />
 		<meta property="og:description" content={description} />

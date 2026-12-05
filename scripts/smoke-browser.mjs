@@ -148,6 +148,22 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 		if (left) fail(`连点立绘停手后仍残留 ${left} 颗粒子`);
 	}
 
+	// 跳到正文：Tab 第一下聚焦到它
+	{
+		const fresh = await ctx.newPage();
+		await fresh.goto(new URL('/', page.url()).href);
+		await fresh.keyboard.press('Tab');
+		const cls = await fresh.evaluate(() => document.activeElement?.className ?? '');
+		if (!String(cls).includes('skip-link')) fail(`Tab 第一下聚焦到「${cls}」，不是跳到正文`);
+		// 地址栏颜色跟着昼夜走
+		const before = await fresh.evaluate(() => document.querySelector('meta[name="theme-color"]').content);
+		await fresh.evaluate(() => { document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'day' ? 'night' : 'day'; });
+		await fresh.waitForTimeout(50);
+		const after = await fresh.evaluate(() => document.querySelector('meta[name="theme-color"]').content);
+		if (before === after) fail('切换昼夜后 theme-color 没变');
+		await fresh.close();
+	}
+
 	// 「百代」印章：单点就打开舞台卡，点背景关闭
 	await page.locator('[data-seal]').scrollIntoViewIfNeeded();
 	await page.locator('[data-seal]').click();

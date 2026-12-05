@@ -98,7 +98,8 @@ for (const [url, html] of pages) {
 		continue;
 	}
 	const directive = (n) => csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(`${n} `)) ?? '';
-	for (const m of html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
+	// JSON-LD 是数据块，浏览器不执行，CSP 不管它
+	for (const m of html.matchAll(/<script(?![^>]*\ssrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g)) {
 		if (m[1] && !directive('script-src').includes(sha256(m[1]))) fail(`${url} 内联 <script> 哈希不在 CSP 里`);
 	}
 	for (const m of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) {
@@ -208,6 +209,33 @@ for (const [name, t] of [['昼', dayTok], ['夜', nightTok]]) {
 			const r = ratio(t[fg], t[bg]);
 			if (r < 4.5) fail(`${name}间 --${fg} 在 --${bg} 上对比度 ${r.toFixed(2)} < 4.5`);
 		}
+	}
+}
+
+// ── 7. SEO / 无障碍：跳到正文、页脚 RSS、结构化数据、sitemap lastmod ──
+const ldOf = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => {
+	try { return JSON.parse(m[1]); } catch { fail('JSON-LD 不是合法 JSON'); return {}; }
+});
+for (const [url, html] of pages) {
+	if (!html.includes('class="skip-link"') && !/class="skip-link[ "]/.test(html)) fail(`${url} 缺少「跳到正文」链接`);
+	if (!html.includes('href="/rss.xml" data-rss')) fail(`${url} 页脚缺少 RSS 链接`);
+}
+for (const url of ['/', '/en/']) {
+	const types = ldOf(page(url)).flatMap((j) => (j['@graph'] ?? [j]).map((n) => n['@type']));
+	if (!types.includes('WebSite') || !types.includes('Person')) fail(`${url} 缺少 WebSite/Person 结构化数据`);
+}
+for (const [col, ids] of [['works', works], ['logs', logs]]) {
+	for (const id of ids) {
+		const html = page(`/${col}/${id}/`);
+		if (!html.includes('property="og:type" content="article"')) fail(`/${col}/${id}/ og:type 应为 article`);
+		const post = ldOf(html).find((j) => j['@type'] === 'BlogPosting');
+		if (!post?.datePublished || !post?.headline) fail(`/${col}/${id}/ 缺少 BlogPosting 结构化数据`);
+	}
+}
+{
+	const sm = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
+	for (const [col, ids] of [['works', works], ['logs', logs]]) {
+		for (const id of ids) if (!new RegExp(`/${col}/${id}/</loc><lastmod>\\d{4}-\\d{2}-\\d{2}</lastmod>`).test(sm)) fail(`sitemap 里 /${col}/${id}/ 缺少 lastmod`);
 	}
 }
 

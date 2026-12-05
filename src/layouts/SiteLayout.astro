@@ -12,8 +12,10 @@ interface Props {
 	description?: string;
 	current?: Section;
 	locale?: Locale;
+	/** 详情页传入：og:type=article + 结构化数据 */
+	article?: { headline: string; published: Date };
 }
-const { title, description, current, locale = 'zh' } = Astro.props;
+const { title, description, current, locale = 'zh', article } = Astro.props;
 
 // Pages that exist in both languages; everything else (logs, entries) is Chinese-only.
 const BILINGUAL = ['/', '/works/', '/about/'];
@@ -21,9 +23,11 @@ const path = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.ur
 const zhPath = locale === 'en' ? path.replace(/^\/en(?=\/)/, '') : path;
 const alternates = BILINGUAL.includes(zhPath) ? { zh: zhPath, en: `/en${zhPath}` } : undefined;
 const footer = { zh: '昼夜流转，慢慢更新', en: 'Day and night, slowly updated' };
+const skip = { zh: '跳到正文', en: 'Skip to content' };
 ---
 
-<BaseLayout title={title} description={description} lang={locale === 'en' ? 'en' : 'zh-CN'} alternates={alternates} preloadPortrait={current === 'home'}>
+<BaseLayout title={title} description={description} lang={locale === 'en' ? 'en' : 'zh-CN'} alternates={alternates} preloadPortrait={current === 'home'} home={current === 'home'} article={article}>
+	<a class="skip-link" href="#top">{tx(skip, locale)}</a>
 	<slot name="backdrop" />
 	<div class="page-shell site">
 		<SiteHeader current={current} locale={locale} alt={alternates ? (locale === 'en' ? alternates.zh : alternates.en) : undefined} />
@@ -34,6 +38,8 @@ const footer = { zh: '昼夜流转，慢慢更新', en: 'Day and night, slowly u
 			<span>© {new Date().getFullYear()} moyo.moe</span>
 			<span aria-hidden="true">·</span>
 			<span>{tx(footer, locale)}</span>
+			<span aria-hidden="true">·</span>
+			<a href="/rss.xml" data-rss>RSS</a>
 		</footer>
 	</div>
 	<Lightbox locale={locale} />
@@ -95,6 +101,13 @@ const footer = { zh: '昼夜流转，慢慢更新', en: 'Day and night, slowly u
 		const el = (e.target as Element).closest<HTMLElement>(PRESS);
 		if (el && !el.closest('[data-no-press]')) bounce(el, 0.975);
 	});
+	// 浏览器顶栏颜色跟着昼夜走（首帧由 theme-init 设好，这里跟随切换）
+	const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+	const syncThemeColor = () => {
+		if (themeMeta) themeMeta.content = document.documentElement.dataset.theme === 'day' ? '#f6eedc' : '#1b1530';
+	};
+	new MutationObserver(syncThemeColor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+	syncThemeColor();
 	// 标签页切到后台：全站动画暂停（浏览器会降频 rAF，但 CSS 动画仍可能合成）
 	const syncPaused = () => document.documentElement.toggleAttribute('data-paused', document.hidden);
 	document.addEventListener('visibilitychange', syncPaused);
@@ -119,5 +132,32 @@ const footer = { zh: '昼夜流转，慢慢更新', en: 'Day and night, slowly u
 		gap: 8px;
 		font-size: 0.82rem;
 		color: var(--ink-3);
+	}
+	.site-footer a {
+		color: inherit;
+		text-underline-offset: 3px;
+	}
+	.site-footer a:hover,
+	.site-footer a:focus-visible {
+		color: var(--ink);
+	}
+	/* 键盘用户按 Tab 第一下出现，跳过页眉到正文 */
+	.skip-link {
+		position: fixed;
+		top: 10px;
+		left: 50%;
+		z-index: 100;
+		padding: 8px 16px;
+		border-radius: 999px;
+		background: var(--paper);
+		color: var(--ink);
+		border: 1.5px solid var(--line);
+		font-size: 0.9rem;
+		text-decoration: none;
+		transform: translate(-50%, -160%);
+		transition: transform 0.2s ease-out;
+	}
+	.skip-link:focus-visible {
+		transform: translate(-50%, 0);
 	}
 </style>
