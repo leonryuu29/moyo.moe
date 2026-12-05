@@ -1,0 +1,166 @@
+---
+import { getCollection } from 'astro:content';
+import ArchiveHead from '../../components/ArchiveHead.astro';
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { byDateDesc, dateParts, fmtMonthDay, isoDay } from '../../lib/entries';
+
+const logs = (await getCollection('logs', ({ data }) => !data.draft)).sort(byDateDesc);
+
+// 按「年.月」分组，组内保持新→旧
+const months: { key: string; y: string; m: string; items: typeof logs }[] = [];
+for (const entry of logs) {
+	const { y, m } = dateParts(entry.data.date);
+	const key = `${y}-${m}`;
+	let group = months.at(-1);
+	if (group?.key !== key) {
+		group = { key, y, m, items: [] };
+		months.push(group);
+	}
+	group.items.push(entry);
+}
+---
+
+<SiteLayout title="日志 · moyo.moe" description="moyo 的日志：追番碎碎念、制作过程、日常灵感与建站手记。" current="logs">
+	<ArchiveHead
+		kicker="LOGS · 日志目录"
+		title="日志"
+		intro="追番碎碎念、制作过程、日常灵感，还有折腾这座小站的手记。按月份盖章收好。"
+		count={logs.length}
+		unit="篇"
+	/>
+
+	<div class="months" data-month-index>
+		{months.map((g, gi) => (
+			<section class="month reveal" style={`--reveal-delay:${gi * 70}ms`} aria-labelledby={`m-${g.key}`}>
+				<h2 class="month-stamp" id={`m-${g.key}`} data-month={g.key}>
+					<span class="ms-year">{g.y}</span>
+					<span class="ms-month">{Number(g.m)}<small>月</small></span>
+				</h2>
+				<ol class="month-list">
+					{g.items.map((entry) => (
+						<li>
+							<a href={`/logs/${entry.id}/`}>
+								<time datetime={isoDay(entry.data.date)}>{fmtMonthDay(entry.data.date)}</time>
+								<span class="ml-title">{entry.data.title}</span>
+								<span class="ml-tag">{entry.data.tag}</span>
+							</a>
+						</li>
+					))}
+				</ol>
+			</section>
+		))}
+	</div>
+</SiteLayout>
+
+<style>
+	.months {
+		display: flex;
+		flex-direction: column;
+		gap: clamp(26px, 4vw, 38px);
+		margin-bottom: clamp(40px, 6vw, 64px);
+	}
+	.month {
+		display: grid;
+		grid-template-columns: 92px minmax(0, 1fr);
+		align-items: start;
+		gap: clamp(14px, 3vw, 28px);
+	}
+
+	/* 月份印章：双圈圆章 */
+	.month-stamp {
+		position: sticky;
+		top: 16px;
+		display: grid;
+		place-items: center;
+		align-content: center;
+		width: 86px;
+		height: 86px;
+		margin: 0;
+		border-radius: 50%;
+		border: 2.5px solid color-mix(in srgb, var(--link) 75%, transparent);
+		outline: 1px dashed color-mix(in srgb, var(--link) 50%, transparent);
+		outline-offset: -8px;
+		background: var(--paper);
+		color: var(--link);
+		line-height: 1.1;
+		transform: rotate(-10deg);
+	}
+	.ms-year {
+		font-family: var(--font-mono);
+		font-size: 0.68rem;
+		letter-spacing: 0.1em;
+		opacity: 0.85;
+	}
+	.ms-month {
+		font-family: var(--font-display);
+		font-size: 1.6rem;
+		font-weight: 900;
+	}
+	.ms-month small {
+		font-size: 0.7rem;
+		font-weight: 700;
+	}
+
+	.month-list {
+		margin: 0;
+		padding: 6px 0 0;
+		list-style: none;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+	.month-list a {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: baseline;
+		gap: 14px;
+		padding: 12px 16px;
+		border-radius: 6px;
+		background: var(--card);
+		box-shadow: var(--shadow-paper);
+		transition: translate 0.25s var(--ease), background-color var(--theme-t);
+	}
+	.month-list a:hover {
+		translate: 6px 0;
+	}
+	.month-list time {
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		color: var(--ink-3);
+	}
+	.ml-title {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-weight: 600;
+	}
+	.month-list a:hover .ml-title {
+		color: var(--link);
+	}
+	.ml-tag {
+		padding: 0 8px;
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--radius-pill);
+		font-family: var(--font-mono);
+		font-size: 0.66rem;
+		letter-spacing: 0.08em;
+		color: var(--ink-2);
+	}
+
+	@media (max-width: 560px) {
+		.month {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.month-stamp {
+			position: static;
+			width: 72px;
+			height: 72px;
+		}
+		.month-list a {
+			grid-template-columns: auto minmax(0, 1fr);
+		}
+		.ml-tag {
+			display: none;
+		}
+	}
+</style>

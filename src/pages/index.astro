@@ -1,18 +1,15 @@
 ---
 import { getCollection } from 'astro:content';
-import BaseLayout from '../layouts/BaseLayout.astro';
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { byDateDesc, fmtMonthDay } from '../lib/entries';
 
 // 内容来自 src/content/（works / logs 为 Markdown，links / updates 为 JSON）
-const byDateDesc = (a: { data: { date: Date } }, b: { data: { date: Date } }) =>
-	b.data.date.getTime() - a.data.date.getTime();
 const works = (await getCollection('works', ({ data }) => !data.draft)).sort(byDateDesc);
 const logs = (await getCollection('logs', ({ data }) => !data.draft)).sort(byDateDesc);
 const links = (await getCollection('links')).sort((a, b) => a.data.order - b.data.order);
-const fmtDate = (d: Date) =>
-	`${String(d.getUTCMonth() + 1).padStart(2, '0')}.${String(d.getUTCDate()).padStart(2, '0')}`;
 const updates = (await getCollection('updates'))
 	.sort(byDateDesc)
-	.map(({ data }) => ({ date: fmtDate(data.date), text: data.text }));
+	.map(({ data }) => ({ date: fmtMonthDay(data.date), text: data.text }));
 
 interface SectionCard {
 	id: string;
@@ -21,7 +18,9 @@ interface SectionCard {
 	enTitle: string;
 	summary: string;
 	note: string;
-	items: { label: string; meta: string; url?: string }[];
+	items: { label: string; meta: string; href?: string; external?: boolean }[];
+	/** 「查看全部」入口 */
+	more?: { href: string; label: string };
 	tilt: number;
 }
 
@@ -33,7 +32,8 @@ const cards: SectionCard[] = [
 		enTitle: 'WORKS',
 		summary: '个人创作、网页小实验与视觉企划，一页一页慢慢贴进这本绘本。',
 		note: '还在画草稿…',
-		items: works.slice(0, 2).map(({ data }) => ({ label: data.title, meta: data.status })),
+		items: works.slice(0, 2).map(({ id, data }) => ({ label: data.title, meta: data.status, href: `/works/${id}/` })),
+		more: { href: '/works/', label: '全部作品' },
 		tilt: -1.2,
 	},
 	{
@@ -43,7 +43,8 @@ const cards: SectionCard[] = [
 		enTitle: 'LOGS',
 		summary: '追番碎碎念、制作过程、日常灵感，还有折腾这座小站的手记。',
 		note: '今天也写一点',
-		items: logs.slice(0, 2).map(({ data }) => ({ label: data.title, meta: data.tag })),
+		items: logs.slice(0, 2).map(({ id, data }) => ({ label: data.title, meta: data.tag, href: `/logs/${id}/` })),
+		more: { href: '/logs/', label: '全部日志' },
 		tilt: 0.8,
 	},
 	{
@@ -53,7 +54,7 @@ const cards: SectionCard[] = [
 		enTitle: 'LINKS',
 		summary: '通往外部主页、同好站点与友链小屋的任意门，欢迎来串门。',
 		note: '招募友链中 ☆',
-		items: links.slice(0, 2).map(({ data }) => ({ label: data.label, meta: data.meta, url: data.url })),
+		items: links.map(({ data }) => ({ label: data.label, meta: data.meta, href: data.url, external: true })),
 		tilt: -0.6,
 	},
 ];
@@ -117,204 +118,160 @@ const orionLines = [
 ];
 ---
 
-<BaseLayout title="moyo.moe — 白昼拾光，星夜写梦">
-	<div class="starfield" aria-hidden="true">
+<SiteLayout title="moyo.moe — 白昼拾光，星夜写梦">
+	<div slot="backdrop" class="starfield" aria-hidden="true">
 		{stars.map((st) => (
 			<i style={`--x:${st.x}%;--y:${st.y}%;--s:${st.s}px;--d:-${st.d}s;--t:${st.t}s`} />
 		))}
 	</div>
 
-	<div class="page-shell site">
-		<header class="site-header">
-			<a class="brand" href="#top" aria-label="moyo.moe 首页">
-				<span class="brand-mark" aria-hidden="true">✦</span>
-				<span class="brand-text">moyo.moe</span>
-			</a>
+	<section class="hero" aria-labelledby="hero-title">
+		<div class="hero-copy">
+			<p class="kicker reveal">PERSONAL PICTURE BOOK · 个人绘本</p>
 
-			<button id="theme-toggle" class="stamp" type="button" aria-pressed="false" aria-label="切换昼夜">
-				<span class="stamp-ring" aria-hidden="true">
-					<span class="stamp-orbit">
-						<svg class="orb orb-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-							<circle cx="12" cy="12" r="4.2"></circle>
-							<path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"></path>
-						</svg>
-						<svg class="orb orb-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-							<path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1Z"></path>
-						</svg>
-					</span>
+			<h1 id="hero-title" class="title reveal" style="--reveal-delay:80ms">
+				<span class="title-main">moyo</span>
+				<span class="title-ruby">もよ</span>
+			</h1>
+
+			<p class="subtitle reveal" style="--reveal-delay:160ms">
+				白昼拾光，星夜写梦——<br />把喜欢的画面、作品与零碎心情，<br />一页一页画进这本绘本里。
+			</p>
+
+			<nav class="anchors reveal" style="--reveal-delay:240ms" aria-label="快速分区导航">
+				<a href="#works">01 作品</a>
+				<a href="#logs">02 日志</a>
+				<a href="#links">03 链接</a>
+			</nav>
+
+			<aside class="fortune reveal" style="--reveal-delay:320ms" aria-label="今日星签" data-fortunes={JSON.stringify(fortunes)}>
+				<span class="tape tape-fortune" aria-hidden="true"></span>
+				<span class="fortune-head">今日星签 <span data-fortune-date></span></span>
+				<p class="fortune-text" data-fortune>{fortunes[0]}</p>
+			</aside>
+		</div>
+
+		<figure class="stage reveal" style="--reveal-delay:120ms">
+			<span class="tape tape-stage" aria-hidden="true"></span>
+			<button class="stage-page" type="button" data-stage aria-label="和 moyo 打个招呼">
+				<img
+					class="stage-portrait"
+					src="/moyo/portrait.webp"
+					alt="moyo 侧身仰望水彩星云的立绘"
+					width="900"
+					height="1125"
+					loading="eager"
+					decoding="async"
+				/>
+				<img
+					class="stage-portrait stage-portrait-night"
+					src="/moyo/portrait-night.webp"
+					alt=""
+					aria-hidden="true"
+					width="900"
+					height="1125"
+					loading="eager"
+					decoding="async"
+					fetchpriority="high"
+				/>
+				<svg class="orion" viewBox="0 0 900 1125" aria-hidden="true" focusable="false">
+					<defs>
+						<path id="spark" d="M0,-10 Q1.4,-1.4 10,0 Q1.4,1.4 0,10 Q-1.4,1.4 -10,0 Q-1.4,-1.4 0,-10 Z" />
+					</defs>
+					<g transform="translate(311 261) scale(1.3) translate(-311 -261)">
+					<g class="orion-lines">
+						{orionLines.map((d, i) => <path d={d} style={`--i:${i}`} />)}
+					</g>
+					<g class="orion-stars">
+						{orionStars.map((s, i) => (
+							<g transform={`translate(${s.x} ${s.y})`}>
+								<circle r={s.r * 0.9} class="orion-halo" />
+								<use href="#spark" class="orion-star" style={`--s:${s.r / 10};--d:${(i * 0.73) % 4}s`} />
+							</g>
+						))}
+					</g>
+					</g>
+					<text class="orion-label" x="352" y="84">Orion</text>
+				</svg>
+				<span class="stardust" aria-hidden="true">
+					<i></i><i></i><i></i><i></i><i></i><i></i><i></i>
 				</span>
-				<span class="stamp-label" data-theme-label>昼</span>
 			</button>
-		</header>
+			<p class="bubble" data-bubble role="status" aria-live="polite" hidden></p>
+			<figcaption class="stage-caption">
+				<span>moyo · 看板娘</span>
+				<span class="stage-hint">点点她试试 ☆</span>
+			</figcaption>
+			<span class="vertical-note" aria-hidden="true">オリオンを見上げて</span>
+		</figure>
+	</section>
 
-		<main id="top">
-			<section class="hero" aria-labelledby="hero-title">
-				<div class="hero-copy">
-					<p class="kicker reveal">PERSONAL PICTURE BOOK · 个人绘本</p>
+	<section class="section" aria-labelledby="explore-title">
+		<div class="section-head reveal">
+			<span class="section-kicker">EXPLORE</span>
+			<h2 id="explore-title">小站分区</h2>
+		</div>
 
-					<h1 id="hero-title" class="title reveal" style="--reveal-delay:80ms">
-						<span class="title-main">moyo</span>
-						<span class="title-ruby">もよ</span>
-					</h1>
-
-					<p class="subtitle reveal" style="--reveal-delay:160ms">
-						白昼拾光，星夜写梦——<br />把喜欢的画面、作品与零碎心情，<br />一页一页画进这本绘本里。
+		<div class="cards">
+			{cards.map((card, i) => (
+				<article id={card.id} class="card reveal" style={`--tilt:${card.tilt}deg;--reveal-delay:${i * 80}ms`}>
+					<span class="tape" aria-hidden="true"></span>
+					<header class="card-head">
+						<span class="card-index">{card.index}</span>
+						<span class="card-en">{card.enTitle}</span>
+					</header>
+					<h3>{card.title}</h3>
+					<p class="card-summary">{card.summary}</p>
+					<ul class="card-list">
+						{card.items.map((item) => (
+							<li>
+								{item.href ? (
+									<a
+										class="item-label"
+										href={item.href}
+										rel={item.external ? 'noopener' : undefined}
+										target={item.external ? '_blank' : undefined}
+									>{item.label}</a>
+								) : (
+									<span class="item-label">{item.label}</span>
+								)}
+								<span class="item-meta">{item.meta}</span>
+							</li>
+						))}
+					</ul>
+					<p class="card-foot">
+						{card.more && <a class="card-more" href={card.more.href}>{card.more.label} →</a>}
+						<span class="card-note">{card.note}</span>
 					</p>
+				</article>
+			))}
+		</div>
+	</section>
 
-					<nav class="anchors reveal" style="--reveal-delay:240ms" aria-label="快速分区导航">
-						<a href="#works">01 作品</a>
-						<a href="#logs">02 日志</a>
-						<a href="#links">03 链接</a>
-					</nav>
+	<section class="section" aria-labelledby="updates-title">
+		<div class="section-head reveal">
+			<span class="section-kicker">DIARY</span>
+			<h2 id="updates-title">最近更新</h2>
+		</div>
 
-					<aside class="fortune reveal" style="--reveal-delay:320ms" aria-label="今日星签" data-fortunes={JSON.stringify(fortunes)}>
-						<span class="tape tape-fortune" aria-hidden="true"></span>
-						<span class="fortune-head">今日星签 <span data-fortune-date></span></span>
-						<p class="fortune-text" data-fortune>{fortunes[0]}</p>
-					</aside>
-				</div>
-
-				<figure class="stage reveal" style="--reveal-delay:120ms">
-					<span class="tape tape-stage" aria-hidden="true"></span>
-					<button class="stage-page" type="button" data-stage aria-label="和 moyo 打个招呼">
-						<img
-							class="stage-portrait"
-							src="/moyo/portrait.webp"
-							alt="moyo 侧身仰望水彩星云的立绘"
-							width="900"
-							height="1125"
-							loading="eager"
-							decoding="async"
-							fetchpriority="high"
-						/>
-						<img
-							class="stage-portrait stage-portrait-night"
-							src="/moyo/portrait-night.webp"
-							alt=""
-							aria-hidden="true"
-							width="900"
-							height="1125"
-							loading="eager"
-							decoding="async"
-						/>
-						<svg class="orion" viewBox="0 0 900 1125" aria-hidden="true" focusable="false">
-							<defs>
-								<path id="spark" d="M0,-10 Q1.4,-1.4 10,0 Q1.4,1.4 0,10 Q-1.4,1.4 -10,0 Q-1.4,-1.4 0,-10 Z" />
-							</defs>
-							<g transform="translate(311 261) scale(1.3) translate(-311 -261)">
-							<g class="orion-lines">
-								{orionLines.map((d, i) => <path d={d} style={`--i:${i}`} />)}
-							</g>
-							<g class="orion-stars">
-								{orionStars.map((s, i) => (
-									<g transform={`translate(${s.x} ${s.y})`}>
-										<circle r={s.r * 0.9} class="orion-halo" />
-										<use href="#spark" class="orion-star" style={`--s:${s.r / 10};--d:${(i * 0.73) % 4}s`} />
-									</g>
-								))}
-							</g>
-							</g>
-							<text class="orion-label" x="352" y="84">Orion</text>
-						</svg>
-						<span class="stardust" aria-hidden="true">
-							<i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-						</span>
-					</button>
-					<p class="bubble" data-bubble role="status" aria-live="polite" hidden></p>
-					<figcaption class="stage-caption">
-						<span>moyo · 看板娘</span>
-						<span class="stage-hint">点点她试试 ☆</span>
-					</figcaption>
-					<span class="vertical-note" aria-hidden="true">オリオンを見上げて</span>
-				</figure>
-			</section>
-
-			<section class="section" aria-labelledby="explore-title">
-				<div class="section-head reveal">
-					<span class="section-kicker">EXPLORE</span>
-					<h2 id="explore-title">小站分区</h2>
-				</div>
-
-				<div class="cards">
-					{cards.map((card, i) => (
-						<article id={card.id} class="card reveal" style={`--tilt:${card.tilt}deg;--reveal-delay:${i * 80}ms`}>
-							<span class="tape" aria-hidden="true"></span>
-							<header class="card-head">
-								<span class="card-index">{card.index}</span>
-								<span class="card-en">{card.enTitle}</span>
-							</header>
-							<h3>{card.title}</h3>
-							<p class="card-summary">{card.summary}</p>
-							<ul class="card-list">
-								{card.items.map((item) => (
-									<li>
-										{item.url ? (
-											<a class="item-label" href={item.url} rel="noopener" target="_blank">{item.label}</a>
-										) : (
-											<span class="item-label">{item.label}</span>
-										)}
-										<span class="item-meta">{item.meta}</span>
-									</li>
-								))}
-							</ul>
-							<p class="card-note">{card.note}</p>
-						</article>
-					))}
-				</div>
-			</section>
-
-			<section class="section" aria-labelledby="updates-title">
-				<div class="section-head reveal">
-					<span class="section-kicker">DIARY</span>
-					<h2 id="updates-title">最近更新</h2>
-				</div>
-
-				<ol class="timeline">
-					{updates.map((u, i) => (
-						<li class="reveal" style={`--reveal-delay:${i * 80}ms`}>
-							<span class="date-stamp">{u.date}</span>
-							<p>{u.text}</p>
-						</li>
-					))}
-				</ol>
-			</section>
-		</main>
-
-		<footer class="site-footer">
-			<span>© {new Date().getFullYear()} moyo.moe</span>
-			<span aria-hidden="true">·</span>
-			<span>昼夜流转，慢慢更新</span>
-		</footer>
-	</div>
-
+		<ol class="timeline">
+			{updates.map((u, i) => (
+				<li class="reveal" style={`--reveal-delay:${i * 80}ms`}>
+					<span class="date-stamp">{u.date}</span>
+					<p>{u.text}</p>
+				</li>
+			))}
+		</ol>
+	</section>
 	<script>
 		// 由 Astro 打包成外部模块（受 CSP 'self' 放行），星签数据经 data-fortunes 传入
-		const root = document.documentElement;
-		const KEY = 'moyo-theme';
-		const mq = window.matchMedia('(prefers-color-scheme: dark)');
-		const toggle = document.getElementById('theme-toggle');
-		const label = toggle?.querySelector('[data-theme-label]');
 		type Theme = 'day' | 'night';
-
+		const root = document.documentElement;
+		const mq = window.matchMedia('(prefers-color-scheme: dark)');
 		const current = (): Theme => {
 			const t = root.dataset.theme;
 			return t === 'day' || t === 'night' ? t : mq.matches ? 'night' : 'day';
 		};
-		const sync = () => {
-			const night = current() === 'night';
-			if (!toggle) return;
-			toggle.setAttribute('aria-pressed', String(night));
-			toggle.setAttribute('aria-label', night ? '当前星夜，切换到白昼' : '当前白昼，切换到星夜');
-			if (label) label.textContent = night ? '夜' : '昼';
-		};
-		toggle?.addEventListener('click', () => {
-			const next: Theme = current() === 'night' ? 'day' : 'night';
-			root.dataset.theme = next;
-			try { localStorage.setItem(KEY, next); } catch {}
-			sync();
-		});
-		mq.addEventListener?.('change', () => { if (!root.dataset.theme) sync(); });
-		sync();
 
 		// 今日星签：按访客本地日期确定性选择
 		const fortuneBox = document.querySelector<HTMLElement>('[data-fortunes]');
@@ -350,21 +307,8 @@ const orionLines = [
 				hideTimer = window.setTimeout(() => { bubble.hidden = true; }, 3600);
 			});
 		}
-
-		// 滚动浮现
-		const items = document.querySelectorAll('.reveal');
-		if ('IntersectionObserver' in window) {
-			const io = new IntersectionObserver((entries) => {
-				for (const e of entries) {
-					if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
-				}
-			}, { rootMargin: '0px 0px -2% 0px' });
-			items.forEach((el) => io.observe(el));
-		} else {
-			items.forEach((el) => el.classList.add('is-in'));
-		}
 	</script>
-</BaseLayout>
+</SiteLayout>
 
 <style>
 	/* ── 星点 ── */
@@ -393,103 +337,6 @@ const orionLines = [
 	@keyframes twinkle {
 		0%, 100% { opacity: 0.25; transform: scale(0.8); }
 		50% { opacity: 1; transform: scale(1.15); }
-	}
-
-	.site {
-		min-height: 100dvh;
-		display: flex;
-		flex-direction: column;
-		padding-top: clamp(14px, 2.4vw, 26px);
-		padding-bottom: 32px;
-	}
-
-	/* ── 页眉 ── */
-	.site-header {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		padding-bottom: 12px;
-	}
-	.brand {
-		display: inline-flex;
-		align-items: center;
-		gap: 10px;
-		font-family: var(--font-display);
-		font-weight: 700;
-		letter-spacing: 0.04em;
-	}
-	.brand-mark {
-		display: grid;
-		place-items: center;
-		width: 30px;
-		height: 30px;
-		border-radius: 50% 46% 52% 48%;
-		color: #fff;
-		font-size: 0.85rem;
-		background: radial-gradient(circle at 35% 30%, var(--wc-gold), var(--wc-coral) 45%, var(--wc-magenta) 75%, var(--wc-violet));
-		box-shadow: 0 6px 14px -6px var(--wc-magenta);
-	}
-
-	/* 昼夜印章：日月沿弧线交替 */
-	.stamp {
-		display: inline-flex;
-		align-items: center;
-		gap: 8px;
-		padding: 5px 14px 5px 5px;
-		border: 1.5px dashed var(--line-strong);
-		border-radius: var(--radius-pill);
-		background: var(--card);
-		box-shadow: var(--shadow-paper);
-		cursor: pointer;
-		font-family: var(--font-hand);
-		font-size: 1rem;
-		transition: transform 0.2s var(--ease), background-color var(--theme-t);
-	}
-	.stamp:hover {
-		transform: rotate(-3deg);
-	}
-	.stamp-ring {
-		position: relative;
-		width: 34px;
-		height: 34px;
-		border-radius: 50%;
-		overflow: hidden;
-		border: 1.5px solid color-mix(in srgb, var(--link) 50%, transparent);
-	}
-	.stamp-orbit {
-		position: absolute;
-		inset: 0;
-		transform-origin: 50% 100%;
-		transition: transform 0.65s var(--ease);
-	}
-	.orb {
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		margin: -10px 0 0 -10px;
-	}
-	.orb-sun {
-		color: var(--wc-coral);
-	}
-	.orb-moon {
-		color: var(--wc-gold);
-		/* 放在弧线另一端，并预先倒置，转过 180° 后正好立起来 */
-		transform: translateY(34px) rotate(180deg);
-		opacity: 0;
-	}
-	:global([data-theme='night']) .stamp-orbit {
-		transform: rotate(180deg);
-	}
-	:global([data-theme='night']) .orb-moon {
-		opacity: 1;
-	}
-	:global([data-theme='night']) .orb-sun {
-		opacity: 0;
-	}
-	.orb-sun,
-	.orb-moon {
-		transition: opacity 0.4s ease;
 	}
 
 	/* ── 首屏 ── */
@@ -589,21 +436,6 @@ const orionLines = [
 		color: var(--ink);
 	}
 
-	/* 和纸胶带 */
-	.tape {
-		position: absolute;
-		top: -11px;
-		left: 50%;
-		width: 86px;
-		height: 22px;
-		transform: translateX(-50%) rotate(-3deg);
-		background:
-			repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0 6px, transparent 6px 12px),
-			var(--tape);
-		clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 50%);
-		pointer-events: none;
-		z-index: 3;
-	}
 	.tape-fortune {
 		left: 30px;
 		width: 60px;
@@ -906,9 +738,24 @@ const orionLines = [
 		font-size: 0.72rem;
 		color: var(--ink-3);
 	}
-	.card-note {
+	.card-foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
 		margin: 2px 0 0;
-		align-self: flex-end;
+	}
+	.card-more {
+		font-size: 0.85rem;
+		font-weight: 600;
+		color: var(--link);
+		transition: translate 0.2s var(--ease);
+	}
+	.card-more:hover {
+		translate: 3px 0;
+	}
+	.card-note {
+		margin-left: auto;
 		font-family: var(--font-hand);
 		font-size: 0.92rem;
 		color: var(--link);
@@ -962,18 +809,6 @@ const orionLines = [
 		transform: rotate(-12deg);
 	}
 
-	.site-footer {
-		margin-top: auto;
-		padding-top: 20px;
-		border-top: 1.5px dashed var(--line);
-		display: flex;
-		justify-content: center;
-		flex-wrap: wrap;
-		gap: 8px;
-		font-size: 0.82rem;
-		color: var(--ink-3);
-	}
-
 	/* ── 响应式 ── */
 	@media (max-width: 860px) {
 		.hero {
@@ -994,9 +829,6 @@ const orionLines = [
 		}
 	}
 	@media (max-width: 420px) {
-		.stamp {
-			padding-right: 10px;
-		}
 		.card {
 			padding: 22px 18px 16px;
 		}

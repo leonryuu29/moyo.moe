@@ -47,7 +47,6 @@
 	--wc-coral: #f28b6b;
 	--wc-gold: #f2c46d;
 	--wc-alpha: 0.32;
-	--wc-blend: multiply;
 	--star: rgba(255, 255, 255, 0.95);
 	--star-glow: rgba(242, 196, 109, 0.55);
 
@@ -76,7 +75,6 @@
 		--grain-opacity: 0.18;
 		--dot: rgba(238, 232, 246, 0.05);
 		--wc-alpha: 0.42;
-		--wc-blend: screen;
 		--tape: rgba(138, 92, 200, 0.45);
 		--shadow-paper: 0 0 0 1px rgba(238, 232, 246, 0.06), 0 22px 44px -22px rgba(0, 0, 0, 0.7);
 	}
@@ -96,7 +94,6 @@
 	--grain-opacity: 0.18;
 	--dot: rgba(238, 232, 246, 0.05);
 	--wc-alpha: 0.42;
-	--wc-blend: screen;
 	--tape: rgba(138, 92, 200, 0.45);
 	--shadow-paper: 0 0 0 1px rgba(238, 232, 246, 0.06), 0 22px 44px -22px rgba(0, 0, 0, 0.7);
 }
@@ -183,9 +180,8 @@ button {
 .wash {
 	position: absolute;
 	border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%;
-	filter: blur(38px);
+	/* perf: no filter:blur / mix-blend-mode on these huge animated layers (GPU re-blurs every frame); soft edge comes from the gradient stops */
 	opacity: var(--wc-alpha);
-	mix-blend-mode: var(--wc-blend);
 	transition: opacity var(--theme-t);
 	animation: drift 38s var(--ease) infinite alternate;
 	will-change: transform;
@@ -196,7 +192,7 @@ button {
 	height: 34vmax;
 	top: -12vmax;
 	right: -10vmax;
-	background: radial-gradient(closest-side, var(--wc-magenta), color-mix(in srgb, var(--wc-violet) 70%, transparent) 60%, transparent);
+	background: radial-gradient(closest-side, var(--wc-magenta), color-mix(in srgb, var(--wc-violet) 70%, transparent) 45%, color-mix(in srgb, var(--wc-violet) 22%, transparent) 72%, transparent);
 }
 
 .wash-b {
@@ -204,7 +200,7 @@ button {
 	height: 30vmax;
 	top: 30vh;
 	left: -16vmax;
-	background: radial-gradient(closest-side, var(--wc-violet), color-mix(in srgb, var(--wc-magenta) 50%, transparent) 55%, transparent);
+	background: radial-gradient(closest-side, var(--wc-violet), color-mix(in srgb, var(--wc-magenta) 50%, transparent) 42%, color-mix(in srgb, var(--wc-magenta) 16%, transparent) 70%, transparent);
 	animation-duration: 46s;
 	animation-delay: -12s;
 }
@@ -214,7 +210,7 @@ button {
 	height: 26vmax;
 	bottom: -14vmax;
 	right: 6vmax;
-	background: radial-gradient(closest-side, var(--wc-gold), color-mix(in srgb, var(--wc-coral) 70%, transparent) 55%, transparent);
+	background: radial-gradient(closest-side, var(--wc-gold), color-mix(in srgb, var(--wc-coral) 70%, transparent) 42%, color-mix(in srgb, var(--wc-coral) 22%, transparent) 70%, transparent);
 	animation-duration: 52s;
 	animation-delay: -24s;
 }
@@ -232,6 +228,30 @@ button {
 	width: min(1100px, 100%);
 	margin-inline: auto;
 	padding-inline: clamp(16px, 4vw, 36px);
+}
+
+/* ── 和纸胶带（全站共用） ── */
+.tape {
+	position: absolute;
+	top: -11px;
+	left: 50%;
+	width: 86px;
+	height: 22px;
+	transform: translateX(-50%) rotate(-3deg);
+	background:
+		repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0 6px, transparent 6px 12px),
+		var(--tape);
+	clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 50%);
+	pointer-events: none;
+	z-index: 3;
+}
+
+/* ── 小号等宽标签（kicker） ── */
+.mono-kicker {
+	font-family: var(--font-mono);
+	font-size: 0.72rem;
+	letter-spacing: 0.16em;
+	color: var(--link);
 }
 
 /* ── 滚动浮现：无 JS 时默认可见 ── */

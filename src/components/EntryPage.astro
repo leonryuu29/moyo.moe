@@ -1,0 +1,416 @@
+---
+// 绘本内页：作品与日志的详情页共用
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { dateParts, isoDay, pad2 } from '../lib/entries';
+
+interface Neighbor {
+	href: string;
+	title: string;
+}
+interface Props {
+	collection: 'works' | 'logs';
+	section: string;
+	en: string;
+	no: number;
+	title: string;
+	date: Date;
+	chips: string[];
+	summary?: string;
+	/** 时间上更早的一篇（左侧书签） */
+	older?: Neighbor;
+	/** 时间上更新的一篇（右侧书签） */
+	newer?: Neighbor;
+}
+
+const { collection, section, en, no, title, date, chips, summary, older, newer } = Astro.props;
+const archive = `/${collection}/`;
+const { y, m, d } = dateParts(date);
+---
+
+<SiteLayout title={`${title} · ${section} · moyo.moe`} description={summary ?? `${section}：${title}`} current={collection}>
+	<article class="leaf reveal" data-page="detail">
+		<span class="tape" aria-hidden="true"></span>
+
+		<header class="running-head" data-running-head>
+			<a href={archive}>{section} · No.{pad2(no)}</a>
+			<span class="rh-en" aria-hidden="true">{en}</span>
+			<span>moyo.moe</span>
+		</header>
+
+		<div class="leaf-head">
+			<time class="date-seal" data-date-seal datetime={isoDay(date)} aria-label={`${y}年${m}月${d}日`}>
+				<span class="seal-year" aria-hidden="true">{y}</span>
+				<span class="seal-md" aria-hidden="true">{m}·{d}</span>
+			</time>
+			<h1 class="leaf-title">{title}</h1>
+			{chips.length > 0 && (
+				<ul class="chips" aria-label="标签">
+					{chips.map((c) => <li>{c}</li>)}
+				</ul>
+			)}
+			{summary && <p class="lede">{summary}</p>}
+		</div>
+
+		<div class="prose">
+			<slot />
+		</div>
+
+		<svg class="ink-line" data-ink-line viewBox="0 0 600 28" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+			<defs>
+				<linearGradient id="ink-wash" x1="0" x2="1">
+					<stop offset="0" stop-color="#8a5cc8" stop-opacity="0" />
+					<stop offset="0.25" stop-color="#e0508c" />
+					<stop offset="0.7" stop-color="#f28b6b" />
+					<stop offset="1" stop-color="#f2c46d" stop-opacity="0" />
+				</linearGradient>
+			</defs>
+			<path d="M6 16 C 120 6, 210 24, 300 14 S 500 8, 594 15" />
+			<path class="ink-line-2" d="M40 19 C 150 13, 260 25, 360 17 S 520 14, 570 18" />
+		</svg>
+		<p class="leaf-end" aria-hidden="true">— 这一页到这里 —</p>
+	</article>
+
+	<nav class="pager" data-pager aria-label="翻页">
+		{older ? (
+			<a class="bookmark bookmark-prev" href={older.href} rel="prev">
+				<span class="bm-dir">← 上一页</span>
+				<span class="bm-title">{older.title}</span>
+			</a>
+		) : (
+			<span class="bookmark bookmark-prev is-empty">已经是第一页</span>
+		)}
+		<a class="pager-index" href={archive}>回到目录</a>
+		{newer ? (
+			<a class="bookmark bookmark-next" href={newer.href} rel="next">
+				<span class="bm-dir">下一页 →</span>
+				<span class="bm-title">{newer.title}</span>
+			</a>
+		) : (
+			<span class="bookmark bookmark-next is-empty">最新的一页</span>
+		)}
+	</nav>
+</SiteLayout>
+
+<style>
+	/* ── 内页纸张 ── */
+	.leaf {
+		position: relative;
+		width: min(760px, 100%);
+		margin: clamp(18px, 4vw, 40px) auto 0;
+		padding: clamp(22px, 4vw, 44px) clamp(18px, 5vw, 56px) clamp(22px, 4vw, 36px);
+		border-radius: 6px;
+		background: var(--card);
+		box-shadow: var(--shadow-paper);
+		transition: background-color var(--theme-t);
+	}
+
+	/* 书眉：栏目·编号 ｜ 英文 ｜ 站名 */
+	.running-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 12px;
+		padding-bottom: 10px;
+		border-bottom: 1.5px dashed var(--line);
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		letter-spacing: 0.14em;
+		color: var(--ink-3);
+	}
+	.running-head a {
+		color: var(--link);
+		font-weight: 700;
+	}
+	.running-head a:hover {
+		text-decoration: underline wavy;
+		text-underline-offset: 4px;
+	}
+	.rh-en {
+		opacity: 0.7;
+	}
+
+	.leaf-head {
+		position: relative;
+		padding: clamp(22px, 4vw, 34px) 72px 6px 0;
+	}
+
+	/* 竖排日期印 */
+	.date-seal {
+		position: absolute;
+		top: clamp(20px, 4vw, 30px);
+		right: 0;
+		display: flex;
+		align-items: center;
+		gap: 2px;
+		padding: 8px 6px;
+		writing-mode: vertical-rl;
+		text-orientation: upright;
+		border: 2px solid color-mix(in srgb, var(--link) 75%, transparent);
+		outline: 1px dashed color-mix(in srgb, var(--link) 45%, transparent);
+		outline-offset: -5px;
+		border-radius: 4px;
+		color: var(--link);
+		font-family: var(--font-mono);
+		line-height: 1.05;
+		transform: rotate(4deg);
+	}
+	.seal-year {
+		font-size: 0.62rem;
+		letter-spacing: 0.05em;
+		opacity: 0.8;
+	}
+	.seal-md {
+		font-size: 0.9rem;
+		font-weight: 700;
+	}
+
+	.leaf-title {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: clamp(1.6rem, 4.4vw, 2.3rem);
+		font-weight: 900;
+		line-height: 1.3;
+		letter-spacing: 0.01em;
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 14px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.chips li {
+		padding: 1px 10px;
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--radius-pill);
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		letter-spacing: 0.08em;
+		color: var(--ink-2);
+	}
+	.lede {
+		margin: 16px 0 0;
+		font-family: var(--font-hand);
+		font-size: 1.12rem;
+		color: var(--ink-2);
+	}
+
+	/* ── 正文排版（Markdown 渲染结果） ── */
+	.prose {
+		margin-top: 22px;
+		font-size: 1.02rem;
+		line-height: 1.95;
+	}
+	.prose :global(> :first-child) {
+		margin-top: 0;
+	}
+	.prose :global(p),
+	.prose :global(ul),
+	.prose :global(ol),
+	.prose :global(blockquote),
+	.prose :global(pre),
+	.prose :global(figure) {
+		margin: 0 0 1.1em;
+	}
+	.prose :global(h2),
+	.prose :global(h3) {
+		margin: 1.8em 0 0.6em;
+		font-family: var(--font-display);
+		line-height: 1.4;
+	}
+	.prose :global(h2) {
+		font-size: 1.3rem;
+	}
+	.prose :global(h2)::before {
+		content: '✦ ';
+		color: var(--wc-gold);
+	}
+	.prose :global(h3) {
+		font-size: 1.1rem;
+	}
+	.prose :global(a) {
+		color: var(--link);
+		text-decoration: underline;
+		text-decoration-style: wavy;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 4px;
+	}
+	.prose :global(ul),
+	.prose :global(ol) {
+		padding-left: 1.4em;
+	}
+	.prose :global(li::marker) {
+		color: var(--link);
+	}
+	.prose :global(blockquote) {
+		position: relative;
+		padding: 12px 18px;
+		border-left: 4px solid color-mix(in srgb, var(--wc-violet) 55%, transparent);
+		border-radius: 0 10px 10px 0;
+		background: color-mix(in srgb, var(--wc-violet) 9%, transparent);
+		font-family: var(--font-hand);
+		color: var(--ink-2);
+	}
+	.prose :global(blockquote p:last-child) {
+		margin-bottom: 0;
+	}
+	.prose :global(code) {
+		padding: 0.1em 0.4em;
+		border-radius: 4px;
+		background: color-mix(in srgb, var(--ink) 8%, transparent);
+		font-family: var(--font-mono);
+		font-size: 0.88em;
+	}
+	.prose :global(pre) {
+		overflow-x: auto;
+		padding: 14px 16px;
+		border-radius: 8px;
+		background: var(--paper-deep);
+		font-size: 0.88rem;
+		line-height: 1.6;
+	}
+	.prose :global(pre code) {
+		padding: 0;
+		background: none;
+	}
+	.prose :global(img) {
+		height: auto;
+		border-radius: 4px;
+		box-shadow: var(--shadow-paper);
+	}
+	.prose :global(hr) {
+		margin: 2em auto;
+		width: 40%;
+		border: 0;
+		border-top: 1.5px dashed var(--line-strong);
+	}
+
+	/* 文末水彩细线 */
+	.ink-line {
+		width: 100%;
+		height: 28px;
+		margin-top: 26px;
+		overflow: visible;
+	}
+	.ink-line path {
+		fill: none;
+		stroke: url(#ink-wash);
+		stroke-width: 3;
+		stroke-linecap: round;
+		opacity: 0.8;
+	}
+	.ink-line .ink-line-2 {
+		stroke-width: 1.5;
+		opacity: 0.45;
+	}
+	.leaf-end {
+		margin: 6px 0 0;
+		text-align: center;
+		font-family: var(--font-hand);
+		font-size: 0.9rem;
+		color: var(--ink-3);
+	}
+
+	/* ── 书签翻页 ── */
+	.pager {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		align-items: start;
+		gap: 14px;
+		width: min(760px, 100%);
+		margin: 0 auto clamp(40px, 6vw, 64px);
+	}
+	.bookmark {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+		padding: 18px 16px 14px;
+		border-radius: 0 0 6px 6px;
+		background: color-mix(in srgb, var(--wc-magenta) 14%, var(--card));
+		box-shadow: var(--shadow-paper);
+		transform: translateY(-8px);
+		transition: transform 0.3s var(--ease), background-color var(--theme-t);
+	}
+	/* 书签尾巴的燕尾缺口 */
+	.bookmark::after {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: -10px;
+		height: 10px;
+		background: inherit;
+		clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 0, 0 100%);
+	}
+	.bookmark-next {
+		text-align: right;
+		background: color-mix(in srgb, var(--wc-gold) 22%, var(--card));
+	}
+	a.bookmark:hover {
+		transform: translateY(0);
+	}
+	.bm-dir {
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		letter-spacing: 0.12em;
+		color: var(--link);
+	}
+	.bm-title {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-family: var(--font-hand);
+		font-size: 1rem;
+		color: var(--ink);
+	}
+	.bookmark.is-empty {
+		align-self: center;
+		background: transparent;
+		box-shadow: none;
+		font-family: var(--font-hand);
+		font-size: 0.92rem;
+		color: var(--ink-3);
+	}
+	.bookmark.is-empty::after {
+		display: none;
+	}
+	.pager-index {
+		align-self: center;
+		padding: 7px 16px;
+		margin-top: 8px;
+		border: 1.5px dashed var(--line-strong);
+		border-radius: var(--radius-pill);
+		background: var(--card);
+		font-family: var(--font-hand);
+		font-size: 0.95rem;
+		white-space: nowrap;
+		transition: transform 0.2s var(--ease), color 0.2s;
+	}
+	.pager-index:hover {
+		color: var(--link);
+		transform: rotate(-2deg);
+	}
+
+	@media (max-width: 600px) {
+		.leaf-head {
+			padding-right: 0;
+		}
+		.date-seal {
+			position: static;
+			float: right;
+			margin: 0 0 8px 12px;
+		}
+		.pager {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		}
+		.pager-index {
+			grid-column: 1 / -1;
+			grid-row: 2;
+			justify-self: center;
+			margin-top: 4px;
+		}
+	}
+</style>

@@ -1,0 +1,63 @@
+---
+// 所有页面的外壳：页眉 + 内容 + 页脚 + 滚动浮现
+import SiteHeader from '../components/SiteHeader.astro';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+	title?: string;
+	description?: string;
+	current?: 'home' | 'works' | 'logs';
+}
+const { title, description, current } = Astro.props;
+---
+
+<BaseLayout title={title} description={description}>
+	<slot name="backdrop" />
+	<div class="page-shell site">
+		<SiteHeader current={current} />
+		<main id="top">
+			<slot />
+		</main>
+		<footer class="site-footer">
+			<span>© {new Date().getFullYear()} moyo.moe</span>
+			<span aria-hidden="true">·</span>
+			<span>昼夜流转，慢慢更新</span>
+		</footer>
+	</div>
+</BaseLayout>
+
+<script>
+	// 滚动浮现：进入视口一次后取消观察；无 IntersectionObserver 时直接显示
+	const items = document.querySelectorAll('.reveal');
+	if ('IntersectionObserver' in window) {
+		const io = new IntersectionObserver((entries) => {
+			for (const e of entries) {
+				if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+			}
+		}, { rootMargin: '0px 0px -2% 0px' });
+		items.forEach((el) => io.observe(el));
+	} else {
+		items.forEach((el) => el.classList.add('is-in'));
+	}
+</script>
+
+<style>
+	.site {
+		min-height: 100dvh;
+		display: flex;
+		flex-direction: column;
+		padding-top: clamp(14px, 2.4vw, 26px);
+		padding-bottom: 32px;
+	}
+	.site-footer {
+		margin-top: auto;
+		padding-top: 20px;
+		border-top: 1.5px dashed var(--line);
+		display: flex;
+		justify-content: center;
+		flex-wrap: wrap;
+		gap: 8px;
+		font-size: 0.82rem;
+		color: var(--ink-3);
+	}
+</style>

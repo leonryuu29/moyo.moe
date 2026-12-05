@@ -25,3 +25,6 @@ pnpm-debug.log*
 
 # 另一个 git worktree（非本项目文件）
 /具体分析/
+
+# Gemini 出图草稿（验收后才转入 public/）
+/art-drafts/

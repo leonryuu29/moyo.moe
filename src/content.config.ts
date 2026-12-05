@@ -9,6 +9,9 @@ const works = defineCollection({
 		title: z.string(),
 		status: z.string(),
 		date: z.coerce.date(),
+		/** 一句话简介：卡片、归档页、分享描述用 */
+		summary: z.string().optional(),
+		tags: z.array(z.string()).default([]),
 		draft: z.boolean().default(false),
 	}),
 });
@@ -20,6 +23,7 @@ const logs = defineCollection({
 		title: z.string(),
 		tag: z.string(),
 		date: z.coerce.date(),
+		summary: z.string().optional(),
 		draft: z.boolean().default(false),
 	}),
 });

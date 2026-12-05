@@ -47,6 +47,9 @@
 - 作品 `src/content/works/*.md`、日志 `src/content/logs/*.md`（Markdown，`draft: true` 不显示）；链接 `src/content/links.json`；首页各取最新 2 条。
 - 「最近更新」：`src/content/updates.json`，日期印章排布的时间线。
 - 每日星签：按访客本地日期确定性选一句 moyo 的小签，纯前端。
+- 详情页「绘本内页」：页眉（分区 · No.xx）、竖排日期印章、水彩墨线收尾、书签式翻页（上一页 = 更早）。组件 `src/components/EntryPage.astro`。
+- 归档页：`/works/` 明信片墙（轻微歪斜、胶带）；`/logs/` 按月分组，吸顶月份圆章。
+- 全站外壳 `src/layouts/SiteLayout.astro`（页眉导航 + 昼夜印章 + 页脚）；构建后验收 `npm run verify`。
 
 ## 8. 技术约束
 - Astro 纯静态，部署 Cloudflare Pages 免费版；不引入 React/WebGL/Tailwind。

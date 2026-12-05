@@ -1,0 +1,37 @@
+---
+import type { InferGetStaticPropsType } from 'astro';
+import { getCollection, render } from 'astro:content';
+import EntryPage from '../../components/EntryPage.astro';
+import { byDateDesc, numbered } from '../../lib/entries';
+
+export async function getStaticPaths() {
+	const list = numbered((await getCollection('logs', ({ data }) => !data.draft)).sort(byDateDesc));
+	const link = (i: number) => {
+		const e = list[i]?.entry;
+		return e && { href: `/logs/${e.id}/`, title: e.data.title };
+	};
+	return list.map(({ entry, no }, i) => ({
+		params: { slug: entry.id },
+		props: { entry, no, newer: link(i - 1), older: link(i + 1) },
+	}));
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+const { entry, no, newer, older } = Astro.props;
+const { Content } = await render(entry);
+---
+
+<EntryPage
+	collection="logs"
+	section="日志"
+	en="LOGS"
+	no={no}
+	title={entry.data.title}
+	date={entry.data.date}
+	chips={[entry.data.tag]}
+	summary={entry.data.summary}
+	older={older}
+	newer={newer}
+>
+	<Content />
+</EntryPage>

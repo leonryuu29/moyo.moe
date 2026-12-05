@@ -1,0 +1,195 @@
+---
+interface Props {
+	/** 当前所在栏目，用于 aria-current */
+	current?: 'home' | 'works' | 'logs';
+}
+const { current = 'home' } = Astro.props;
+const nav = [
+	{ href: '/works/', label: '作品', key: 'works' },
+	{ href: '/logs/', label: '日志', key: 'logs' },
+] as const;
+---
+
+<header class="site-header">
+	<a class="brand" href="/" aria-label="moyo.moe 首页" aria-current={current === 'home' ? 'page' : undefined}>
+		<span class="brand-mark" aria-hidden="true">✦</span>
+		<span class="brand-text">moyo.moe</span>
+	</a>
+
+	<nav class="site-nav" aria-label="主导航">
+		{nav.map((n) => (
+			<a href={n.href} aria-current={current === n.key ? 'page' : undefined}>{n.label}</a>
+		))}
+	</nav>
+
+	<button id="theme-toggle" class="stamp" type="button" aria-pressed="false" aria-label="切换昼夜">
+		<span class="stamp-ring" aria-hidden="true">
+			<span class="stamp-orbit">
+				<svg class="orb orb-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+					<circle cx="12" cy="12" r="4.2"></circle>
+					<path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"></path>
+				</svg>
+				<svg class="orb orb-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+					<path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1Z"></path>
+				</svg>
+			</span>
+		</span>
+		<span class="stamp-label" data-theme-label>昼</span>
+	</button>
+</header>
+
+<script>
+	// 昼夜切换（打包为外部模块，受 CSP 'self' 放行）
+	const root = document.documentElement;
+	const KEY = 'moyo-theme';
+	const mq = window.matchMedia('(prefers-color-scheme: dark)');
+	const toggle = document.getElementById('theme-toggle');
+	const label = toggle?.querySelector('[data-theme-label]');
+	type Theme = 'day' | 'night';
+
+	const current = (): Theme => {
+		const t = root.dataset.theme;
+		return t === 'day' || t === 'night' ? t : mq.matches ? 'night' : 'day';
+	};
+	const sync = () => {
+		const night = current() === 'night';
+		if (!toggle) return;
+		toggle.setAttribute('aria-pressed', String(night));
+		toggle.setAttribute('aria-label', night ? '当前星夜，切换到白昼' : '当前白昼，切换到星夜');
+		if (label) label.textContent = night ? '夜' : '昼';
+	};
+	toggle?.addEventListener('click', () => {
+		const next: Theme = current() === 'night' ? 'day' : 'night';
+		root.dataset.theme = next;
+		try { localStorage.setItem(KEY, next); } catch {}
+		sync();
+	});
+	mq.addEventListener?.('change', () => { if (!root.dataset.theme) sync(); });
+	sync();
+</script>
+
+<style>
+	.site-header {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding-bottom: 12px;
+	}
+	.brand {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		font-family: var(--font-display);
+		font-weight: 700;
+		letter-spacing: 0.04em;
+	}
+	.brand-mark {
+		display: grid;
+		place-items: center;
+		width: 30px;
+		height: 30px;
+		border-radius: 50% 46% 52% 48%;
+		color: #fff;
+		font-size: 0.85rem;
+		background: radial-gradient(circle at 35% 30%, var(--wc-gold), var(--wc-coral) 45%, var(--wc-magenta) 75%, var(--wc-violet));
+		box-shadow: 0 6px 14px -6px var(--wc-magenta);
+	}
+
+	/* 主导航：手写体小标签，当前栏目画一道水彩下划线 */
+	.site-nav {
+		margin-left: auto;
+		display: flex;
+		gap: 4px;
+	}
+	.site-nav a {
+		position: relative;
+		padding: 4px 12px;
+		font-family: var(--font-hand);
+		font-size: 1.05rem;
+		color: var(--ink-2);
+		transition: color 0.2s;
+	}
+	.site-nav a:hover,
+	.site-nav a[aria-current='page'] {
+		color: var(--link);
+	}
+	.site-nav a[aria-current='page']::after {
+		content: '';
+		position: absolute;
+		left: 10px;
+		right: 10px;
+		bottom: 2px;
+		height: 6px;
+		border-radius: 6px 3px 7px 2px;
+		background: color-mix(in srgb, var(--wc-magenta) 30%, transparent);
+		transform: rotate(-1.5deg);
+		z-index: -1;
+	}
+
+	/* 昼夜印章：日月沿弧线交替 */
+	.stamp {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 5px 14px 5px 5px;
+		border: 1.5px dashed var(--line-strong);
+		border-radius: var(--radius-pill);
+		background: var(--card);
+		box-shadow: var(--shadow-paper);
+		cursor: pointer;
+		font-family: var(--font-hand);
+		font-size: 1rem;
+		transition: transform 0.2s var(--ease), background-color var(--theme-t);
+	}
+	.stamp:hover {
+		transform: rotate(-3deg);
+	}
+	.stamp-ring {
+		position: relative;
+		width: 34px;
+		height: 34px;
+		border-radius: 50%;
+		overflow: hidden;
+		border: 1.5px solid color-mix(in srgb, var(--link) 50%, transparent);
+	}
+	.stamp-orbit {
+		position: absolute;
+		inset: 0;
+		transform-origin: 50% 100%;
+		transition: transform 0.65s var(--ease);
+	}
+	.orb {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		margin: -10px 0 0 -10px;
+		transition: opacity 0.4s ease;
+	}
+	.orb-sun {
+		color: var(--wc-coral);
+	}
+	.orb-moon {
+		color: var(--wc-gold);
+		/* 放在弧线另一端，并预先倒置，转过 180° 后正好立起来 */
+		transform: translateY(34px) rotate(180deg);
+		opacity: 0;
+	}
+	:global([data-theme='night']) .stamp-orbit {
+		transform: rotate(180deg);
+	}
+	:global([data-theme='night']) .orb-moon {
+		opacity: 1;
+	}
+	:global([data-theme='night']) .orb-sun {
+		opacity: 0;
+	}
+
+	@media (max-width: 420px) {
+		.brand-text {
+			display: none;
+		}
+		.stamp {
+			padding-right: 10px;
+		}
+	}
+</style>
