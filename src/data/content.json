@@ -321,14 +321,15 @@
 			},
 			"tags": [
 				"明透",
+				"理芽",
 				{
 					"zh": "虚拟歌手",
 					"en": "Virtual singers"
 				}
 			],
 			"note": {
-				"zh": "神椿家的虚拟歌手们，最推明透。",
-				"en": "The virtual singers of KAMITSUBAKI STUDIO; ASU is my favorite."
+				"zh": "神椿家的虚拟歌手们，最推明透；2025 年夏天还出过理芽的 cos。",
+				"en": "The virtual singers of KAMITSUBAKI STUDIO; ASU is my favorite, and I cosplayed RIM in summer 2025."
 			}
 		},
 		{
@@ -439,16 +440,16 @@
 			}
 		},
 		{
-			"src": "/album/cos-kimika.webp",
+			"src": "/album/cos-rim.webp",
 			"w": 900,
 			"h": 648,
 			"title": {
-				"zh": "cos 橘希実香 ·《素晴らしき日々》",
-				"en": "Cosplay · Kimika Tachibana (Subahibi)"
+				"zh": "cos 理芽 · 神椿",
+				"en": "Cosplay · RIM (KAMITSUBAKI)"
 			},
 			"meta": {
-				"zh": "2025.07.21",
-				"en": "2025.07.21"
+				"zh": "2025.08",
+				"en": "2025.08"
 			}
 		},
 		{
@@ -706,8 +707,8 @@
 				{
 					"kind": "bili",
 					"title": {
-						"zh": "星界《小丑》· 活动投稿",
-						"en": "SEKAI · \"Clown\" (event entry)"
+						"zh": "CeVIO 星界翻调《小丑》· 活动投稿",
+						"en": "CeVIO SEKAI cover · \"Clown\" (event entry)"
 					},
 					"url": "https://www.bilibili.com/video/BV14h1UzLEXk/"
 				},
@@ -933,12 +934,12 @@
 		{
 			"kind": "bili",
 			"title": {
-				"zh": "《小丑》· CeVIO 星界",
-				"en": "Clown · CeVIO SEKAI"
+				"zh": "《小丑》· CeVIO 星界翻调",
+				"en": "Clown · CeVIO SEKAI cover"
 			},
 			"meta": {
-				"zh": "歌声调音 · 活动投稿",
-				"en": "Vocal tuning · event entry"
+				"zh": "翻调 · 活动投稿",
+				"en": "Vocal tuning cover · event entry"
 			},
 			"url": "https://www.bilibili.com/video/BV14h1UzLEXk/"
 		},
