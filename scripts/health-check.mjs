@@ -89,7 +89,7 @@ if (full) {
 		const url = href.startsWith('http') ? href : href.startsWith('/') ? SITE + href : null;
 		if (!url) continue;
 		try {
-			const r = await fetch(url, { headers: UA, redirect: 'follow', signal: AbortSignal.timeout(20000) });
+			const r = await get(url, { redirect: 'follow' });
 			if (r.status >= 400) fail(`链接坏了（${r.status}）：${url}`);
 		} catch (e) { fail(`链接打不开：${url}（${e.message}）`); }
 	}
