@@ -10,9 +10,15 @@ const problems = [];
 const fail = (m) => problems.push(m);
 const UA = { 'user-agent': 'moyo-health-check' };
 
+// Cloudflare 的防机器人偶尔会对机房 IP 的第一下请求回 403/429，隔几秒重试，连续 3 次都不行才算失败
 const get = async (url, init = {}) => {
-	const ctrl = AbortSignal.timeout(20000);
-	return fetch(url, { headers: UA, redirect: 'manual', signal: ctrl, ...init });
+	let r;
+	for (let i = 0; i < 3; i++) {
+		r = await fetch(url, { headers: UA, redirect: 'manual', signal: AbortSignal.timeout(20000), ...init });
+		if (![403, 429, 502, 503, 504].includes(r.status)) return r;
+		await new Promise((ok) => setTimeout(ok, 5000 * (i + 1)));
+	}
+	return r;
 };
 
 // ── 1. 页面与资源 ──
