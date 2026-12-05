@@ -62,6 +62,8 @@ def main() -> None:
 		out = OUT / out_name
 		subset.save_font(font, str(out), opts)
 		print(f'{out_name}: {out.stat().st_size / 1024:.1f} KB')
+	# 字符清单：scripts/check-fonts.mjs 在每次 build 前据此检查是否漏跑子集化
+	(ROOT / 'scripts' / 'font-charset.txt').write_text(text, encoding='utf-8')
 	print(f'{len(text)} chars')
 
 

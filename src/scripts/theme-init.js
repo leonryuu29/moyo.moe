@@ -1,0 +1,1 @@
+(()=>{const r=document.documentElement;r.classList.add('js');try{const s=localStorage.getItem('moyo-theme');if(s==='day'||s==='night')r.dataset.theme=s}catch{}})();

@@ -1,0 +1,28 @@
+# Cloudflare Pages 响应头（https://developers.cloudflare.com/pages/configuration/headers/）
+# 页面内的 CSP 由 Astro 构建时生成在 <meta> 里；<meta> 无法表达 frame-ancestors，故在此补一条。
+
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Strict-Transport-Security: max-age=15552000; includeSubDomains
+
+# 带内容哈希的构建产物：长期缓存
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# 字体与立绘文件名不带哈希，缓存一周
+/fonts/*
+  Cache-Control: public, max-age=604800
+/moyo/*
+  Cache-Control: public, max-age=604800
+
+# pages.dev 预览/生产别名不进搜索引擎，只收录 moyo.moe
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
