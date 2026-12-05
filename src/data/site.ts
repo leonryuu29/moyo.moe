@@ -15,11 +15,12 @@ export const EMAIL_PARTS = ['leonryuu29', 'gmail.com'] as const;
 export const profile = {
 	handle: 'moyo',
 	alias: 'Leonryuu',
-	tagline: { zh: '写代码、调歌姬、弹吉他、打 maimai 的多面手', en: 'Developer, CeVIO tuner, guitarist and maimai player' },
+	tagline: { zh: '写代码、调歌姬、弹吉他，打 maimai 内屏，玩东方第 6 年', en: 'Developer, CeVIO tuner and guitarist; maimai touch-screen player, six years into Touhou' },
 	facts: [
 		{ k: { zh: '现居', en: 'Based in' }, v: { zh: '德国', en: 'Germany' } },
 		{ k: { zh: '来自', en: 'From' }, v: { zh: '中国 · 昆山', en: 'Kunshan, China' } },
-		{ k: { zh: '学业', en: 'Study' }, v: { zh: 'HSBI · 软件工程 · 2027 届', en: 'Software Engineering · HSBI · Class of 2027' } },
+		{ k: { zh: '学业', en: 'Study' }, v: { zh: 'HSBI · 软件工程 · 2027 年本科毕业', en: 'BSc Software Engineering · HSBI · graduating 2027' } },
+		{ k: { zh: '游艺', en: 'Play' }, v: { zh: '东方 6 年 · 非想天则 LV5 铃仙 · maimai 内屏 15400+', en: '6 yrs of Touhou · Hisoutensoku LV5 Reisen · maimai touch-screen 15400+' } },
 	],
 	languages: [
 		{ name: { zh: '中文', en: 'Chinese' }, level: { zh: '母语', en: 'Native' } },
@@ -40,6 +41,7 @@ export const nowUpdated = '2026-12';
 /* ── STORY ── */
 export type StoryKind = 'edu' | 'work' | 'mile';
 export const story: { when: string; kind: StoryKind; title: L; note?: L }[] = [
+	{ when: '2020', kind: 'mile', title: { zh: '高一入坑东方 Project', en: 'Fell into Touhou Project in high school' }, note: { zh: '后来练成了非想天则 LV5 铃仙', en: 'Later grew into an LV5 Reisen in Hisoutensoku' } },
 	{ when: '2023.09', kind: 'edu', title: { zh: '本科入学 · 中德双学位轨道', en: 'Started BSc · Sino-German double-degree track' } },
 	{ when: '2024', kind: 'work', title: { zh: '江苏帝联 · AI 应用与 EDR 部署实习', en: 'Jiangsu Dilian · AI apps & EDR deployment intern' }, note: { zh: '做了劳动法数字人和 Dify 工作流', en: 'Built a labor-law digital human and Dify workflows' } },
 	{ when: '2025', kind: 'work', title: { zh: 'Crazy Sports · 海外推广与剪辑实习', en: 'Crazy Sports · overseas marketing & video intern' }, note: { zh: '获评「优秀剪辑」', en: 'Named "Outstanding Editor"' } },
@@ -48,7 +50,7 @@ export const story: { when: string; kind: StoryKind; title: L; note?: L }[] = [
 	{ when: '2026.05', kind: 'mile', title: { zh: '德语 telc C1 Hochschule', en: 'German telc C1 Hochschule' } },
 	{ when: '2026.11', kind: 'mile', title: { zh: 'CeVIO AI 简中汉化工具开源', en: 'Open-sourced a CeVIO AI zh-CN localization kit' } },
 	{ when: '2026.12', kind: 'mile', title: { zh: 'moyo.moe 上线', en: 'moyo.moe goes live' } },
-	{ when: '2027.06', kind: 'edu', title: { zh: '预计毕业 · HSBI 软件工程', en: 'Expected graduation · HSBI Software Engineering' } },
+	{ when: '2027.06', kind: 'edu', title: { zh: '本科毕业 · HSBI 软件工程', en: 'BSc graduation · HSBI Software Engineering' } },
 ];
 
 /* ── Skill atlas ── */
@@ -116,6 +118,14 @@ export const constellations: { id: ConstellationId; name: L; latin: string; hue:
 ];
 
 const bili = (title: L, url = `${BILI_SPACE}/upload/video`): Evidence => ({ kind: 'bili', title, url });
+const BV = (id: string) => `https://www.bilibili.com/video/${id}/`;
+export const VIDEOS = {
+	namida: BV('BV1G3cCzZEKd'), // [留学纪念] ナミダと流星 · maimai 内屏手元
+	fumino: BV('BV1VE9PBNEb9'), // 《文乃的幸福理论》指弹
+	clown: BV('BV14h1UzLEXk'), // CeVIO 星界 · 活动投稿《小丑》
+	brokenMoon: BV('BV1pi4y1u7pA'), // 东方萃梦想「碎月」指弹
+	hisoutensoku: BV('BV16Y4y1w7cu'), // 东方非想天则 · 铃仙对战录像
+} as const;
 const gh = (repo: string, title?: L): Evidence => ({ kind: 'github', title: title ?? { zh: repo, en: repo }, url: `${GITHUB}/${repo}` });
 
 export const skills: Skill[] = [
@@ -146,10 +156,10 @@ export const skills: Skill[] = [
 	// Lyra
 	{ id: 'cevio', c: 'lyra', mag: 1, short: 'CeVIO', name: { zh: 'CeVIO AI 歌声调音', en: 'CeVIO AI vocal tuning' },
 		note: { zh: '翻调术曲、做原创，还给 CeVIO AI 做了简体中文汉化。', en: 'Covers and originals with CeVIO AI; also localized its UI to Chinese.' },
-		evidence: [bili({ zh: 'B站投稿', en: 'Bilibili uploads' }), gh('cevio-ai-zh-cn', { zh: 'CeVIO AI 简中汉化', en: 'CeVIO AI zh-CN kit' })] },
+		evidence: [bili({ zh: '星界《小丑》· 活动投稿', en: 'SEKAI · "Clown" (event entry)' }, VIDEOS.clown), gh('cevio-ai-zh-cn', { zh: 'CeVIO AI 简中汉化', en: 'CeVIO AI zh-CN kit' })] },
 	{ id: 'guitar', c: 'lyra', mag: 2, short: 'Guitar', name: { zh: '吉他', en: 'Guitar' },
 		note: { zh: '弹了很多年。', en: 'Playing for many years.' },
-		evidence: [bili({ zh: '吉他视频', en: 'Guitar videos' })] },
+		evidence: [bili({ zh: '《文乃的幸福理论》指弹', en: 'Fumino’s theory of happiness · fingerstyle' }, VIDEOS.fumino), bili({ zh: '萃梦想「碎月」指弹', en: 'Touhou “Broken Moon” · fingerstyle' }, VIDEOS.brokenMoon)] },
 	{ id: 'edit', c: 'lyra', mag: 2, short: 'Edit', name: { zh: '剪辑与歌词 PV', en: 'Video editing & lyric PVs' },
 		note: { zh: 'Premiere 与剪映；实习时获评「优秀剪辑」。', en: 'Premiere and CapCut; named "Outstanding Editor" as an intern.' },
 		evidence: [bili({ zh: 'B站投稿', en: 'Bilibili uploads' })] },
@@ -160,28 +170,29 @@ export const skills: Skill[] = [
 		note: { zh: 'telc C1 Hochschule，在德国读书和生活。', en: 'telc C1 Hochschule; studying and living in Germany.' },
 		evidence: [{ kind: 'cert', title: { zh: 'telc C1 Hochschule · 2026.05', en: 'telc C1 Hochschule · 2026.05' } }] },
 	{ id: 'maimai', c: 'ludus', mag: 2, short: 'maimai', name: { zh: 'maimai DX', en: 'maimai DX' },
-		note: { zh: 'DX Rating 15400+。', en: 'DX Rating 15400+.' },
-		evidence: [bili({ zh: '手元视频', en: 'Hand-cam video' })] },
+		note: { zh: 'DX Rating 15400+，内屏玩家：拍屏幕，不拍外键。', en: 'DX Rating 15400+. A touch-screen player: I hit the screen, not the outer buttons.' },
+		evidence: [bili({ zh: 'ナミダと流星 · 内屏手元', en: 'Namida to Ryuusei · touch-screen hand-cam' }, VIDEOS.namida)] },
 	{ id: 'english', c: 'ludus', mag: 2, short: 'EN', name: { zh: '英语', en: 'English' },
 		note: { zh: 'CET-4/6 一次过，正在备考 IELTS。', en: 'Passed CET-4/6 first try; preparing for IELTS.' },
 		evidence: [{ kind: 'cert', title: { zh: 'CET-6', en: 'CET-6' } }] },
 	{ id: 'l10n', c: 'ludus', mag: 3, short: 'L10n', name: { zh: '工程汉化', en: 'Software localization' },
 		note: { zh: '1716 条界面文本、校验器和卫星程序集构建脚本。', en: '1,716 UI strings, a QA validator and satellite-assembly build scripts.' },
 		evidence: [gh('cevio-ai-zh-cn')] },
-	{ id: 'games', c: 'ludus', mag: 3, short: 'Games', name: { zh: '游戏杂食', en: 'Games' },
-		note: { zh: '英雄联盟、如龙、BLACK SOULS，还有 galgame。', en: 'League of Legends, Yakuza, BLACK SOULS and visual novels.' }, evidence: [] },
+	{ id: 'touhou', c: 'ludus', mag: 2, short: 'Touhou', name: { zh: '东方 Project · 非想天则', en: 'Touhou · Hisoutensoku' },
+		note: { zh: '2020 年高一入坑，第 6 年。非想天则（TH12.3）LV5 铃仙·优昙华院·因幡，德国最强铃仙，欢迎找我约战！平时也玩英雄联盟、如龙、BLACK SOULS 和 galgame。', en: 'Six years into Touhou since 2020. LV5 Reisen Udongein Inaba in Hisoutensoku (TH12.3), the strongest Reisen in Germany: challengers welcome! Also into League of Legends, Yakuza, BLACK SOULS and visual novels.' },
+		evidence: [bili({ zh: '非想天则 · 铃仙对战录像', en: 'Hisoutensoku · Reisen match replay' }, VIDEOS.hisoutensoku)] },
 	{ id: 'japanese', c: 'ludus', mag: 4, short: 'JA', name: { zh: '日语', en: 'Japanese' },
 		note: { zh: '入门。', en: 'Beginner.' }, evidence: [] },
 ];
 
 /* ── Works index ── */
 export type IndexItem = { title: L; meta: L; url: string; kind: 'bili' | 'github' | 'wip'; img?: string };
-// TODO(bili): replace space links with exact BV links once the owner provides them.
 export const artIndex: IndexItem[] = [
-	{ kind: 'bili', title: { zh: '眼泪与流星 · 翻唱', en: 'Tears and Meteors · cover' }, meta: { zh: '最喜欢的歌', en: 'My favorite song' }, url: `${BILI_SPACE}/upload/video` },
-	{ kind: 'bili', title: { zh: 'CeVIO AI 调音作品', en: 'CeVIO AI vocal covers' }, meta: { zh: '歌声合成', en: 'Vocal synthesis' }, url: `${BILI_SPACE}/upload/video` },
-	{ kind: 'bili', title: { zh: '吉他弹奏', en: 'Guitar' }, meta: { zh: '演奏', en: 'Performance' }, url: `${BILI_SPACE}/upload/video` },
-	{ kind: 'bili', title: { zh: 'maimai 手元 · 留学纪念', en: 'maimai hand-cam · study-abroad memento' }, meta: { zh: '音游', en: 'Rhythm game' }, url: `${BILI_SPACE}/upload/video` },
+	{ kind: 'bili', title: { zh: 'ナミダと流星 · maimai 内屏手元', en: 'Namida to Ryuusei · maimai touch-screen hand-cam' }, meta: { zh: '留学纪念 · 最喜欢的歌', en: 'Study-abroad memento · my favorite song' }, url: VIDEOS.namida },
+	{ kind: 'bili', title: { zh: '《小丑》· CeVIO 星界', en: 'Clown · CeVIO SEKAI' }, meta: { zh: '歌声调音 · 活动投稿', en: 'Vocal tuning · event entry' }, url: VIDEOS.clown },
+	{ kind: 'bili', title: { zh: '《文乃的幸福理论》· 吉他指弹', en: 'Fumino’s Theory of Happiness · fingerstyle' }, meta: { zh: '吉他', en: 'Guitar' }, url: VIDEOS.fumino },
+	{ kind: 'bili', title: { zh: '东方萃梦想「碎月」· 吉他指弹', en: 'Touhou “Broken Moon” · fingerstyle' }, meta: { zh: '吉他 · 东方', en: 'Guitar · Touhou' }, url: VIDEOS.brokenMoon },
+	{ kind: 'bili', title: { zh: '东方非想天则 · 铃仙对战录像', en: 'Touhou Hisoutensoku · Reisen match replay' }, meta: { zh: 'TH12.3 · LV5 铃仙 · 欢迎约战', en: 'TH12.3 · LV5 Reisen · challengers welcome' }, url: VIDEOS.hisoutensoku },
 ];
 export const hardcoreIndex: IndexItem[] = [
 	{ kind: 'wip', title: { zh: '结月缘桌宠', en: 'Yukari desktop pet' }, meta: { zh: 'Electron · Three.js · VRM · 制作中', en: 'Electron · Three.js · VRM · WIP' }, url: '/works/#hardcore', img: '/works/yukari-pet.webp' },
@@ -208,6 +219,6 @@ export const ui = {
 	},
 	profile: { kicker: { zh: 'PROFILE · 藏书票', en: 'PROFILE · EX LIBRIS' }, now: { zh: '最近', en: 'Now' }, langs: { zh: '语言', en: 'Languages' }, more: { zh: '完整履历', en: 'Full story' } },
 	story: { kicker: { zh: 'STORY · 成长年表', en: 'STORY · TIMELINE' }, edu: { zh: '学业', en: 'EDU' }, work: { zh: '实习', en: 'WORK' }, mile: { zh: '里程碑', en: 'MILESTONE' } },
-	contact: { kicker: { zh: 'CONTACT · 来信', en: 'CONTACT' }, copy: { zh: '复制邮箱', en: 'Copy email' }, copied: { zh: '已复制', en: 'Copied' }, line: { zh: '合作、友链或只是打个招呼，都欢迎来信。', en: 'Collabs, link exchanges, or just saying hi — write anytime.' } },
+	contact: { kicker: { zh: 'CONTACT · 来信', en: 'CONTACT' }, copy: { zh: '复制邮箱', en: 'Copy email' }, copied: { zh: '已复制', en: 'Copied' }, line: { zh: '合作、友链、约战非想天则，或只是打个招呼，都欢迎来信。', en: 'Collabs, link exchanges, a Hisoutensoku match, or just saying hi — write anytime.' } },
 	worksIndex: { art: { zh: '艺术 · B站', en: 'Art · Bilibili' }, hard: { zh: '硬核 · GitHub', en: 'Hardcore · GitHub' } },
 } as const;
