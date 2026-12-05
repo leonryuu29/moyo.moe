@@ -35,7 +35,7 @@ jobs:
         run: npm run verify
 
       - name: Publish to Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: 38371aac6e6b726cb988167dcd5d0c68

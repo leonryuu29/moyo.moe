@@ -35,7 +35,7 @@ jobs:
 
       # 第一次运行时创建项目；已存在会报错，忽略即可
       - name: Ensure Pages project exists
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         continue-on-error: true
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -44,7 +44,7 @@ jobs:
           command: pages project create moyo-admin --production-branch=master
 
       - name: Publish
-        uses: cloudflare/wrangler-action@v3
+        uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: 38371aac6e6b726cb988167dcd5d0c68
