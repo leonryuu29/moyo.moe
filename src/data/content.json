@@ -1,7 +1,7 @@
 {
 	"profile": {
 		"tagline": {
-			"zh": "写代码、调歌姬、弹吉他，打 maimai 内屏，入东方第 6 年",
+			"zh": "Developer、调歌姬、弹吉他，打 maimai 内屏，入东方第 6 年",
 			"en": "Developer, CeVIO tuner and guitarist; maimai touch-screen player, six years into Touhou"
 		},
 		"facts": [
@@ -258,7 +258,7 @@
 		{
 			"name": "リュー・リオン",
 			"sub": {
-				"zh": "《地错》的「疾风」，最喜欢的精灵",
+				"zh": "《地错》的「疾风」，我最喜欢的妖精小姐",
 				"en": "DanMachi's \"Gale Wind\", my favorite elf"
 			},
 			"avatar": "/oshi/ryu-av.webp",
@@ -270,7 +270,7 @@
 		{
 			"name": "明透",
 			"sub": {
-				"zh": "神椿家的歌姬，声音像清晨一样透明",
+				"zh": "神椿家的歌姬，声音像水一样透明",
 				"en": "KAMITSUBAKI's singer with a voice clear as morning"
 			},
 			"avatar": "/oshi/asu-av.webp",
@@ -282,7 +282,7 @@
 		{
 			"name": "露崎まひる",
 			"sub": {
-				"zh": "少女歌剧里的小太阳",
+				"zh": "我的小太阳",
 				"en": "The little sun of Revue Starlight"
 			},
 			"avatar": "/oshi/mahiru-av.webp",
