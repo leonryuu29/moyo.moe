@@ -31,7 +31,7 @@
 					"en": "Study"
 				},
 				"v": {
-					"zh": "HSBI · 软件工程 · 2027 年本科毕业",
+					"zh": "HSBI · 软件工程/计算机科学 ·  双学位 · 2027 年本科毕业",
 					"en": "BSc Software Engineering · HSBI · graduating 2027"
 				}
 			},
@@ -73,7 +73,7 @@
 					"en": "English"
 				},
 				"level": {
-					"zh": "CET-6 · 备考 IELTS",
+					"zh": "CET-6 · 备考 IELTS中",
 					"en": "CET-6 · preparing IELTS"
 				}
 			},
@@ -179,7 +179,7 @@
 			"when": "2025",
 			"kind": "mile",
 			"title": {
-				"zh": "学业奖学金 · 年级前 5%",
+				"zh": "学业奖学金 ·第二年 年级前 5%",
 				"en": "Academic scholarship · top 5%"
 			}
 		},
@@ -232,7 +232,7 @@
 		{
 			"name": "結月ゆかり",
 			"sub": {
-				"zh": "桌宠就是为她做的",
+				"zh": "缘兔宝宝w",
 				"en": "The desktop pet is for her"
 			},
 			"avatar": "/oshi/yukari-av.webp",
@@ -258,7 +258,7 @@
 		{
 			"name": "リュー・リオン",
 			"sub": {
-				"zh": "《地错》的「疾风」，我最喜欢的妖精小姐",
+				"zh": "《地错》的「疾风」，我挚爱的妖精小姐w",
 				"en": "DanMachi's \"Gale Wind\", my favorite elf"
 			},
 			"avatar": "/oshi/ryu-av.webp",
