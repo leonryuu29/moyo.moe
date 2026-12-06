@@ -1,0 +1,225 @@
+---
+// on the rocks night (round 11): ambient layer + coaster homage card + melting-ice clock.
+// Everything here is data-rocks-only, so it is display:none (no paint, no animation) outside the mood.
+import { tx, type Locale } from '../data/site';
+
+interface Props {
+	locale?: Locale;
+}
+const { locale = 'zh' } = Astro.props;
+const T = {
+	kicker: { zh: 'COASTER · 杯垫', en: 'COASTER' },
+	title: { zh: '今夜，加冰就好', en: 'Tonight, just on the rocks' },
+	body: {
+		zh: '这一页夜色，致敬 OSTER project 的《on the rocks》（MEIKO × KAITO，2014）。站里的冰块、贝斯和光都是原创合成，原曲请去这里听：',
+		en: 'This night is a small homage to “on the rocks” by OSTER project (MEIKO × KAITO, 2014). The ice, the bass and the lights here are all original; hear the real song here:',
+	},
+	link: { zh: 'niconico 原曲 ↗', en: 'Original on niconico ↗' },
+	cheers: { zh: '碰杯 ✦', en: 'Cheers ✦' },
+	close: { zh: '关闭', en: 'Close' },
+};
+---
+
+<div class="rocks-amb" data-rocks-amb data-rocks-only aria-hidden="true">
+	<span class="duet duet-red"><i></i></span>
+	<span class="duet duet-blue"><i></i></span>
+	<span class="bokeh" style="--x:12vw;--y:18vh;--d:0s"></span>
+	<span class="bokeh" style="--x:78vw;--y:12vh;--d:-1.4s"></span>
+	<span class="bokeh" style="--x:88vw;--y:58vh;--d:-2.6s"></span>
+	<span class="bokeh" style="--x:6vw;--y:72vh;--d:-0.8s"></span>
+	<span class="bokeh" style="--x:46vw;--y:88vh;--d:-3.3s"></span>
+	<span class="bokeh" style="--x:60vw;--y:34vh;--d:-2s"></span>
+	<svg class="rain rain-a" viewBox="0 0 200 400" preserveAspectRatio="none">
+		<path d="M20 0l-12 60M70 40l-12 60M130 10l-12 60M180 70l-12 60M40 160l-12 60M110 190l-12 60M170 230l-12 60M30 300l-12 60M95 320l-12 60M150 350l-12 50"></path>
+	</svg>
+	<svg class="rain rain-b" viewBox="0 0 200 400" preserveAspectRatio="none">
+		<path d="M50 20l-10 50M120 60l-10 50M190 120l-10 50M15 200l-10 50M80 240l-10 50M140 280l-10 50M60 350l-10 45"></path>
+	</svg>
+</div>
+
+<dialog class="coaster-card" data-coaster-card aria-labelledby="coaster-title">
+	<form method="dialog" class="cc-x"><button aria-label={tx(T.close, locale)}>×</button></form>
+	<p class="cc-kicker">{tx(T.kicker, locale)}</p>
+	<h3 id="coaster-title">{tx(T.title, locale)}</h3>
+	<p class="cc-body">
+		{tx(T.body, locale)}
+		<a href="https://www.nicovideo.jp/watch/sm23954284" target="_blank" rel="noopener noreferrer">{tx(T.link, locale)}</a>
+	</p>
+	<button type="button" class="cc-cheers" data-coaster-cheers>{tx(T.cheers, locale)}</button>
+</dialog>
+
+<script>
+	const root = document.documentElement;
+	const rocks = () => root.dataset.mood === 'rocks';
+
+	// Melting ice: counts only visible seconds in the mood, carried across pages in sessionStorage
+	const KEY = 'moyo-ice';
+	const read = () => { try { return Number(sessionStorage.getItem(KEY)) || 0; } catch { return 0; } };
+	let t = read();
+	let level = -1;
+	const show = () => {
+		const l = Math.min(4, Math.floor(t / 30));
+		document.querySelectorAll<HTMLElement>('[data-rocks-glass]').forEach((g) => { g.dataset.melt = String(l); });
+		if (l !== level && level !== -1) window.dispatchEvent(new CustomEvent('moyo:ice', { detail: l }));
+		level = l;
+	};
+	const save = () => { try { sessionStorage.setItem(KEY, String(t)); } catch {} };
+	show();
+	setInterval(() => {
+		if (!rocks() || document.hidden || t >= 120) return;
+		t++;
+		save();
+		show();
+	}, 1000);
+	document.addEventListener('click', (e) => {
+		if (!(e.target as Element).closest?.('[data-rocks-glass]')) return;
+		t = 0;
+		save();
+		show();
+	});
+
+	// Duet lights: the red and blue glows drift after the pointer, a beat late, then wander home
+	const amb = document.querySelector<HTMLElement>('[data-rocks-amb]');
+	const calm = matchMedia('(prefers-reduced-motion: reduce)');
+	let idle = 0;
+	let raf = 0;
+	let px = 0;
+	let py = 0;
+	addEventListener('pointermove', (e) => {
+		if (!amb || !rocks() || calm.matches) return;
+		px = e.clientX / innerWidth - 0.5;
+		py = e.clientY / innerHeight - 0.5;
+		if (!raf) raf = requestAnimationFrame(() => {
+			raf = 0;
+			amb.style.setProperty('--px', px.toFixed(3));
+			amb.style.setProperty('--py', py.toFixed(3));
+		});
+		clearTimeout(idle);
+		idle = window.setTimeout(() => { amb.style.removeProperty('--px'); amb.style.removeProperty('--py'); }, 1800);
+	}, { passive: true });
+
+	// Coaster card: opened from the footer coaster, focus goes back on close
+	const card = document.querySelector<HTMLDialogElement>('[data-coaster-card]');
+	let opener: HTMLElement | null = null;
+	document.addEventListener('click', (e) => {
+		const btn = (e.target as Element).closest?.<HTMLElement>('[data-coaster]');
+		if (!btn || !card || card.open) return;
+		opener = btn;
+		card.showModal();
+	});
+	card?.addEventListener('click', (e) => { if (e.target === card) card.close(); });
+	card?.addEventListener('close', () => { opener?.focus(); opener = null; });
+	// the sound lives with the home page script (sound chip is there); elsewhere the toast is silent
+	card?.querySelector('[data-coaster-cheers]')?.addEventListener('click', () => dispatchEvent(new Event('moyo:cheers')));
+</script>
+
+<style>
+	.rocks-amb {
+		position: fixed;
+		inset: 0;
+		z-index: -1;
+		overflow: hidden;
+		pointer-events: none;
+	}
+	/* follow layer: a slow transition toward the pointer; inner layer: the waltz (translate only) */
+	.duet {
+		position: absolute;
+		width: 52vmax;
+		height: 52vmax;
+		translate: calc(var(--px, 0) * var(--k)) calc(var(--py, 0) * var(--k));
+		transition: translate 1.6s cubic-bezier(0.25, 0.8, 0.3, 1);
+	}
+	.duet i {
+		position: absolute;
+		inset: 0;
+		border-radius: 50%;
+		opacity: 0.42;
+		will-change: transform;
+		animation: waltz 14s ease-in-out infinite alternate;
+	}
+	.duet-red { top: 0; left: -4vmax; --k: 34vw; transition-duration: 1.4s; }
+	.duet-blue { bottom: -2vmax; right: -4vmax; --k: -30vw; transition-duration: 2s; }
+	.duet-red i { background: radial-gradient(closest-side, rgba(217, 59, 88, 0.75), rgba(217, 59, 88, 0.18) 55%, transparent); }
+	.duet-blue i {
+		background: radial-gradient(closest-side, rgba(59, 123, 232, 0.75), rgba(59, 123, 232, 0.18) 55%, transparent);
+		animation-delay: -7s;
+		animation-direction: alternate-reverse;
+	}
+	@keyframes waltz {
+		0% { transform: translate3d(0, 0, 0); }
+		33% { transform: translate3d(8vmax, 5vmax, 0); }
+		66% { transform: translate3d(3vmax, 11vmax, 0); }
+		100% { transform: translate3d(12vmax, 2vmax, 0); }
+	}
+	.bokeh {
+		position: absolute;
+		left: var(--x);
+		top: var(--y);
+		width: 14px;
+		height: 14px;
+		border-radius: 50%;
+		background: radial-gradient(closest-side, rgba(255, 205, 140, 0.9), rgba(226, 149, 59, 0.25) 60%, transparent);
+		opacity: 0.25;
+		animation: bokeh 4.6s ease-in-out var(--d) infinite alternate;
+	}
+	.bokeh:nth-of-type(even) { width: 22px; height: 22px; }
+	@keyframes bokeh {
+		to { opacity: 0.85; }
+	}
+	.rain {
+		position: absolute;
+		top: 0;
+		width: 30vw;
+		height: 100vh;
+		fill: none;
+		stroke: rgba(207, 198, 188, 0.12);
+		stroke-width: 1.2;
+		stroke-linecap: round;
+	}
+	.rain-a { left: 4vw; }
+	.rain-b { right: 2vw; }
+
+	/* coaster card: a round beer-mat on the bar */
+	.coaster-card {
+		width: min(360px, calc(100vw - 32px));
+		padding: 28px 26px 22px;
+		border: 2px dashed color-mix(in srgb, var(--rocks-amber, #e2953b) 60%, transparent);
+		border-radius: 28px;
+		background: var(--card);
+		color: var(--ink);
+		box-shadow: var(--shadow-paper);
+		text-align: center;
+	}
+	.coaster-card::backdrop { background: rgba(8, 9, 18, 0.62); }
+	.coaster-card[open] { animation: coaster-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+	@keyframes coaster-in {
+		from { opacity: 0; transform: translateY(18px) rotate(-6deg); }
+	}
+	.cc-x { position: absolute; top: 8px; right: 10px; margin: 0; }
+	.cc-x button {
+		width: 36px;
+		height: 36px;
+		border: 0;
+		border-radius: 50%;
+		background: none;
+		color: var(--ink-2);
+		font-size: 1.3rem;
+		cursor: pointer;
+	}
+	.cc-kicker { margin: 0; font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.2em; color: var(--link); }
+	.coaster-card h3 { margin: 6px 0 10px; font-family: var(--font-hand); font-size: 1.5rem; font-weight: 400; }
+	.cc-body { margin: 0 0 16px; font-size: 0.9rem; line-height: 1.75; color: var(--ink-2); }
+	.cc-body a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+	.cc-cheers {
+		min-height: 40px;
+		padding: 6px 18px;
+		border: 1.5px solid var(--link);
+		border-radius: var(--radius-pill);
+		background: none;
+		color: var(--link);
+		font-family: var(--font-hand);
+		font-size: 1rem;
+		cursor: pointer;
+	}
+	.cc-cheers:hover { background: color-mix(in srgb, var(--link) 12%, transparent); }
+</style>

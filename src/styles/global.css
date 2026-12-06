@@ -93,6 +93,28 @@
 	--shadow-paper: 0 0 0 1px rgba(238, 232, 246, 0.06), 0 22px 44px -22px rgba(0, 0, 0, 0.7);
 }
 
+/* on the rocks night (round 11): a mood of the night page, only token overrides */
+:root[data-theme='night'][data-mood='rocks'] {
+	--paper: #101322;
+	--paper-deep: #0c0e1b;
+	--card: #1a1b2c;
+	--ink: #f5ede0;
+	--ink-2: #cfc6bc;
+	--ink-3: #a69d98;
+	--link: #f0b35e;
+	--line: rgba(245, 237, 224, 0.14);
+	--line-strong: rgba(245, 237, 224, 0.3);
+	--wc-alpha: 0.26;
+	--tape: rgba(226, 149, 59, 0.5);
+	--rocks-red: #d93b58;
+	--rocks-blue: #3b7be8;
+	--rocks-amber: #e2953b;
+}
+/* elements that only exist on the rocks night */
+:root:not([data-mood='rocks']) [data-rocks-only] {
+	display: none !important;
+}
+
 *,
 *::before,
 *::after {

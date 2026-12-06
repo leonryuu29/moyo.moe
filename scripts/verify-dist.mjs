@@ -202,7 +202,9 @@ const ratio = (a, b) => {
 	const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
 	return (x + 0.05) / (y + 0.05);
 };
-for (const [name, t] of [['昼', dayTok], ['夜', nightTok]]) {
+const rocksTok = { ...nightTok, ...tokens(globalCss.match(/:root\[data-theme='night'\]\[data-mood='rocks'\]\s*\{([^}]*)\}/)?.[1] ?? '') };
+if (rocksTok.paper !== '#101322') fail('on the rocks 色板缺失（:root[data-theme=night][data-mood=rocks] 应定义 --paper: #101322）');
+for (const [name, t] of [['昼', dayTok], ['夜', nightTok], ['on the rocks ', rocksTok]]) {
 	for (const fg of ['ink', 'ink-2', 'ink-3', 'link']) {
 		for (const bg of ['paper', 'card']) {
 			if (!t[fg] || !t[bg]) { fail(`${name}间色板缺少 --${fg} 或 --${bg}`); continue; }
@@ -249,6 +251,32 @@ for (const [col, ids] of [['works', works], ['logs', logs]]) {
 	if (allCss.includes('moyo-round-900')) fail('CSS 仍引用 moyo-round-900.woff2');
 	if (!/font-weight:\s*700 900/.test(allCss)) fail('moyo Round 应声明 font-weight: 700 900，让 900 直接用 700 字形');
 	if (total > 460 * 1024) fail(`字体总量 ${(total / 1024).toFixed(0)} KB，超过 460 KB 上限`);
+}
+
+// ── 9. 第十一轮 on the rocks：入口每页都有，霓虹牌只在首页，致敬只用外链，不带原曲素材，JS 有预算 ──
+{
+	const homes = ['/', '/en/'];
+	for (const [url, html] of pages) {
+		if (url.startsWith('/404')) continue;
+		if (!html.includes('id="rocks-toggle"')) fail(`${url} 顶栏缺少 on the rocks 入口章`);
+		if (!html.includes('data-coaster-card')) fail(`${url} 缺少杯垫致敬卡`);
+		const neon = html.includes('data-rocks-neon');
+		if (homes.includes(url) !== neon) fail(`${url} 霓虹牌${neon ? '不应出现' : '缺失'}（只放首页）`);
+		if (/<iframe|<audio|<video/i.test(html)) fail(`${url} 出现了 iframe/audio/video 嵌入`);
+	}
+	for (const url of homes) {
+		if (!page(url).includes('nicovideo.jp/watch/sm23954284')) fail(`${url} 杯垫卡缺少原曲外链`);
+		for (const k of ['data-rocks-glass', 'data-cheers']) if (!page(url).includes(k)) fail(`${url} 缺少 ${k}`);
+	}
+	const media = [...walk(dist)].filter((p) => /\.(mp3|ogg|wav|m4a|aac|flac|mp4|webm)$/i.test(p));
+	if (media.length) fail(`dist 里有音视频文件：${media.map((p) => relative(dist, p)).join(', ')}`);
+	// JS budget: all bundled chunks + the home page's inline module scripts; baseline bf2cd3e = 15202 + 5790 bytes
+	const astroDir = join(dist, '_astro');
+	const ext = readdirSync(astroDir).filter((f) => f.endsWith('.js')).reduce((s, f) => s + statSync(join(astroDir, f)).size, 0);
+	const inline = [...page('/').matchAll(/<script type="module"[^>]*>([\s\S]*?)<\/script>/g)].reduce((s, m) => s + m[1].length, 0);
+	const BASE_JS = 15202 + 5790;
+	if (ext + inline - BASE_JS > 6 * 1024) fail(`新增 JS ${ext + inline - BASE_JS} 字节，超过 6 KB 预算`);
+	console.log(`  JS：外部 ${ext} + 首页内联 ${inline} 字节（比基线 ${ext + inline - BASE_JS >= 0 ? '+' : ''}${ext + inline - BASE_JS}）`);
 }
 
 if (failures.length) {

@@ -18,8 +18,8 @@ const nav = [
 	{ href: `${p}/about/`, label: tx(ui.nav.about, locale), key: 'about' },
 ] as const;
 const S = en
-	? { home: 'moyo.moe home', nav: 'Main', toggle: 'Toggle day and night', day: 'Day', night: 'Night', toNight: 'Day now, switch to night', toDay: 'Night now, switch to day', lang: '中', langLabel: '中文版' }
-	: { home: 'moyo.moe 首页', nav: '主导航', toggle: '切换昼夜', day: '昼', night: '夜', toNight: '当前白昼，切换到星夜', toDay: '当前星夜，切换到白昼', lang: 'EN', langLabel: 'English version' };
+	? { home: 'moyo.moe home', nav: 'Main', toggle: 'Toggle day and night', day: 'Day', night: 'Night', toNight: 'Day now, switch to night', toDay: 'Night now, switch to day', lang: '中', langLabel: '中文版', rocksIn: 'Enter the on the rocks night', rocksOut: 'Back to the starry night' }
+	: { home: 'moyo.moe 首页', nav: '主导航', toggle: '切换昼夜', day: '昼', night: '夜', toNight: '当前白昼，切换到星夜', toDay: '当前星夜，切换到白昼', lang: 'EN', langLabel: 'English version', rocksIn: '进入 on the rocks 之夜', rocksOut: '回到星夜' };
 const langHref = alt ?? (en ? '/' : '/en/');
 ---
 
@@ -37,6 +37,15 @@ const langHref = alt ?? (en ? '/' : '/en/');
 		))}
 		<a class="lang-switch" href={langHref} hreflang={en ? 'zh-CN' : 'en'} lang={en ? 'zh-CN' : 'en'} aria-label={S.langLabel}>{S.lang}</a>
 	</nav>
+
+	<button id="rocks-toggle" class="rocks-chip" type="button" aria-pressed="false" aria-label={S.rocksIn} data-in={S.rocksIn} data-out={S.rocksOut}>
+		<svg class="rocks-glass" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+			<path d="M4.5 6.5h15l-1.6 12.2a2 2 0 0 1-2 1.8H8.1a2 2 0 0 1-2-1.8Z"></path>
+			<path class="rocks-liquor" d="M6 12.5h12l-.85 6.1a1.2 1.2 0 0 1-1.2 1H8.05a1.2 1.2 0 0 1-1.2-1Z" stroke="none"></path>
+			<rect x="8.4" y="9.2" width="4.6" height="4.6" rx="0.9" transform="rotate(-12 10.7 11.5)"></rect>
+		</svg>
+		<span class="rocks-label" lang="en">on the rocks</span>
+	</button>
 
 	<button id="theme-toggle" class="stamp" type="button" aria-pressed="false" aria-label={S.toggle}
 		data-day={S.day} data-night={S.night} data-to-night={S.toNight} data-to-day={S.toDay}>
@@ -61,8 +70,10 @@ const langHref = alt ?? (en ? '/' : '/en/');
 	const KEY = 'moyo-theme';
 	const mq = window.matchMedia('(prefers-color-scheme: dark)');
 	const toggle = document.getElementById('theme-toggle');
+	const rocks = document.getElementById('rocks-toggle');
 	const label = toggle?.querySelector('[data-theme-label]');
 	type Theme = 'day' | 'night';
+	const MOOD = 'moyo-mood';
 
 	const current = (): Theme => {
 		const t = root.dataset.theme;
@@ -75,25 +86,36 @@ const langHref = alt ?? (en ? '/' : '/en/');
 		const d = toggle.dataset;
 		toggle.setAttribute('aria-label', (night ? d.toDay : d.toNight) ?? '');
 		if (label) label.textContent = (night ? d.night : d.day) ?? '';
+		if (rocks) {
+			const on = root.dataset.mood === 'rocks';
+			rocks.setAttribute('aria-pressed', String(on));
+			rocks.setAttribute('aria-label', (on ? rocks.dataset.out : rocks.dataset.in) ?? '');
+		}
 	};
-	const apply = (next: Theme) => {
+	// mood 'rocks' only lives on the night page; going to day always clears it
+	const setMood = (on: boolean) => {
+		if (on) root.dataset.mood = 'rocks';
+		else delete root.dataset.mood;
+		try { if (on) localStorage.setItem(MOOD, 'rocks'); else localStorage.removeItem(MOOD); } catch {}
+	};
+	const apply = (next: Theme, mood = false) => {
 		root.dataset.theme = next;
+		setMood(next === 'night' && mood);
 		try { localStorage.setItem(KEY, next); } catch {}
 		sync();
 	};
 	const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-	toggle?.addEventListener('click', () => {
-		const next: Theme = current() === 'night' ? 'day' : 'night';
-		// 昼夜过场：新的一面从印章处像水彩一样晕开（不支持 View Transitions 的浏览器照旧渐变）
+	// 昼夜过场：新的一面从按下的印章处像水彩一样晕开（不支持 View Transitions 的浏览器照旧渐变）
+	const swap = (from: HTMLElement, change: () => void) => {
 		const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: Promise<void> } };
 		// 上一次过场还没放完时（连点），直接切，不再叠一层
-		if (!doc.startViewTransition || reduce.matches || !toggle || root.classList.contains('theme-vt')) return apply(next);
-		const r = toggle.getBoundingClientRect();
+		if (!doc.startViewTransition || reduce.matches || root.classList.contains('theme-vt')) return change();
+		const r = from.getBoundingClientRect();
 		const x = r.left + r.width / 2;
 		const y = r.top + r.height / 2;
 		const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
 		root.classList.add('theme-vt');
-		const vt = doc.startViewTransition(() => apply(next));
+		const vt = doc.startViewTransition(change);
 		vt.ready.then(() => {
 			root.animate(
 				{ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
@@ -102,6 +124,14 @@ const langHref = alt ?? (en ? '/' : '/en/');
 		}).catch(() => {});
 		vt.updateCallbackDone.catch(() => {});
 		vt.finished.catch(() => {}).finally(() => root.classList.remove('theme-vt'));
+	};
+	toggle?.addEventListener('click', () => {
+		const next: Theme = current() === 'night' ? 'day' : 'night';
+		swap(toggle, () => apply(next));
+	});
+	rocks?.addEventListener('click', () => {
+		const on = root.dataset.mood === 'rocks';
+		swap(rocks, () => apply('night', !on));
 	});
 	mq.addEventListener?.('change', () => { if (!root.dataset.theme) sync(); });
 	sync();
@@ -185,6 +215,10 @@ const langHref = alt ?? (en ? '/' : '/en/');
 		z-index: -1;
 	}
 
+	:global([data-mood='rocks']) .site-nav a[aria-current='page']::after {
+		background: color-mix(in srgb, var(--link) 30%, transparent);
+	}
+
 	.zh-only {
 		margin-left: 2px;
 		font-family: var(--font-mono);
@@ -258,17 +292,59 @@ const langHref = alt ?? (en ? '/' : '/en/');
 		opacity: 0;
 	}
 
+	/* on the rocks entry stamp: a little rocks glass + mono label; icon only on phones */
+	.rocks-chip {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		min-width: 42px;
+		min-height: 42px;
+		padding: 4px 12px 4px 9px;
+		border: 1.5px dashed var(--line-strong);
+		border-radius: var(--radius-pill);
+		background: var(--card);
+		color: var(--ink-2);
+		cursor: pointer;
+		transition: transform 0.2s var(--ease), color 0.2s, border-color 0.2s, background-color var(--theme-t);
+	}
+	:global(html:not(.js)) .rocks-chip { display: none; }
+	.rocks-chip:hover { transform: rotate(3deg); color: var(--ink); }
+	.rocks-label {
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		letter-spacing: 0.06em;
+		white-space: nowrap;
+	}
+	.rocks-liquor { fill: transparent; transition: fill 0.4s ease; }
+	.rocks-chip[aria-pressed='true'] {
+		border-style: solid;
+		border-color: color-mix(in srgb, var(--rocks-amber, #e2953b) 70%, transparent);
+		color: var(--rocks-amber, #e2953b);
+	}
+	.rocks-chip[aria-pressed='true'] .rocks-liquor { fill: color-mix(in srgb, var(--rocks-amber, #e2953b) 55%, transparent); }
+
+	@media (max-width: 760px) {
+		.rocks-label { display: none; }
+		.rocks-chip { padding: 0; width: 42px; }
+	}
 	@media (max-width: 520px) {
+		.site-header { gap: 6px; }
+		.site-nav { gap: 2px; }
 		.site-nav a {
-			padding: 4px 7px;
+			padding: 4px 5px;
 		}
 	}
+	/* phones: two stamps share the row, so the day/night one shows only its sun/moon ring (aria-label keeps the words) */
 	@media (max-width: 420px) {
 		.brand-text {
 			display: none;
 		}
 		.stamp {
-			padding-right: 10px;
+			padding: 5px;
+		}
+		.stamp-label {
+			display: none;
 		}
 	}
 </style>

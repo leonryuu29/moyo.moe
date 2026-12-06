@@ -233,6 +233,249 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 	}
 }
 
+// ── 第十一轮：on the rocks 之夜（星夜里的一种心情：data-theme=night + data-mood=rocks）──
+{
+	const mood = (page) => page.evaluate(() => ({
+		theme: document.documentElement.dataset.theme,
+		mood: document.documentElement.dataset.mood ?? null,
+		color: document.querySelector('meta[name="theme-color"]').content,
+		pressed: document.getElementById('rocks-toggle')?.getAttribute('aria-pressed'),
+	}));
+	const settle = (page) => page.waitForFunction(() => !document.documentElement.classList.contains('theme-vt'), null, { timeout: 5000 });
+	// animations whose target sits inside a rocks-only element
+	const rocksAnims = (page) => page.evaluate(() => document.getAnimations().filter((a) => {
+		const t = a.effect?.target;
+		return a.playState === 'running' && t instanceof Element && t.closest('[data-rocks-only]');
+	}).length);
+
+	// 1. cold load in day / night: exactly the baseline request set (bf2cd3e), nothing new downloaded
+	const BASE_REQ = ['/', '/_astro/HomePage.astro_astro_type_script_index_0_lang.js', '/_astro/HomePage.css', '/_astro/SiteLayout.css', '/_astro/SkillAtlas.astro_astro_type_script_index_0_lang.js', '/_astro/Traits.css', '/_astro/sound.js', '/fonts/moyo-hand-400.woff2', '/fonts/moyo-round-700.woff2', '/icon-192.png', '/sky/stars.webp', '/wash/a.webp', '/wash/b.webp', '/wash/c.webp'];
+	for (const theme of ['night', 'day']) {
+		const ctx = await browser.newContext({ viewport: VIEWPORTS.mobile });
+		await ctx.addInitScript((t) => { try { localStorage.setItem('moyo-theme', t); } catch {} }, theme);
+		const got = new Set();
+		ctx.on('request', (r) => { if (r.url().startsWith(BASE)) got.add(new URL(r.url()).pathname.replace(/\.[\w-]{8}\.(js|css)$/, '.$1')); });
+		const page = await open(ctx, '/', `[rocks cold ${theme}]`);
+		await page.waitForTimeout(800);
+		const want = new Set([...BASE_REQ, `/moyo/yukari-${theme}.webp`]);
+		const extra = [...got].filter((u) => !want.has(u));
+		if (extra.length) fail(`${theme} 冷加载首页多请求了：${extra.join(', ')}`);
+		if ((await rocksAnims(page))) fail(`${theme} 非 on the rocks 模式下仍有 rocks 动画在跑`);
+		await ctx.close();
+	}
+
+	// 2. state machine + persistence + across pages
+	{
+		const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop });
+		const page = await open(ctx, '/', '[rocks]');
+		if (!(await page.locator('#rocks-toggle').isVisible())) fail('顶栏没有 on the rocks 入口章');
+		let s = await mood(page);
+		if (s.mood || s.pressed !== 'false') fail(`默认不应处于 on the rocks：${JSON.stringify(s)}`);
+		await page.click('#rocks-toggle');
+		await settle(page);
+		s = await mood(page);
+		if (s.theme !== 'night' || s.mood !== 'rocks' || s.pressed !== 'true') fail(`点入口章后状态不对：${JSON.stringify(s)}`);
+		if (s.color !== '#101322') fail(`on the rocks 下 theme-color 是 ${s.color}，应为 #101322`);
+		if (!(await page.locator('[data-rocks-amb]').isVisible())) fail('on the rocks 下氛围层没有显示');
+		const n = await rocksAnims(page);
+		if (n < 1 || n > 12) fail(`on the rocks 下常驻动画 ${n} 个，应在 1–12 之间`);
+		if ((await page.locator('[data-rocks-neon]').count()) !== 1 || !(await page.locator('[data-rocks-neon]').isVisible())) fail('首页没有霓虹牌');
+		await page.reload();
+		s = await mood(page);
+		if (s.mood !== 'rocks' || s.color !== '#101322') fail(`刷新后 on the rocks 没有保持：${JSON.stringify(s)}`);
+		await page.goto(BASE + '/works/', { waitUntil: 'load' });
+		if ((await mood(page)).mood !== 'rocks') fail('换页后 on the rocks 没有保持');
+		if (await page.locator('[data-rocks-neon]').count()) fail('内页不应出现霓虹牌');
+		// toggle again: back to plain night
+		await page.click('#rocks-toggle');
+		await settle(page);
+		s = await mood(page);
+		if (s.theme !== 'night' || s.mood || s.color !== '#1b1530') fail(`再点入口章应回到普通星夜：${JSON.stringify(s)}`);
+		// rocks → day/night stamp goes to day and clears the mood
+		await page.click('#rocks-toggle');
+		await settle(page);
+		await page.click('#theme-toggle');
+		await settle(page);
+		s = await mood(page);
+		if (s.theme !== 'day' || s.mood) fail(`on the rocks 中点昼夜印章应去白昼并清掉心情：${JSON.stringify(s)}`);
+		await page.reload();
+		if ((await mood(page)).mood) fail('去白昼后刷新又回到了 on the rocks');
+		// from day: entry stamp goes straight to night + rocks
+		await page.click('#rocks-toggle');
+		await settle(page);
+		s = await mood(page);
+		if (s.theme !== 'night' || s.mood !== 'rocks') fail(`白昼下点入口章应进入星夜 + on the rocks：${JSON.stringify(s)}`);
+		// keyboard: Enter toggles
+		await page.locator('#rocks-toggle').focus();
+		await page.keyboard.press('Enter');
+		await settle(page);
+		if ((await mood(page)).mood) fail('键盘 Enter 不能切换入口章');
+		await ctx.close();
+	}
+
+	// 3. first paint already in rocks (theme-init), no flash
+	{
+		const ctx = await browser.newContext({ viewport: VIEWPORTS.mobile });
+		await ctx.addInitScript(() => {
+			try { localStorage.setItem('moyo-theme', 'night'); localStorage.setItem('moyo-mood', 'rocks'); } catch {}
+			document.addEventListener('DOMContentLoaded', () => {
+				window.__dcl = { mood: document.documentElement.dataset.mood, color: document.querySelector('meta[name="theme-color"]').content };
+			});
+		});
+		const page = await open(ctx, '/about/', '[rocks first paint]');
+		const dcl = await page.evaluate(() => window.__dcl);
+		if (dcl?.mood !== 'rocks' || dcl?.color !== '#101322') fail(`首帧没有恢复 on the rocks：${JSON.stringify(dcl)}`);
+		// a stale mood with day theme is ignored
+		await page.evaluate(() => { localStorage.setItem('moyo-theme', 'day'); });
+		await ctx.addInitScript(() => { try { localStorage.setItem('moyo-theme', 'day'); } catch {} });
+		await page.reload();
+		if ((await mood(page)).mood) fail('白昼下残留的 moyo-mood 不应生效');
+		await ctx.close();
+	}
+
+	// 4. phones: header stays one row, first screen still shows the portrait
+	for (const [vp, min] of [[{ width: 390, height: 844 }, 0.9], [{ width: 375, height: 667 }, 0.75]]) {
+		const ctx = await browser.newContext({ viewport: vp });
+		await ctx.addInitScript(() => { try { localStorage.setItem('moyo-theme', 'night'); localStorage.setItem('moyo-mood', 'rocks'); } catch {} });
+		for (const path of ['/', '/en/', '/about/']) {
+			const page = await open(ctx, path, `[rocks ${vp.width}x${vp.height}]`);
+			const h = await page.evaluate(() => {
+				const a = document.getElementById('rocks-toggle').getBoundingClientRect();
+				const b = document.getElementById('theme-toggle').getBoundingClientRect();
+				const brand = document.querySelector('.brand').getBoundingClientRect();
+				return { dy: Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2), dyBrand: Math.abs((a.top + a.bottom) / 2 - (brand.top + brand.bottom) / 2), w: a.width, hgt: a.height, over: document.documentElement.scrollWidth - innerWidth };
+			});
+			if (h.dy > 6 || h.dyBrand > 12) fail(`${vp.width}×${vp.height} ${path} 顶栏折行了（入口章不在同一行）`);
+			if (h.w < 40 || h.hgt < 40) fail(`${vp.width}×${vp.height} ${path} 入口章触控区 ${h.w}×${h.hgt}，应 ≥ 40×40`);
+			if (h.over > 1) fail(`${vp.width}×${vp.height} ${path} 横向溢出 ${h.over}px`);
+			if (path === '/') {
+				const v = await page.evaluate(() => {
+					const r = document.querySelector('.stage-page').getBoundingClientRect();
+					return { top: r.top, ratio: (Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / r.height };
+				});
+				if (v.top > 360 || v.ratio < min) fail(`${vp.width}×${vp.height} on the rocks 下首屏立绘露出退步：top ${Math.round(v.top)}px，${(v.ratio * 100).toFixed(0)}%`);
+			}
+			await page.close();
+		}
+		await ctx.close();
+	}
+
+	// 5. interactions (fake clock for the melting ice)
+	{
+		const ctx = await browser.newContext({ viewport: VIEWPORTS.mobile, hasTouch: true });
+		await ctx.addInitScript(() => {
+			try { localStorage.setItem('moyo-theme', 'night'); localStorage.setItem('moyo-mood', 'rocks'); localStorage.setItem('moyo-sound', '0'); } catch {}
+			window.__audio = 0;
+			const A = window.AudioContext;
+			if (A) window.AudioContext = class extends A { constructor(...a) { super(...a); window.__audio++; } };
+		});
+		const page = await ctx.newPage();
+		page.on('pageerror', (e) => fail(`[rocks interact] 脚本异常：${e.message}`));
+		await page.clock.install();
+		await page.goto(BASE + '/', { waitUntil: 'load' });
+		// freeze page time: a Playwright tap itself takes hundreds of real ms, so only runFor() may move the clock
+		await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+		const glass = page.locator('[data-rocks-glass]');
+		if (!(await glass.isVisible())) fail('首页没有古典杯');
+		const ta = await glass.evaluate((e) => getComputedStyle(e).touchAction);
+		if (ta !== 'manipulation') fail(`古典杯 touch-action 是 ${ta}，应为 manipulation（防双击放大）`);
+		const melt = () => glass.getAttribute('data-melt');
+		if ((await melt()) !== '0') fail(`刚进来冰块应是满的（data-melt=0），实际 ${await melt()}`);
+		await page.clock.runFor(65_000);
+		if ((await melt()) !== '2') fail(`停留 65 秒后冰块应化到第 2 档，实际 ${await melt()}`);
+		// hidden tab does not melt
+		await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+		await page.clock.runFor(60_000);
+		if ((await melt()) !== '2') fail(`标签页在后台时冰块不该继续化，实际 ${await melt()}`);
+		await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+		await page.clock.runFor(60_000);
+		if ((await melt()) !== '4') fail(`前台累计约 125 秒后冰块应化完（4），实际 ${await melt()}`);
+		const said = await page.locator('[data-bubble]').evaluate((b) => !b.hidden && b.textContent.length > 0);
+		if (!said) fail('冰化完时 moyo 没有说话');
+		// tap the glass: ice refills, the stage bubble logic is not triggered by the glass
+		await page.locator('[data-bubble]').evaluate((b) => { b.hidden = true; });
+		await glass.tap();
+		if ((await melt()) !== '0') fail(`点杯子后应加满冰，实际 ${await melt()}`);
+		if (await page.locator('[data-bubble]').isVisible()) fail('点杯子误触发了立绘台词');
+		// keyboard works too
+		await glass.focus();
+		await page.keyboard.press('Enter');
+		// melt progress carries across pages (sessionStorage)
+		await page.clock.runFor(40_000);
+		await page.goto(BASE + '/en/', { waitUntil: 'load' });
+		if ((await page.locator('[data-rocks-glass]').getAttribute('data-melt')) !== '1') fail('换页后冰块进度没有接着算');
+		// muted: no AudioContext was created, and fast taps do not start a jam
+		await page.goto(BASE + '/', { waitUntil: 'load' });
+		await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+		for (let i = 0; i < 4; i++) { await page.locator('[data-rocks-glass]').tap(); await page.clock.runFor(400); }
+		if (await page.evaluate(() => window.__audio)) fail('静音状态下创建了 AudioContext');
+		if ((await page.locator('[data-rocks-neon]').getAttribute('data-jam')) !== null) fail('静音状态下不该触发四拍入场');
+		// sound on: four even taps at ~150 BPM → jam; uneven taps → no jam
+		await page.evaluate(() => { localStorage.setItem('moyo-sound', '1'); window.dispatchEvent(new CustomEvent('moyo:sound', { detail: true })); });
+		for (const gap of [700, 150, 700]) { await page.locator('[data-rocks-glass]').tap(); await page.clock.runFor(gap); }
+		await page.locator('[data-rocks-glass]').tap();
+		if ((await page.locator('[data-rocks-neon]').getAttribute('data-jam')) !== null) fail('节奏不匀也触发了四拍入场');
+		await page.clock.runFor(3000);
+		for (let i = 0; i < 4; i++) { await page.locator('[data-rocks-glass]').tap(); if (i < 3) await page.clock.runFor(400); }
+		if ((await page.locator('[data-rocks-neon]').getAttribute('data-jam')) === null) fail('150 BPM 均匀点四下没有触发四拍入场');
+		await page.clock.runFor(9000);
+		if ((await page.locator('[data-rocks-neon]').getAttribute('data-jam')) !== null) fail('四拍入场结束后霓虹牌没有恢复');
+		// cheers on the fortune slip
+		const cheers = page.locator('[data-cheers]');
+		if (!(await cheers.isVisible())) fail('星签上没有碰杯小杯');
+		const beforeText = await page.locator('[data-fortune]').textContent();
+		await cheers.tap();
+		if ((await page.locator('[data-fortunes]').getAttribute('data-fortune-mode')) !== 'rocks') fail('碰杯后星签没有换成今夜微醺签');
+		if ((await page.locator('[data-fortune]').textContent()) === beforeText) fail('碰杯后星签文字没变');
+		await ctx.close();
+	}
+
+	// 6. coaster homage card (footer, every page), keyboard + Esc + focus return
+	{
+		const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop });
+		await ctx.addInitScript(() => { try { localStorage.setItem('moyo-theme', 'night'); localStorage.setItem('moyo-mood', 'rocks'); } catch {} });
+		for (const path of ['/about/', '/']) {
+			const page = await open(ctx, path, '[rocks coaster]');
+			const btn = page.locator('[data-coaster]');
+			if (!(await btn.isVisible())) { fail(`${path} 页脚没有杯垫印记`); await page.close(); continue; }
+			await btn.focus();
+			await page.keyboard.press('Enter');
+			const card = page.locator('[data-coaster-card]');
+			if (!(await card.evaluate((d) => d.open))) fail(`${path} 杯垫卡没有打开`);
+			if (!(await card.locator('a[href*="sm23954284"]').count())) fail(`${path} 杯垫卡缺少原曲外链`);
+			await page.keyboard.press('Escape');
+			if (await card.evaluate((d) => d.open)) fail(`${path} Esc 没有关闭杯垫卡`);
+			const back = await page.evaluate(() => document.activeElement?.hasAttribute('data-coaster'));
+			if (!back) fail(`${path} 关闭杯垫卡后焦点没有回到杯垫印记`);
+			await page.close();
+		}
+		// not in rocks: coaster / glass / cheers are hidden
+		await ctx.addInitScript(() => { try { localStorage.removeItem('moyo-mood'); } catch {} });
+		const page = await open(ctx, '/', '[rocks off]');
+		for (const sel of ['[data-coaster]', '[data-rocks-glass]', '[data-cheers]', '[data-rocks-neon]', '[data-rocks-amb]']) {
+			if (await page.locator(sel).first().isVisible()) fail(`普通星夜下 ${sel} 不应显示`);
+		}
+		await ctx.close();
+	}
+
+	// 7. reduced motion: nothing runs in rocks either; no JS: entry stamp hidden
+	{
+		const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' });
+		await ctx.addInitScript(() => { try { localStorage.setItem('moyo-theme', 'night'); localStorage.setItem('moyo-mood', 'rocks'); } catch {} });
+		const page = await open(ctx, '/', '[rocks reduce]');
+		await page.waitForTimeout(500);
+		// persistent motion = CSS animations (one-shot reveal transitions may still sit in their delay here)
+		const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a instanceof CSSAnimation).length);
+		if (running) fail(`减少动态 + on the rocks 下仍有 ${running} 个动画在跑`);
+		await ctx.close();
+		const nojs = await browser.newContext({ viewport: VIEWPORTS.desktop, javaScriptEnabled: false });
+		const p2 = await nojs.newPage();
+		await p2.goto(BASE + '/', { waitUntil: 'load' });
+		if (await p2.locator('#rocks-toggle').isVisible()) fail('无 JS 时不应显示 on the rocks 入口章');
+		await nojs.close();
+	}
+}
+
 // ── 减少动态：没有在跑的 CSS 动画 ──
 {
 	const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' });

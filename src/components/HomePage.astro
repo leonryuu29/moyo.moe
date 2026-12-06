@@ -54,6 +54,13 @@ const T = en
 			cardStamp: '4th “Starry Ocean” · 2025 · went to Japan',
 			cardClose: 'Close',
 			cardExit: 'Curtain ✦',
+			rocksHead: "TONIGHT'S SLIP",
+			glassAria: 'A glass on the rocks: tap to add ice (with sound on, tap four even beats)',
+			cheersAria: 'Cheers: switch to tonight’s slip',
+			rocksLines: ['Shh, the ice is turning slowly in the glass.', 'Blue and red are dancing tonight.', 'Stuck on code? Listen to four bars of bass first.', 'One more ice cube, stay a little longer.'],
+			sayMiss: 'Follow the beat and try again?',
+			sayJam: 'Nice timing! This bass line is for you.',
+			sayMelt: 'The ice is gone. Another cube?',
 		}
 	: {
 			title: 'moyo 的个人主页',
@@ -85,6 +92,13 @@ const T = en
 			cardStamp: '4th「Starry Ocean」· 2025 · 去日本看了',
 			cardClose: '关闭',
 			cardExit: '谢幕 ✦',
+			rocksHead: '今夜微醺签',
+			glassAria: '一杯加冰：点一下加冰（开声后跟着拍子连点四下）',
+			cheersAria: '碰杯：换成今夜微醺签',
+			rocksLines: ['嘘——冰块在杯子里慢慢转。', '蓝色和红色，今晚在跳舞呢。', '代码卡住了？先听四拍贝斯吧。', '加一块冰，再坐一会儿。'],
+			sayMiss: '跟着拍子，再来一次？',
+			sayJam: '好拍子！这段贝斯送给你。',
+			sayMelt: '冰化完了，再加一块？',
 		};
 
 interface SectionCard {
@@ -174,6 +188,28 @@ const fortunes = en
 			'累了就停下来，猎户座会等你。',
 			'给很久没联系的朋友发一句晚安吧。',
 			'把今天做成的一件小事写下来。',
+		];
+// on the rocks night: the slip after a cheers (no lyrics, nothing flirty)
+const rocksFortunes = en
+	? [
+			'A night to go slow. The ice will wait for you.',
+			'The line you cannot write yet: put it on ice for a while.',
+			'Add a bass line to a song you love and the world gets softer.',
+			'Blue and red are both here tonight. It will not be cold.',
+			'When the trumpet comes in, look up at the stars.',
+			'Tired? Lean on the bar and listen to the rain for a bit.',
+			"Put today's worries on the rocks and let them melt slowly.",
+			'Raise a glass with a friend, even through a screen.',
+		]
+	: [
+			'今夜适合慢一点，冰会等你。',
+			'写不出来的那一行，先放进杯子里冰一下。',
+			'给喜欢的歌加一层贝斯，世界就柔软了。',
+			'蓝与红都在场，今晚不会冷。',
+			'小号响起的时候，记得抬头看看星星。',
+			'累了就靠在吧台边，听一会儿雨。',
+			'把今天的烦恼加冰，慢慢化掉。',
+			'和朋友碰一下杯，哪怕隔着屏幕。',
 		];
 
 // Deterministic star field so the build output is stable.
@@ -309,15 +345,33 @@ const orionLines = [
 				<button type="button" class="sound-chip" data-sound-toggle data-on={T.soundOn} data-off={T.soundOff} aria-pressed="false"><span data-sound-label>{T.soundOff}</span></button>
 			</figcaption>
 			<span class="vertical-note" aria-hidden="true">オリオンを見上げて</span>
+			<p class="rocks-neon" data-rocks-neon data-rocks-only aria-hidden="true"><span class="neon-main" lang="en">on the rocks</span><span class="neon-sub"></span></p>
+			<button type="button" class="rocks-cup" data-rocks-glass data-rocks-only data-melt="0" data-no-press aria-label={T.glassAria}
+				data-lines={JSON.stringify(T.rocksLines)} data-miss={T.sayMiss} data-jam-line={T.sayJam} data-melt-line={T.sayMelt}>
+				<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
+					<path class="cup-liquor" d="M13 33h38l-2.6 19.2a4 4 0 0 1-4 3.4H19.6a4 4 0 0 1-4-3.4Z"></path>
+					<rect class="ice ice-1" x="18" y="26" width="13" height="13" rx="2.5" transform="rotate(-10 24.5 32.5)"></rect>
+					<rect class="ice ice-2" x="31" y="24" width="12" height="12" rx="2.5" transform="rotate(14 37 30)"></rect>
+					<rect class="ice ice-3" x="24" y="36" width="11" height="11" rx="2.5" transform="rotate(6 29.5 41.5)"></rect>
+					<path class="cup-glass" d="M10 14h44l-4.4 38.6a5 5 0 0 1-5 4.4H19.4a5 5 0 0 1-5-4.4Z"></path>
+				</svg>
+			</button>
 		</figure>
 
 		{/* Fortune comes after the stage: below the portrait on phones; grid puts it back in the left column on desktop */}
-		<aside class="fortune reveal" style="--reveal-delay:320ms" aria-label={T.fortuneLabel} data-fortunes={JSON.stringify(fortunes)}>
+		<aside class="fortune reveal" style="--reveal-delay:320ms" aria-label={T.fortuneLabel} data-fortunes={JSON.stringify(fortunes)} data-rocks-fortunes={JSON.stringify(rocksFortunes)}>
 			<span class="tape tape-fortune" aria-hidden="true"></span>
-			<span class="fortune-head">{T.fortuneHead} <span data-fortune-date></span> <span class="moon-name" data-moon-name></span></span>
+			<span class="fortune-head"><span data-fortune-title data-plain={T.fortuneHead} data-rocks={T.rocksHead}>{T.fortuneHead}</span> <span data-fortune-date></span> <span class="moon-name" data-moon-name></span></span>
 			<p class="fortune-text" data-fortune>{fortunes[0]}</p>
 			<p class="fortune-foot">
 				<span class="fortune-no" data-fortune-no></span>
+				<button type="button" class="cheers" data-cheers data-rocks-only data-no-press aria-label={T.cheersAria}>
+					<svg viewBox="0 0 32 24" width="30" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+						<path class="cup-l" d="M3 6h10l-1.2 13a2 2 0 0 1-2 1.8H6.2a2 2 0 0 1-2-1.8Z"></path>
+						<path class="cup-r" d="M19 6h10l-1.2 13a2 2 0 0 1-2 1.8h-3.6a2 2 0 0 1-2-1.8Z"></path>
+						<path d="M16 2.5v2M13.2 3.4l1 1.4M18.8 3.4l-1 1.4" stroke-linecap="round"></path>
+					</svg>
+				</button>
 				<button type="button" class="fortune-again" data-fortune-again>{T.fortuneAgain} ↻</button>
 			</p>
 		</aside>
@@ -401,7 +455,7 @@ const orionLines = [
 	</dialog>
 	<script>
 		// 由 Astro 打包成外部模块（受 CSP 'self' 放行），星签数据经 data-fortunes 传入
-		import { DORIAN, bindSoundToggles, pluck, soundOn } from '../scripts/sound';
+		import { DORIAN, bindSoundToggles, clink, jam, pluck, soundOn } from '../scripts/sound';
 		type Theme = 'day' | 'night';
 		const root = document.documentElement;
 		const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -423,12 +477,15 @@ const orionLines = [
 
 		// 今日星签：按访客本地日期确定性选择
 		const fortuneBox = document.querySelector<HTMLElement>('[data-fortunes]');
-		const fortunes: string[] = JSON.parse(fortuneBox?.dataset.fortunes ?? '[]');
+		const plainFortunes: string[] = JSON.parse(fortuneBox?.dataset.fortunes ?? '[]');
+		const rocksFortunes: string[] = JSON.parse(fortuneBox?.dataset.rocksFortunes ?? '[]');
+		let fortunes = plainFortunes;
 		const now = new Date();
 		const day = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);
 		const f = document.querySelector('[data-fortune]');
 		const fd = document.querySelector('[data-fortune-date]');
 		let fi = ((day * 7) % fortunes.length + fortunes.length) % fortunes.length;
+		const plainFi = fi;
 		const fno = document.querySelector('[data-fortune-no]');
 		const showFortune = () => {
 			if (f && fortunes.length) f.textContent = fortunes[fi];
@@ -436,15 +493,41 @@ const orionLines = [
 		};
 		showFortune();
 		if (fd) fd.textContent = `${now.getMonth() + 1}.${String(now.getDate()).padStart(2, '0')}`;
+		const flip = () => {
+			f?.classList.remove('flip');
+			void (f as HTMLElement | null)?.offsetWidth;
+			f?.classList.add('flip');
+		};
 		// 换一签：按顺序翻到下一句，纸签轻轻抬一下
 		document.querySelector('[data-fortune-again]')?.addEventListener('click', () => {
 			if (!fortunes.length) return;
 			fi = (fi + 1) % fortunes.length;
 			showFortune();
-			f?.classList.remove('flip');
-			void (f as HTMLElement | null)?.offsetWidth;
-			f?.classList.add('flip');
+			flip();
 		});
+		// on the rocks: cheers swaps in tonight's slip; leaving the mood puts the star slip back
+		const fTitle = document.querySelector<HTMLElement>('[data-fortune-title]');
+		const slipMode = (rocks: boolean) => {
+			if (!fortuneBox || (fortuneBox.dataset.fortuneMode === 'rocks') === rocks) return;
+			if (rocks) fortuneBox.dataset.fortuneMode = 'rocks';
+			else delete fortuneBox.dataset.fortuneMode;
+			fortunes = rocks ? rocksFortunes : plainFortunes;
+			fi = rocks ? (day % fortunes.length + fortunes.length) % fortunes.length : plainFi;
+			if (fTitle) fTitle.textContent = (rocks ? fTitle.dataset.rocks : fTitle.dataset.plain) ?? '';
+			showFortune();
+			flip();
+		};
+		const cheers = document.querySelector<HTMLElement>('[data-cheers]');
+		cheers?.addEventListener('click', () => {
+			if (fortuneBox?.dataset.fortuneMode === 'rocks') { fi = (fi + 1) % fortunes.length; showFortune(); flip(); }
+			else slipMode(true);
+			clink();
+			cheers.classList.remove('is-clinking');
+			void cheers.offsetWidth;
+			cheers.classList.add('is-clinking');
+		});
+		new MutationObserver(() => { if (root.dataset.mood !== 'rocks') slipMode(false); })
+			.observe(root, { attributes: true, attributeFilter: ['data-mood'] });
 
 		// 真实月相：按访客当天的日期算，夜空里画出这一天的月亮
 		const SYN = 29.530588853;
@@ -491,6 +574,7 @@ const orionLines = [
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 		const stage = document.querySelector<HTMLElement>('[data-stage]');
 		const bubble = document.querySelector<HTMLElement>('[data-bubble]');
+		const glass = document.querySelector<HTMLElement>('[data-rocks-glass]');
 		const glyphBox = document.querySelector<HTMLElement>('[data-glyphs]');
 		const GLYPHS = ['✦', '♪', '☆', '✦'];
 		const burst = (ev: MouseEvent) => {
@@ -514,7 +598,7 @@ const orionLines = [
 		};
 		let last = -1;
 		let hideTimer: number | undefined;
-		const say = (text: string) => {
+		const say = (text: string, ms = 3600) => {
 			if (!bubble) return;
 			bubble.textContent = text;
 			bubble.hidden = false;
@@ -522,7 +606,7 @@ const orionLines = [
 			void bubble.offsetWidth;
 			bubble.classList.add('pop');
 			clearTimeout(hideTimer);
-			hideTimer = window.setTimeout(() => { bubble.hidden = true; }, 3600);
+			hideTimer = window.setTimeout(() => { bubble.hidden = true; }, ms);
 		};
 		const replay = (el: Element, cls: string) => {
 			el.classList.remove(cls);
@@ -588,7 +672,7 @@ const orionLines = [
 				}
 				if (!greeted && timely) { greeted = true; say(timely); return; }
 				greeted = true;
-				const pool = lines[current()];
+				const pool: string[] = root.dataset.mood === 'rocks' && glass ? JSON.parse(glass.dataset.lines ?? '[]') : lines[current()];
 				let i = Math.floor(Math.random() * pool.length);
 				if (i === last) i = (i + 1) % pool.length;
 				last = i;
@@ -596,6 +680,38 @@ const orionLines = [
 			});
 		}
 		bindSoundToggles();
+
+		// on the rocks: the glass. Tap = more ice (the melt clock lives in SiteLayout);
+		// with sound on, four even taps near 150 BPM start a four-bar walking bass + JAM SESSION neon
+		const neon = document.querySelector<HTMLElement>('[data-rocks-neon]');
+		const taps: number[] = [];
+		let jamming = 0;
+		glass?.addEventListener('click', () => {
+			if (!reduce.matches) glass.animate([{ translate: '0 -5px' }, { translate: '0 2px' }, { translate: '0 0' }], { duration: 320, easing: 'ease-out' });
+			if (!soundOn()) return;
+			if (!jamming) clink();
+			const t = performance.now();
+			if (taps.length && t - taps[taps.length - 1] > 800) taps.length = 0;
+			taps.push(t);
+			if (taps.length < 4 || jamming) return;
+			const gaps = taps.slice(-4).map((v, i, a) => (i ? v - a[i - 1] : 0)).slice(1);
+			taps.length = 0;
+			const even = gaps.every((g) => g >= 300 && g <= 520) && Math.max(...gaps) - Math.min(...gaps) <= 150;
+			if (!even) return say(glass.dataset.miss ?? '');
+			const len = jam();
+			if (!len || !neon) return;
+			neon.dataset.jam = '';
+			say(glass.dataset.jamLine ?? '');
+			jamming = window.setTimeout(() => { delete neon.dataset.jam; jamming = 0; }, len * 1000 + 200);
+		});
+		window.addEventListener('moyo:ice', (e) => {
+			if ((e as CustomEvent<number>).detail === 4 && glass) say(glass.dataset.meltLine ?? '', 8000);
+		});
+		// coaster card's cheers button (in SiteLayout) rings here, where the sound module already is
+		window.addEventListener('moyo:cheers', () => {
+			clink();
+			[0, 2, 4, 6, 8].forEach((n, i) => pluck(DORIAN[n], 0.12 + i * 0.07, 0.07));
+		});
 
 		// 流星：只在几个时刻划过一次，平时静止（空闲零开销）
 		const meteor = document.querySelector<HTMLElement>('[data-meteor]');
@@ -1437,6 +1553,90 @@ const orionLines = [
 		transform: rotate(-12deg);
 	}
 
+	/* ── on the rocks night: neon sign, the glass, cheers ── */
+	.rocks-neon {
+		position: absolute;
+		top: -14px;
+		right: -10px;
+		z-index: 4;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		margin: 0;
+		padding: 6px 12px 5px;
+		border: 1.5px solid color-mix(in srgb, var(--rocks-red) 70%, transparent);
+		border-radius: 10px;
+		background: color-mix(in srgb, var(--paper) 82%, transparent);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--rocks-red) 14%, transparent), 0 0 22px color-mix(in srgb, var(--rocks-red) 30%, transparent);
+		font-family: var(--font-mono);
+		line-height: 1.25;
+		transform: rotate(4deg);
+		pointer-events: none;
+		animation: neon-breathe 3.2s ease-in-out infinite alternate;
+	}
+	.neon-main { color: #ff8da1; font-size: 0.86rem; letter-spacing: 0.08em; }
+	.neon-sub { color: #9cc0ff; font-size: 0.6rem; letter-spacing: 0.3em; }
+	.neon-sub::before { content: 'OPEN'; }
+	.rocks-neon[data-jam] { animation-duration: 0.4s; }
+	.rocks-neon[data-jam] .neon-sub { color: var(--rocks-amber); }
+	.rocks-neon[data-jam] .neon-sub::before { content: 'JAM SESSION'; }
+	@keyframes neon-breathe {
+		from { opacity: 0.78; }
+		to { opacity: 1; }
+	}
+	.stage.is-offscreen .rocks-neon { animation-play-state: paused; }
+
+	.rocks-cup {
+		position: absolute;
+		right: -18px;
+		bottom: 22%;
+		z-index: 4;
+		padding: 4px;
+		border: 0;
+		border-radius: 14px;
+		background: none;
+		cursor: pointer;
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+		transform: rotate(-4deg);
+	}
+	.rocks-cup svg { overflow: visible; }
+	.cup-glass { fill: color-mix(in srgb, var(--ink) 6%, transparent); stroke: color-mix(in srgb, var(--ink) 70%, transparent); stroke-width: 2; stroke-linejoin: round; }
+	.cup-liquor { fill: color-mix(in srgb, var(--rocks-amber) 75%, transparent); transition: opacity 0.6s ease; }
+	.ice { fill: rgba(236, 244, 255, 0.82); stroke: rgba(160, 196, 255, 0.9); stroke-width: 1.2; transition: opacity 0.8s ease, transform 0.8s ease; transform-box: fill-box; transform-origin: center; }
+	.rocks-cup[data-melt='1'] .ice-3,
+	.rocks-cup[data-melt='2'] .ice-3,
+	.rocks-cup[data-melt='3'] .ice-3,
+	.rocks-cup[data-melt='4'] .ice-3 { opacity: 0; }
+	.rocks-cup[data-melt='2'] .ice-2,
+	.rocks-cup[data-melt='3'] .ice-2,
+	.rocks-cup[data-melt='4'] .ice-2 { opacity: 0; }
+	.rocks-cup[data-melt='3'] .ice-1 { scale: 0.6; }
+	.rocks-cup[data-melt='4'] .ice-1 { opacity: 0; }
+	.rocks-cup[data-melt='4'] .cup-liquor { opacity: 0.55; }
+
+	.cheers {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 44px;
+		min-height: 40px;
+		margin-left: auto;
+		padding: 0 6px;
+		border: 1.5px dashed var(--line-strong);
+		border-radius: var(--radius-pill);
+		background: none;
+		color: var(--rocks-amber);
+		cursor: pointer;
+		touch-action: manipulation;
+	}
+	.cheers:hover { border-color: var(--rocks-amber); }
+	.cheers.is-clinking .cup-l { animation: clink-l 0.5s ease-out; }
+	.cheers.is-clinking .cup-r { animation: clink-r 0.5s ease-out; }
+	@keyframes clink-l { 40% { translate: 2px 0; } }
+	@keyframes clink-r { 40% { translate: -2px 0; } }
+	.fortune[data-fortune-mode='rocks'] .fortune-head { color: var(--rocks-amber); }
+
 	/* ── 响应式 ── */
 	@media (max-width: 860px) {
 		/* Phones: copy → portrait → fortune; title and upper portrait both in the first screen (DESIGN.md) */
@@ -1470,6 +1670,15 @@ const orionLines = [
 		}
 		.bubble {
 			left: 8px;
+		}
+		/* phones: keep the neon and the glass inside the frame (the page clips x-overflow) */
+		.rocks-neon {
+			right: 6px;
+			padding: 5px 10px 4px;
+		}
+		.neon-main { font-size: 0.78rem; }
+		.rocks-cup {
+			right: 4px;
 		}
 		.cards {
 			grid-template-columns: minmax(0, 1fr);

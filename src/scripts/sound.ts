@@ -119,3 +119,89 @@ export const bindSoundToggles = () => {
 	window.addEventListener('moyo:sound', sync);
 	sync();
 };
+
+// ── on the rocks (round 11): all synthesized in the browser, original material only ──
+const live = (): AudioContext | null => {
+	if (!soundOn()) return null;
+	try {
+		ctx ??= new AudioContext();
+		if (ctx.state === 'suspended') void ctx.resume();
+		return ctx;
+	} catch { return null; }
+};
+
+/** Ice against glass: two short high pings. */
+export const clink = (when = 0) => {
+	const c = live();
+	if (!c) return;
+	[[2680, 0, 0.11], [3890, 0.07, 0.075]].forEach(([f, dt, len]) => {
+		const t = c.currentTime + when + dt;
+		const o = c.createOscillator();
+		const g = c.createGain();
+		o.frequency.value = f;
+		g.gain.setValueAtTime(0.05, t);
+		g.gain.exponentialRampToValueAtTime(0.0005, t + len);
+		o.connect(g).connect(c.destination);
+		o.start(t);
+		o.stop(t + len + 0.02);
+	});
+};
+
+/** Soft brush tick (band-passed noise). */
+export const brush = (when = 0, gain = 0.05) => {
+	const c = live();
+	if (!c) return;
+	const n = Math.floor(c.sampleRate * 0.07);
+	const b = c.createBuffer(1, n, c.sampleRate);
+	const d = b.getChannelData(0);
+	for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2;
+	const s = c.createBufferSource();
+	s.buffer = b;
+	const bp = c.createBiquadFilter();
+	bp.type = 'bandpass';
+	bp.frequency.value = 3200;
+	const g = c.createGain();
+	g.gain.value = gain;
+	s.connect(bp).connect(g).connect(c.destination);
+	s.start(c.currentTime + when);
+};
+
+const bass = (c: AudioContext, f: number, t: number) => {
+	const o = c.createOscillator();
+	o.type = 'triangle';
+	o.frequency.value = f;
+	const lp = c.createBiquadFilter();
+	lp.type = 'lowpass';
+	lp.frequency.value = 900;
+	const g = c.createGain();
+	g.gain.setValueAtTime(0, t);
+	g.gain.linearRampToValueAtTime(0.13, t + 0.012);
+	g.gain.exponentialRampToValueAtTime(0.002, t + 0.38);
+	o.connect(lp).connect(g).connect(c.destination);
+	o.start(t);
+	o.stop(t + 0.42);
+};
+
+// An original four-bar walk in D Dorian: Dm9 | G13 | Cmaj9 | A7b9, 150 BPM
+const WALK = [73.42, 82.41, 87.31, 92.5, 98, 123.47, 146.83, 138.59, 130.81, 123.47, 110, 116.54, 110, 138.59, 164.81, 146.83];
+const COMP = [
+	[174.61, 220, 261.63, 329.63],
+	[174.61, 246.94, 329.63, 392],
+	[164.81, 246.94, 293.66, 392],
+	[196, 277.18, 349.23, 466.16],
+];
+export const BEAT = 0.4;
+/** Four bars of walking bass + chord stabs + brushes on 2 and 4. Returns its length in seconds. */
+export const jam = (): number => {
+	const c = live();
+	if (!c) return 0;
+	const t0 = c.currentTime + 0.05;
+	WALK.forEach((f, i) => {
+		bass(c, f, t0 + i * BEAT);
+		if (i % 2) brush(0.05 + i * BEAT, 0.035);
+	});
+	COMP.forEach((ch, bar) => {
+		for (const at of [0, 1.66]) ch.forEach((f, k) => pluck(f, 0.05 + (bar * 4 + at) * BEAT + k * 0.02, 0.06));
+	});
+	return WALK.length * BEAT;
+};
