@@ -24,6 +24,9 @@
   Cache-Control: public, max-age=3600, must-revalidate
 /oshi/*
   Cache-Control: public, max-age=3600, must-revalidate
+# 二期微醺模块（文件名不带哈希，只在微醺时加载）
+/rocks-extra.js
+  Cache-Control: public, max-age=3600, must-revalidate
 
 # pages.dev 预览/生产别名不进搜索引擎，只收录 moyo.moe
 https://:project.pages.dev/*

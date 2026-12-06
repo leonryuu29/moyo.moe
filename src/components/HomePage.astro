@@ -57,7 +57,10 @@ const T = en
 			rocksHead: "TONIGHT'S SLIP",
 			glassAria: 'A glass on the rocks: tap to add ice (with sound on, tap four even beats)',
 			cheersAria: 'Cheers: switch to tonight’s slip',
-			rocksLines: ['Shh, the ice is turning slowly in the glass.', 'Blue and red are dancing tonight.', 'Stuck on code? Listen to four bars of bass first.', 'One more ice cube, stay a little longer.'],
+			rocksLines: ['Shh, the ice is turning slowly in the glass.', 'Blue and red are dancing tonight.', 'Stuck on code? Listen to four bars of bass first.', 'One more ice cube, stay a little longer.', "The red star at Orion's upper left and the blue one at lower right look close tonight."],
+			sayWaltz: 'Blue and red, one waltz.',
+			sayPiano: 'The bar piano is open. Low keys call blue, high keys call red.',
+			pianoAria: 'Bar piano',
 			sayMiss: 'Follow the beat and try again?',
 			sayJam: 'Nice timing! This bass line is for you.',
 			sayMelt: 'The ice is gone. Another cube?',
@@ -95,7 +98,10 @@ const T = en
 			rocksHead: '今夜微醺签',
 			glassAria: '一杯加冰：点一下加冰（开声后跟着拍子连点四下）',
 			cheersAria: '碰杯：换成今夜微醺签',
-			rocksLines: ['嘘——冰块在杯子里慢慢转。', '蓝色和红色，今晚在跳舞呢。', '代码卡住了？先听四拍贝斯吧。', '加一块冰，再坐一会儿。'],
+			rocksLines: ['嘘——冰块在杯子里慢慢转。', '蓝色和红色，今晚在跳舞呢。', '代码卡住了？先听四拍贝斯吧。', '加一块冰，再坐一会儿。', '猎户座左上那颗红星和右下那颗蓝星，今晚靠得挺近呢。'],
+			sayWaltz: '蓝与红，跳一支华尔兹。',
+			sayPiano: '吧台小钢琴开张了：低音唤蓝，高音唤红。',
+			pianoAria: '吧台小钢琴',
 			sayMiss: '跟着拍子，再来一次？',
 			sayJam: '好拍子！这段贝斯送给你。',
 			sayMelt: '冰化完了，再加一块？',
@@ -338,12 +344,16 @@ const orionLines = [
 				</span>
 				<span class="glyphs" aria-hidden="true" data-glyphs></span>
 			</button>
+			<span class="waltz" data-waltz data-rocks-only data-line={T.sayWaltz} aria-hidden="true"><i class="wz-red"></i><i class="wz-blue"></i></span>
 			<p class="bubble" data-bubble role="status" aria-live="polite" hidden></p>
 			<figcaption class="stage-caption">
 				<span>{T.stageCaption}</span>
 				<span class="stage-hint"><span class="hint-plain">{T.stageHint}</span><span class="hint-sound">{T.stageHintSound}</span></span>
 				<button type="button" class="sound-chip" data-sound-toggle data-on={T.soundOn} data-off={T.soundOff} aria-pressed="false"><span data-sound-label>{T.soundOff}</span></button>
 			</figcaption>
+			<div class="piano" role="group" data-piano data-rocks-only hidden aria-label={T.pianoAria} data-line={T.sayPiano}>
+				{['D', 'F', 'G', 'A', 'C'].map((n, k) => <button type="button" class={`key key-${k}`} data-k={k} aria-label={n}>{n}</button>)}
+			</div>
 			<span class="vertical-note" aria-hidden="true">オリオンを見上げて</span>
 			<p class="rocks-neon" data-rocks-neon data-rocks-only aria-hidden="true"><span class="neon-main" lang="en">on the rocks</span><span class="neon-sub"></span></p>
 			<button type="button" class="rocks-cup" data-rocks-glass data-rocks-only data-melt="0" data-no-press aria-label={T.glassAria}
@@ -455,7 +465,7 @@ const orionLines = [
 	</dialog>
 	<script>
 		// 由 Astro 打包成外部模块（受 CSP 'self' 放行），星签数据经 data-fortunes 传入
-		import { DORIAN, bindSoundToggles, clink, jam, pluck, soundOn } from '../scripts/sound';
+		import { DORIAN, bass, bindSoundToggles, clink, jam, live, pluck, soundOn } from '../scripts/sound';
 		type Theme = 'day' | 'night';
 		const root = document.documentElement;
 		const mq = window.matchMedia('(prefers-color-scheme: dark)');
@@ -645,9 +655,12 @@ const orionLines = [
 		let greeted = false;
 		if (stage && bubble) {
 			stage.addEventListener('click', (ev) => {
-				if (soundOn()) {
-					const g = hitStar(ev);
-					const key = g?.dataset.o;
+				const g = hitStar(ev);
+				const key = g?.dataset.o;
+				// in the rocks night, Betelgeuse and Rigel answer even when muted (the waltz lives in rocks-extra)
+				const duet = root.dataset.mood === 'rocks' && (key === 'betelgeuse' || key === 'rigel');
+				if (g && key && duet) window.dispatchEvent(new CustomEvent('moyo:star', { detail: key }));
+				if (soundOn() || duet) {
 					if (g && key) {
 						pluck(NOTE[key]);
 						replay(g, 'ping');
@@ -702,8 +715,24 @@ const orionLines = [
 			if (!len || !neon) return;
 			neon.dataset.jam = '';
 			say(glass.dataset.jamLine ?? '');
+			window.dispatchEvent(new Event('moyo:jam'));
 			jamming = window.setTimeout(() => { delete neon.dataset.jam; jamming = 0; }, len * 1000 + 200);
 		});
+		// phase 2 (waltz + bar piano) is a separate chunk, fetched only once the night goes on the rocks
+		window.addEventListener('moyo:say', (e) => say((e as CustomEvent<string>).detail, 4200));
+		let extra = false;
+		const loadExtra = () => {
+			if (extra || root.dataset.mood !== 'rocks') return;
+			extra = true;
+			(window as unknown as { moyoSnd: object }).moyoSnd = { DORIAN, bass, live, pluck };
+			const js = document.createElement('script');
+			js.type = 'module';
+			js.src = '/rocks-extra.js';
+			js.onerror = () => { extra = false; js.remove(); };
+			document.head.append(js);
+		};
+		loadExtra();
+		new MutationObserver(loadExtra).observe(root, { attributes: true, attributeFilter: ['data-mood'] });
 		window.addEventListener('moyo:ice', (e) => {
 			if ((e as CustomEvent<number>).detail === 4 && glass) say(glass.dataset.meltLine ?? '', 8000);
 		});
@@ -1689,4 +1718,55 @@ const orionLines = [
 			padding: 22px 18px 16px;
 		}
 	}
+
+	/* on the rocks, phase 2: red-blue waltz orbs (one-shot WAAPI, translate/opacity only) */
+	.waltz {
+		position: absolute;
+		inset: 0;
+		z-index: 3;
+		pointer-events: none;
+	}
+	.waltz i {
+		position: absolute;
+		left: -18px;
+		top: -18px;
+		width: 36px;
+		height: 36px;
+		border-radius: 50%;
+		opacity: 0;
+	}
+	.wz-red { background: radial-gradient(closest-side, #fff 0 18%, rgba(255, 128, 146, 0.98) 34%, rgba(217, 59, 88, 0.6) 64%, rgba(24, 14, 36, 0.28) 86%, transparent); }
+	.wz-blue { background: radial-gradient(closest-side, #fff 0 18%, rgba(128, 170, 255, 0.98) 34%, rgba(59, 123, 232, 0.6) 64%, rgba(14, 18, 40, 0.28) 86%, transparent); }
+	:global([data-mood='rocks']) .orion-stars [data-o='betelgeuse'] .orion-halo { fill: rgba(217, 59, 88, 0.5); }
+	:global([data-mood='rocks']) .orion-stars [data-o='rigel'] .orion-halo { fill: rgba(59, 123, 232, 0.5); }
+
+	/* bar piano: five dashed coasters under the caption, unlocked by the four-beat jam */
+	.piano:not([hidden]) {
+		display: flex;
+		justify-content: center;
+		gap: 10px;
+		margin-top: 12px;
+		animation: piano-in 0.5s ease-out 1;
+	}
+	@keyframes piano-in {
+		from { opacity: 0; }
+	}
+	.key {
+		width: 44px;
+		height: 44px;
+		border: 1.5px dashed var(--rocks-amber, #e2953b);
+		border-radius: 50%;
+		background: var(--card);
+		color: var(--ink);
+		font-family: var(--font-mono);
+		font-size: 0.82rem;
+		cursor: pointer;
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+		transition: translate 0.12s ease-out;
+	}
+	.key-0, .key-1 { border-color: var(--rocks-blue, #3b7be8); }
+	.key-3, .key-4 { border-color: var(--rocks-red, #d93b58); }
+	.key:active { translate: 0 2px; }
+	.key:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 </style>

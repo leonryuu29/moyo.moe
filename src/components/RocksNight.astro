@@ -126,7 +126,8 @@ const T = {
 		position: absolute;
 		width: 52vmax;
 		height: 52vmax;
-		translate: calc(var(--px, 0) * var(--k)) calc(var(--py, 0) * var(--k));
+		/* bar-piano steps (phase 2) ride on their own variable, apart from the pointer's --px/--py */
+		translate: calc(var(--px, 0) * var(--k) + var(--st) * 5vw) calc(var(--py, 0) * var(--k) + var(--st) * 3vh);
 		transition: translate 1.6s cubic-bezier(0.25, 0.8, 0.3, 1);
 	}
 	.duet i {
@@ -137,8 +138,8 @@ const T = {
 		will-change: transform;
 		animation: waltz 14s ease-in-out infinite alternate;
 	}
-	.duet-red { top: 0; left: -4vmax; --k: 34vw; transition-duration: 1.4s; }
-	.duet-blue { bottom: -2vmax; right: -4vmax; --k: -30vw; transition-duration: 2s; }
+	.duet-red { top: 0; left: -4vmax; --k: 34vw; --st: var(--sr, 0); transition-duration: 1.4s; }
+	.duet-blue { bottom: -2vmax; right: -4vmax; --k: -30vw; --st: calc(var(--sb, 0) * -1); transition-duration: 2s; }
 	.duet-red i { background: radial-gradient(closest-side, rgba(217, 59, 88, 0.75), rgba(217, 59, 88, 0.18) 55%, transparent); }
 	.duet-blue i {
 		background: radial-gradient(closest-side, rgba(59, 123, 232, 0.75), rgba(59, 123, 232, 0.18) 55%, transparent);

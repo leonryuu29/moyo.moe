@@ -121,7 +121,7 @@ export const bindSoundToggles = () => {
 };
 
 // ── on the rocks (round 11): all synthesized in the browser, original material only ──
-const live = (): AudioContext | null => {
+export const live = (): AudioContext | null => {
 	if (!soundOn()) return null;
 	try {
 		ctx ??= new AudioContext();
@@ -166,7 +166,7 @@ export const brush = (when = 0, gain = 0.05) => {
 	s.start(c.currentTime + when);
 };
 
-const bass = (c: AudioContext, f: number, t: number) => {
+export const bass = (c: AudioContext, f: number, t: number) => {
 	const o = c.createOscillator();
 	o.type = 'triangle';
 	o.frequency.value = f;

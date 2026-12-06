@@ -28,3 +28,4 @@ pnpm-debug.log*
 
 # Gemini 出图草稿（验收后才转入 public/）
 /art-drafts/
+public/rocks-extra.js

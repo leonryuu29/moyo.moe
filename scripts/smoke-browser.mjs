@@ -420,6 +420,26 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 		if ((await page.locator('[data-rocks-neon]').getAttribute('data-jam')) === null) fail('150 BPM 均匀点四下没有触发四拍入场');
 		await page.clock.runFor(9000);
 		if ((await page.locator('[data-rocks-neon]').getAttribute('data-jam')) !== null) fail('四拍入场结束后霓虹牌没有恢复');
+		// phase 2: the jam unlocks the bar piano (5 pentatonic keys); low keys step the blue light, the middle key resets
+		const piano = page.locator('[data-piano]');
+		if (!(await piano.isVisible())) fail('四拍入场成功后没有解锁吧台小钢琴');
+		const keys = piano.locator('button');
+		if ((await keys.count()) !== 5) fail(`小钢琴应有 5 个键，实际 ${await keys.count()}`);
+		for (const b of await keys.all()) {
+			const r = await b.boundingBox();
+			if (!r || r.height < 40 || r.width < 40) fail(`小钢琴键触控区 ${r && Math.round(r.width)}×${r && Math.round(r.height)}，应 ≥ 40×40`);
+		}
+		const step = () => page.evaluate(() => { const s = getComputedStyle(document.querySelector('[data-rocks-amb]')); return [s.getPropertyValue('--sb').trim(), s.getPropertyValue('--sr').trim()]; });
+		await keys.nth(0).tap();
+		await keys.nth(0).tap();
+		const [sb] = await step();
+		if (!sb || sb === '0') fail(`按两下低音键，蓝光没有迈步（--sb=${sb}）`);
+		await keys.nth(4).tap();
+		if (!(await step())[1] || (await step())[1] === '0') fail('按高音键，红光没有迈步');
+		await keys.nth(2).tap();
+		if ((await step()).some((v) => v && v !== '0')) fail(`按中间键应让两团光回原位，实际 ${await step()}`);
+		await page.reload();
+		if (!(await page.locator('[data-piano]').isVisible())) fail('刷新后小钢琴没有保持解锁（本次会话内）');
 		// cheers on the fortune slip
 		const cheers = page.locator('[data-cheers]');
 		if (!(await cheers.isVisible())) fail('星签上没有碰杯小杯');
@@ -428,6 +448,40 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 		if ((await page.locator('[data-fortunes]').getAttribute('data-fortune-mode')) !== 'rocks') fail('碰杯后星签没有换成今夜微醺签');
 		if ((await page.locator('[data-fortune]').textContent()) === beforeText) fail('碰杯后星签文字没变');
 		await ctx.close();
+	}
+
+	// 5b. phase 2 waltz: Betelgeuse then Rigel (muted works too); the phase-2 chunk is only fetched inside the mood
+	{
+		const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop });
+		await ctx.addInitScript(() => { try { localStorage.setItem('moyo-theme', 'night'); localStorage.setItem('moyo-mood', 'rocks'); localStorage.setItem('moyo-sound', '0'); } catch {} });
+		const lazyReq = [];
+		ctx.on('request', (r) => { if (/rocks-extra/.test(r.url())) lazyReq.push(r.url()); });
+		const page = await open(ctx, '/', '[rocks waltz]');
+		await page.waitForTimeout(600);
+		if (!lazyReq.length) fail('进入 on the rocks 后没有加载二期模块');
+		if (await page.locator('[data-piano]').isVisible()) fail('没有四拍入场前，小钢琴不应出现');
+		await page.locator('[data-stage]').scrollIntoViewIfNeeded();
+		const center = (k) => page.locator(`[data-o="${k}"]`).evaluate((g) => { const r = g.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+		const b = await center('betelgeuse');
+		await page.mouse.click(b.x, b.y);
+		const r = await center('rigel');
+		await page.mouse.click(r.x, r.y);
+		const waltz = page.locator('[data-waltz]');
+		if ((await waltz.getAttribute('data-on')) === null) fail('先点参宿四再点参宿七，没有跳起华尔兹');
+		const bubbleText = await page.locator('[data-bubble]').textContent();
+		if (!/华尔兹|waltz/i.test(bubbleText ?? '')) fail(`华尔兹时 moyo 应说话，实际「${bubbleText}」`);
+		await page.waitForTimeout(8000);
+		if ((await waltz.getAttribute('data-on')) !== null) fail('华尔兹结束后没有收场');
+		if ((await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target?.closest?.('[data-waltz]')).length))) fail('华尔兹结束后仍有动画在跑');
+		await ctx.close();
+		// day / night: the phase-2 chunk is never requested
+		const plain = await browser.newContext({ viewport: VIEWPORTS.desktop });
+		const plainReq = [];
+		plain.on('request', (q) => { if (/rocks-extra/.test(q.url())) plainReq.push(q.url()); });
+		const p2 = await open(plain, '/', '[rocks waltz plain]');
+		await p2.waitForTimeout(600);
+		if (plainReq.length) fail('普通星夜也加载了二期模块');
+		await plain.close();
 	}
 
 	// 6. coaster homage card (footer, every page), keyboard + Esc + focus return

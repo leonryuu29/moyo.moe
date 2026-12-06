@@ -266,13 +266,26 @@ for (const [col, ids] of [['works', works], ['logs', logs]]) {
 	}
 	for (const url of homes) {
 		if (!page(url).includes('nicovideo.jp/watch/sm23954284')) fail(`${url} 杯垫卡缺少原曲外链`);
-		for (const k of ['data-rocks-glass', 'data-cheers']) if (!page(url).includes(k)) fail(`${url} 缺少 ${k}`);
+		for (const k of ['data-rocks-glass', 'data-cheers', 'data-piano', 'data-waltz']) if (!page(url).includes(k)) fail(`${url} 缺少 ${k}`);
 	}
 	const media = [...walk(dist)].filter((p) => /\.(mp3|ogg|wav|m4a|aac|flac|mp4|webm)$/i.test(p));
 	if (media.length) fail(`dist 里有音视频文件：${media.map((p) => relative(dist, p)).join(', ')}`);
 	// JS budget: all bundled chunks + the home page's inline module scripts; baseline bf2cd3e = 15202 + 5790 bytes
 	const astroDir = join(dist, '_astro');
-	const ext = readdirSync(astroDir).filter((f) => f.endsWith('.js')).reduce((s, f) => s + statSync(join(astroDir, f)).size, 0);
+	const chunks = readdirSync(astroDir).filter((f) => f.endsWith('.js'));
+	// phase 2 (waltz + bar piano) is /rocks-extra.js, built on its own and added as a module <script> only inside the mood:
+	// not counted in the eager budget, never referenced by a page's HTML, and has its own 2.5 KB budget
+	const lazyPath = join(dist, 'rocks-extra.js');
+	if (chunks.some((f) => f.startsWith('rocks-extra'))) fail('rocks-extra 不应被 Vite 打进 _astro（会带上 preload 助手）');
+	if (!existsSync(lazyPath)) fail('缺少二期懒加载模块 /rocks-extra.js');
+	else {
+		const size = statSync(lazyPath).size;
+		if (size > 2560) fail(`rocks-extra.js ${size} 字节，超过 2.5 KB`);
+		if (/^\s*import[\s{]/m.test(readFileSync(lazyPath, 'utf8'))) fail('rocks-extra.js 不应有 import（音色由首页经 window.moyoSnd 传入）');
+		for (const [url, html] of pages) if (html.includes('rocks-extra')) fail(`${url} 的 HTML 直接引用了懒加载模块`);
+		console.log(`  JS：二期懒加载 rocks-extra.js ${size} 字节`);
+	}
+	const ext = chunks.reduce((s, f) => s + statSync(join(astroDir, f)).size, 0);
 	const inline = [...page('/').matchAll(/<script type="module"[^>]*>([\s\S]*?)<\/script>/g)].reduce((s, m) => s + m[1].length, 0);
 	const BASE_JS = 15202 + 5790;
 	if (ext + inline - BASE_JS > 6 * 1024) fail(`新增 JS ${ext + inline - BASE_JS} 字节，超过 6 KB 预算`);

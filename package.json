@@ -7,7 +7,8 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "prebuild": "node scripts/check-content.mjs && node scripts/check-fonts.mjs",
+    "prebuild": "node scripts/check-content.mjs && node scripts/check-fonts.mjs && node scripts/build-extra.mjs",
+    "predev": "node scripts/build-extra.mjs",
     "studio": "node scripts/studio.mjs",
     "build": "astro build",
     "preview": "astro preview",
@@ -21,6 +22,7 @@
     "astro": "^7.4.14"
   },
   "devDependencies": {
-    "playwright": "^1.65.2"
+    "playwright": "^1.65.2",
+    "rolldown": "1.3.4"
   }
 }
