@@ -2,7 +2,7 @@
 	"profile": {
 		"tagline": {
 			"zh": "Developer、调歌姬、弹吉他，打 maimai 内屏，入东方第 6 年",
-			"en": "Developer, CeVIO tuner and guitarist; maimai touch-screen player, six years into Touhou"
+			"en": "Developer, vocal-synth tuner, guitarist; maimai touch-screen player, six years into Touhou"
 		},
 		"facts": [
 			{
@@ -31,8 +31,8 @@
 					"en": "Study"
 				},
 				"v": {
-					"zh": "HSBI · 软件工程/计算机科学 ·  双学位 · 2027 年本科毕业",
-					"en": "BSc Software Engineering · HSBI · graduating 2027"
+					"zh": "HSBI · 软件工程/计算机科学 · 双学位 · 2027 年本科毕业",
+					"en": "HSBI · Software Engineering / Computer Science · dual degree · BSc, graduating 2027"
 				}
 			},
 			{
@@ -74,7 +74,7 @@
 				},
 				"level": {
 					"zh": "CET-6 · 备考 IELTS中",
-					"en": "CET-6 · preparing IELTS"
+					"en": "CET-6 · preparing for IELTS"
 				}
 			},
 			{
@@ -179,8 +179,8 @@
 			"when": "2025",
 			"kind": "mile",
 			"title": {
-				"zh": "学业奖学金 ·第二年 年级前 5%",
-				"en": "Academic scholarship · top 5%"
+				"zh": "学业奖学金 · 第二年 · 年级前 5%",
+				"en": "Academic scholarship · Year 2 · top 5% of the cohort"
 			}
 		},
 		{
@@ -233,7 +233,7 @@
 			"name": "結月ゆかり",
 			"sub": {
 				"zh": "缘兔宝宝w",
-				"en": "The desktop pet is for her"
+				"en": "My sweet Yukari bunny~"
 			},
 			"avatar": "/oshi/yukari-av.webp",
 			"img": "/oshi/yukari.webp",
@@ -259,7 +259,7 @@
 			"name": "リュー・リオン",
 			"sub": {
 				"zh": "《地错》的「疾风」，我挚爱的妖精小姐w",
-				"en": "DanMachi's \"Gale Wind\", my favorite elf"
+				"en": "DanMachi's \"Gale Wind\" — my beloved elf~"
 			},
 			"avatar": "/oshi/ryu-av.webp",
 			"img": "/oshi/ryu.webp",
@@ -271,7 +271,7 @@
 			"name": "明透",
 			"sub": {
 				"zh": "神椿家的歌姬，声音像水一样透明",
-				"en": "KAMITSUBAKI's singer with a voice clear as morning"
+				"en": "KAMITSUBAKI's songstress, with a voice as clear as water"
 			},
 			"avatar": "/oshi/asu-av.webp",
 			"img": "/oshi/asu.webp",
@@ -283,7 +283,7 @@
 			"name": "露崎まひる",
 			"sub": {
 				"zh": "我的小太阳",
-				"en": "The little sun of Revue Starlight"
+				"en": "My little sun"
 			},
 			"avatar": "/oshi/mahiru-av.webp",
 			"img": "/oshi/mahiru.webp",
