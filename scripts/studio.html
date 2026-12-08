@@ -3,50 +3,69 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>moyo 文案编辑器</title>
+<title>moyo 管理台</title>
+<link rel="icon" href="data:," />
 <style>
-	:root { --bg: #1b1530; --card: #261d40; --ink: #f1eafc; --ink2: #c9bfe0; --ink3: #9a8fb8; --line: #3d3160; --link: #f39ac0; --ok: #8fd6a6; --bad: #ff8f8f; }
+	:root { --bg: #1b1530; --card: #261d40; --ink: #f1eafc; --ink2: #c9bfe0; --ink3: #9a8fb8; --line: #3d3160; --link: #f39ac0; --ok: #8fd6a6; --bad: #ff8f8f; --warn: #f5c97a; }
 	* { box-sizing: border-box; }
 	body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 system-ui, "Microsoft YaHei", sans-serif; }
-	header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 20px; background: #140f26; border-bottom: 1px solid var(--line); }
+	header { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 20px; background: #140f26; border-bottom: 1px solid var(--line); }
 	header h1 { margin: 0 12px 0 0; font-size: 1.05rem; }
 	nav { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
 	nav button, .btn { border: 1px solid var(--line); background: var(--card); color: var(--ink2); border-radius: 999px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: 0.88rem; }
-	nav button[aria-current="true"] { border-color: var(--link); color: var(--link); }
-	.save { background: var(--link); color: #1b1530; border: 0; border-radius: 6px; padding: 7px 18px; font-weight: 700; cursor: pointer; }
-	.save:disabled { opacity: 0.5; cursor: default; }
-	#status { width: 100%; font-size: 0.88rem; white-space: pre-wrap; }
-	#status.ok { color: var(--ok); } #status.bad { color: var(--bad); }
-	main { max-width: 980px; margin: 0 auto; padding: 20px; }
-	.hint { color: var(--ink3); font-size: 0.85rem; margin: 0 0 16px; }
+	nav button[aria-current="true"], .btn.on { border-color: var(--link); color: var(--link); }
+	.badge { display: inline-block; min-width: 1.4em; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--warn); color: #1b1530; font-size: 0.72rem; font-weight: 700; text-align: center; }
+	.save { background: var(--link); color: #1b1530; border: 0; border-radius: 6px; padding: 7px 18px; font: inherit; font-weight: 700; cursor: pointer; }
+	.save:disabled { opacity: 0.45; cursor: default; }
+	.danger { border-color: #6b3348; color: var(--bad); }
+	#status { width: 100%; font-size: 0.88rem; white-space: pre-wrap; min-height: 1.4em; }
+	.ok { color: var(--ok); } .bad { color: var(--bad); } .warn { color: var(--warn); }
+	main { max-width: 1180px; margin: 0 auto; padding: 18px 20px 60px; }
+	.hint { color: var(--ink3); font-size: 0.85rem; margin: 0 0 14px; }
+	.split { display: grid; grid-template-columns: 280px 1fr; gap: 18px; align-items: start; }
+	.list { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 90px; max-height: calc(100vh - 110px); overflow: auto; }
+	.list button.row { text-align: left; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 8px; padding: 8px 10px; cursor: pointer; font: inherit; }
+	.list button.row[aria-current="true"] { border-color: var(--link); }
+	.row small { display: block; color: var(--ink3); font-size: 0.78rem; }
+	.tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; font-size: 0.72rem; background: #3a2f5a; color: var(--warn); }
 	.item { position: relative; margin: 0 0 14px; padding: 14px 14px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+	.item.stale { border-color: var(--warn); }
 	.item > .tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
 	.tools button { border: 1px solid var(--line); background: transparent; color: var(--ink3); border-radius: 4px; padding: 0 7px; cursor: pointer; }
 	.tools button:hover { color: var(--link); border-color: var(--link); }
 	.field { margin: 0 0 10px; }
 	.field > label, .group > .glabel { display: block; font-size: 0.8rem; color: var(--ink3); margin-bottom: 3px; }
+	.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 	.bi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 	.bi span { font-size: 0.72rem; color: var(--ink3); }
-	textarea, input { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: #1f1836; color: var(--ink); font: inherit; resize: vertical; }
+	.bi.stale { padding: 6px; border: 1px dashed var(--warn); border-radius: 6px; }
+	.stalebar { display: flex; gap: 8px; align-items: center; font-size: 0.78rem; color: var(--warn); margin-bottom: 4px; }
+	.stalebar button { font-size: 0.75rem; padding: 0 8px; }
+	textarea, input, select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: #1f1836; color: var(--ink); font: inherit; resize: vertical; }
+	input[type="checkbox"] { width: auto; }
+	textarea.body { min-height: 40vh; font-family: ui-monospace, "Cascadia Code", Consolas, "Microsoft YaHei", monospace; font-size: 0.92rem; line-height: 1.7; }
 	textarea:focus, input:focus { outline: 2px solid var(--link); outline-offset: 0; }
 	.group { margin: 0 0 10px; padding-left: 10px; border-left: 2px solid var(--line); }
-	.add { margin-top: 2px; }
+	.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0 14px; }
+	.count { color: var(--ink3); font-size: 0.82rem; }
 	.dirty::after { content: " ●"; color: var(--link); }
-	@media (max-width: 640px) { .bi { grid-template-columns: 1fr; } }
+	.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 14px 0; }
+	.steps div { padding: 8px; border: 1px solid var(--line); border-radius: 6px; text-align: center; font-size: 0.85rem; color: var(--ink3); }
+	.steps .run { border-color: var(--link); color: var(--link); } .steps .done { border-color: var(--ok); color: var(--ok); } .steps .fail { border-color: var(--bad); color: var(--bad); }
+	pre { white-space: pre-wrap; background: #140f26; border: 1px solid var(--line); border-radius: 6px; padding: 10px; font-size: 0.8rem; max-height: 40vh; overflow: auto; }
+	ul.sum { margin: 6px 0 12px; padding-left: 20px; }
+	@media (max-width: 760px) { .split, .grid2, .bi { grid-template-columns: 1fr; } .list { position: static; max-height: none; } }
 </style>
 </head>
 <body>
 <header>
-	<h1 id="title">moyo 文案编辑器</h1>
-	<nav id="tabs"></nav>
-	<button class="save" id="save" disabled>保存</button>
+	<h1 id="title">moyo 管理台</h1>
+	<nav id="sections"></nav>
 	<div id="status">载入中…</div>
 </header>
-<main>
-	<p class="hint">左边中文、右边英文，两边都要填。「+ 添加」会复制最后一条当模板。保存时会检查格式、并自动更新字体（新字不会变方块）。改完另开终端 <code>npm run dev</code> 预览，满意了再提交推送。</p>
-	<div id="panel"></div>
-</main>
+<main id="main"></main>
 <script>
+const SECTIONS = [['logs', '日志'], ['works', '作品'], ['updates', '最近更新'], ['links', '链接'], ['content', '文案'], ['publish', '发布']];
 const NAMES = {
 	profile: '名片', tagline: '签名', facts: '名片条目', k: '项目', v: '内容', languages: '语言', name: '名称', level: '水平',
 	nowUpdated: '「最近」更新于', now: '最近', label: '标签', text: '内容',
@@ -54,86 +73,341 @@ const NAMES = {
 	oshi: '推し', sub: '一句话', avatar: '头像（public/oshi/ 下）', credit: '图片出处（© 版权方）', traits: '属性', tags: '标签', id: 'ID（英文，不要重复）',
 	album: '相册', src: '图片路径（放在 public/ 下）', w: '宽', h: '高', meta: '副标题',
 	skills: '能力星图', c: '星座（codex / machina / lyra / ludus）', mag: '星等（1 最亮 – 4）', short: '星图上的短名', evidence: '证据票根', url: '链接',
-	artIndex: '作品 · B站', hardcoreIndex: '作品 · GitHub', img: '图片',
+	artIndex: '作品 · B站', hardcoreIndex: '作品 · GitHub', img: '图片', order: '排序（数字小的在前）', date: '时间',
 };
-const TABS = ['profile', 'now', 'story', 'oshi', 'traits', 'album', 'artIndex', 'hardcoreIndex', 'skills'];
-let data = null, tab = 'profile', dirty = false;
-const $ = (s) => document.querySelector(s);
-const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); for (const k of kids) if (k) e.append(k); return e; };
-const isL = (v) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 2 && 'zh' in v && 'en' in v;
-const mark = () => { dirty = true; $('#save').disabled = false; $('#title').classList.add('dirty'); status(''); };
-const status = (msg, cls = '') => { const s = $('#status'); s.textContent = msg; s.className = cls; };
-// 新条目：复制模板，把文字清空
-const blank = (v) => Array.isArray(v) ? [] : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blank(x)])) : typeof v === 'string' ? '' : v;
+const CONTENT_TABS = ['profile', 'now', 'story', 'oshi', 'traits', 'album', 'artIndex', 'hardcoreIndex', 'skills'];
+const KIND = { logs: { one: '日志', second: ['tag', '标签（比如 SITE、ART、LIFE）'] }, works: { one: '作品', second: ['status', '状态（比如 制作中 · v0.4）'] } };
 
+const S = { section: 'logs', dirty: false, stale: [], entries: {}, cur: null, lists: {}, content: null, ctab: 'profile', onlyStale: false };
+const $ = (s) => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); for (const k of kids) if (k != null && k !== false) e.append(k); return e; };
+const status = (msg, cls = '') => { const s = $('#status'); s.textContent = msg; s.className = cls; };
+const setDirty = (v) => { S.dirty = v; $('#title').classList.toggle('dirty', v); const b = document.querySelector('[data-save]'); if (b) b.disabled = !v; };
+const leaveOk = () => !S.dirty || confirm('还有没保存的改动，确定不要了？');
+const api = async (path, method = 'GET', body) => {
+	const r = await fetch(path, { method, headers: method === 'GET' ? {} : { 'content-type': 'application/json', 'x-studio': '1' }, body: body === undefined ? undefined : JSON.stringify(body) });
+	const j = await r.json().catch(() => ({}));
+	return { ok: r.ok, status: r.status, j };
+};
+const fontsNote = (f) => !f ? '' : f.ok ? `（${f.msg}）` : `，但字体没更新：${f.msg}`;
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const slugify = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const words = (t) => (t.match(/[぀-ヿ㐀-鿿]/g) ?? []).length + (t.replace(/[぀-ヿ㐀-鿿]/g, ' ').match(/[A-Za-z0-9]+/g) ?? []).length;
+
+function drawNav() {
+	const nav = $('#sections'); nav.replaceChildren();
+	for (const [id, label] of SECTIONS) {
+		const b = el('button', { type: 'button' }, label, id === 'content' && S.stale.length ? el('span', { className: 'badge', title: '英文待更新', textContent: S.stale.length }) : null);
+		b.setAttribute('aria-current', String(id === S.section));
+		b.onclick = () => { if (id !== S.section && leaveOk()) { setDirty(false); S.section = id; S.cur = null; show(); } };
+		nav.append(b);
+	}
+}
+async function show() {
+	drawNav(); status('');
+	const main = $('#main'); main.replaceChildren();
+	try {
+		if (KIND[S.section]) await showEntries(main, S.section);
+		else if (S.section === 'updates' || S.section === 'links') await showList(main, S.section);
+		else if (S.section === 'content') await showContent(main);
+		else await showPublish(main);
+	} catch (e) { status(`载入失败：${e.message}`, 'bad'); }
+}
+
+/* ---------- 日志 / 作品 ---------- */
+async function showEntries(main, kind) {
+	const { j } = await api(`/api/entries/${kind}`);
+	S.entries[kind] = j;
+	const k = KIND[kind];
+	const list = el('div', { className: 'list' });
+	const add = el('button', { type: 'button', className: 'btn', textContent: `+ 新建${k.one}` });
+	add.onclick = () => { if (leaveOk()) { S.cur = { isNew: true, slug: '', slugTouched: false, data: { title: '', [k.second[0]]: '', date: today(), summary: '', draft: true, ...(kind === 'works' ? { tags: [] } : {}) }, body: '' }; setDirty(false); show(); } };
+	list.append(add);
+	for (const e of j) {
+		const b = el('button', { type: 'button', className: 'row' }, e.data.title || e.slug, e.data.draft ? el('span', { className: 'tag', textContent: '草稿' }) : null, el('small', { textContent: `${e.data.date} · ${e.slug}` }));
+		b.setAttribute('aria-current', String(S.cur?.slug === e.slug && !S.cur.isNew));
+		b.onclick = () => { if (leaveOk()) { S.cur = { slug: e.slug, newSlug: e.slug, data: structuredClone(e.data), body: e.body }; setDirty(false); show(); } };
+		list.append(b);
+	}
+	const right = el('div');
+	if (!S.cur) right.append(el('p', { className: 'hint', textContent: `左边点一篇来改，或者「+ 新建${k.one}」。新建默认是草稿，勾掉「草稿」再发布，访客才看得到。` }));
+	else right.append(entryEditor(kind));
+	main.append(el('div', { className: 'split' }, list, right));
+}
+function entryEditor(kind) {
+	const k = KIND[kind], cur = S.cur, d = cur.data;
+	const inp = (key, label, opts = {}) => {
+		const e = opts.long ? el('textarea', { value: d[key] ?? '', rows: 2 }) : el('input', { type: 'text', value: d[key] ?? '' });
+		e.addEventListener('input', () => { d[key] = e.value; setDirty(true); opts.after?.(); });
+		return el('div', { className: 'field' }, el('label', { textContent: label }), e);
+	};
+	const slugInput = el('input', { type: 'text', value: cur.isNew ? cur.slug : cur.newSlug, placeholder: 'on-the-rocks' });
+	const suggest = () => { if (cur.isNew && !cur.slugTouched) { cur.slug = slugify(d.title) || d.date; slugInput.value = cur.slug; } };
+	slugInput.addEventListener('input', () => { cur.slugTouched = true; if (cur.isNew) cur.slug = slugInput.value; else cur.newSlug = slugInput.value; setDirty(true); });
+	if (cur.isNew) suggest();
+	const draft = el('input', { type: 'checkbox', checked: !!d.draft });
+	draft.addEventListener('change', () => { d.draft = draft.checked; setDirty(true); });
+	const tags = kind === 'works' ? (() => {
+		const e = el('input', { type: 'text', value: (d.tags ?? []).join(', '), placeholder: 'Electron, Three.js' });
+		e.addEventListener('input', () => { d.tags = e.value.split(/[,，]/).map((s) => s.trim()).filter(Boolean); setDirty(true); });
+		return el('div', { className: 'field' }, el('label', { textContent: '标签（逗号隔开）' }), e);
+	})() : null;
+	const body = el('textarea', { className: 'body', value: cur.body, placeholder: '正文用 Markdown：## 小标题、- 列表、> 引用、![说明](/图片路径)' });
+	const count = el('span', { className: 'count' });
+	const recount = () => { count.textContent = `约 ${words(body.value)} 字`; };
+	body.addEventListener('input', () => { cur.body = body.value; setDirty(true); recount(); });
+	recount();
+	const save = el('button', { type: 'button', className: 'save', textContent: '保存（Ctrl+S）', disabled: !S.dirty });
+	save.dataset.save = '1';
+	save.onclick = () => saveEntry(kind);
+	const del = cur.isNew ? null : el('button', { type: 'button', className: 'btn danger', textContent: '删除' });
+	if (del) del.onclick = async () => {
+		if (!confirm(`删除《${d.title}》？文件会挪到 .studio-trash/，需要时还能找回。`)) return;
+		const r = await api(`/api/entries/${kind}/${cur.slug}`, 'DELETE');
+		if (!r.ok) return status(`没删掉：${(r.j.errors ?? []).join('；')}`, 'bad');
+		S.cur = null; setDirty(false); await show(); status('✓ 已删除（在 .studio-trash/ 里）', 'ok');
+	};
+	return el('div', {},
+		el('div', { className: 'grid2' }, inp('title', '标题', { after: suggest }), inp(k.second[0], k.second[1])),
+		el('div', { className: 'grid2' }, inp('date', '日期（2026-12-08）', { after: suggest }), el('div', { className: 'field' }, el('label', { textContent: '文件名（小写英文、数字、短横线；也是网址的一部分）' }), slugInput)),
+		inp('summary', '摘要（列表里显示的一句话，可以不填）', { long: true }),
+		tags,
+		el('label', { className: 'field', style: 'display:flex;gap:8px;align-items:center' }, draft, '草稿（勾着 = 只有你能看到，访客看不到）'),
+		el('div', { className: 'bar' }, save, count, del),
+		body);
+}
+async function saveEntry(kind) {
+	const cur = S.cur;
+	if (!S.dirty) return;
+	const slug = cur.slug;
+	const payload = { data: cur.data, body: cur.body, ...(cur.isNew ? { create: true } : cur.newSlug !== cur.slug ? { rename: cur.newSlug } : {}) };
+	status('保存中…');
+	const r = await api(`/api/entries/${kind}/${encodeURIComponent(slug || '-')}`, 'PUT', payload);
+	if (!r.ok) return status(`没保存，先改这些：\n- ${(r.j.errors ?? ['未知错误']).join('\n- ')}`, 'bad');
+	S.cur = { slug: r.j.slug, newSlug: r.j.slug, data: cur.data, body: cur.body };
+	setDirty(false); await show();
+	status(`✓ 已保存${fontsNote(r.j.fonts)}`, r.j.fonts?.ok === false ? 'warn' : 'ok');
+}
+
+/* ---------- 最近更新 / 链接 ---------- */
+const LIST_FIELDS = {
+	updates: [['id', 'ID（英文，不要重复）'], ['date', '时间（2026-12-08T10:00:00Z）'], ['text', '内容', true]],
+	links: [['id', 'ID（英文，不要重复）'], ['label', '名称'], ['meta', '副标题'], ['url', '链接（https:// 开头）'], ['order', '排序（数字小的在前）']],
+};
+async function showList(main, name) {
+	if (!S.lists[name] || !S.dirty) S.lists[name] = (await api(`/api/lists/${name}`)).j;
+	const list = S.lists[name];
+	const save = el('button', { type: 'button', className: 'save', textContent: '保存（Ctrl+S）', disabled: !S.dirty });
+	save.dataset.save = '1';
+	save.onclick = () => saveList(name);
+	const add = el('button', { type: 'button', className: 'btn', textContent: name === 'updates' ? '+ 新的一条（加在最上面）' : '+ 添加链接' });
+	add.onclick = () => {
+		if (name === 'updates') {
+			const d = new Date(), base = `u-${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+			let id = base; for (let i = 0; list.some((x) => x.id === id); i++) id = base + 'abcdefghijklmnopqrstuvwxyz'[i];
+			list.unshift({ id, date: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), text: '' });
+		} else list.push({ id: '', label: '', meta: '', url: 'https://', order: Math.max(0, ...list.map((x) => x.order ?? 0)) + 1 });
+		setDirty(true); show();
+	};
+	main.append(el('p', { className: 'hint', textContent: name === 'updates' ? '首页「最近更新」时间线，最新的放最上面。' : '首页的外部链接，按排序数字从小到大显示。' }), el('div', { className: 'bar' }, add, save));
+	list.forEach((item, i) => {
+		const tools = el('div', { className: 'tools' });
+		const mk = (txt, title, fn) => { const b = el('button', { type: 'button', textContent: txt, title }); b.onclick = () => { if (fn() !== false) { setDirty(true); show(); } }; tools.append(b); };
+		mk('↑', '上移', () => { if (i > 0) [list[i - 1], list[i]] = [list[i], list[i - 1]]; });
+		mk('↓', '下移', () => { if (i < list.length - 1) [list[i + 1], list[i]] = [list[i], list[i + 1]]; });
+		mk('✕', '删除', () => { if (!confirm('删除这一条？')) return false; list.splice(i, 1); });
+		const card = el('div', { className: 'item' }, tools);
+		for (const [key, label, long] of LIST_FIELDS[name]) {
+			const isNum = key === 'order';
+			const e = long ? el('textarea', { value: item[key] ?? '', rows: 2 }) : el('input', { type: isNum ? 'number' : 'text', value: item[key] ?? '' });
+			e.addEventListener('input', () => { item[key] = isNum ? Number(e.value) : e.value; setDirty(true); });
+			card.append(el('div', { className: 'field' }, el('label', { textContent: label }), e));
+		}
+		main.append(card);
+	});
+}
+async function saveList(name) {
+	if (!S.dirty) return;
+	const list = S.lists[name].map((x) => { const y = { ...x }; if (y.url === '' || y.url === 'https://') delete y.url; return y; });
+	status('保存中…');
+	const r = await api(`/api/lists/${name}`, 'PUT', list);
+	if (!r.ok) return status(`没保存，先改这些：\n- ${(r.j.errors ?? ['未知错误']).join('\n- ')}`, 'bad');
+	setDirty(false); S.lists[name] = null; await show();
+	status(`✓ 已保存${fontsNote(r.j.fonts)}`, r.j.fonts?.ok === false ? 'warn' : 'ok');
+}
+
+/* ---------- 文案（content.json） ---------- */
+const isL = (v) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 2 && 'zh' in v && 'en' in v;
+const keyOf = (x, i) => typeof x?.id === 'string' ? x.id : typeof x?.name === 'string' ? x.name : String(i);
+const blank = (v) => Array.isArray(v) ? [] : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blank(x)])) : typeof v === 'string' ? '' : v;
+function flat(v, path, out) {
+	if (isL(v)) out.push([path, v]);
+	else if (Array.isArray(v)) v.forEach((x, i) => flat(x, `${path}.${keyOf(x, i)}`, out));
+	else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) flat(x, path ? `${path}.${k}` : k, out);
+	return out;
+}
+const staleIn = (tab) => S.stale.filter((p) => p === tab || p.startsWith(`${tab}.`)).length;
+async function ignoreStale(path) {
+	const next = S.stale.filter((p) => p !== path);
+	const r = await api('/api/stale', 'PUT', next);
+	if (!r.ok) return status('没改成功', 'bad');
+	S.stale = next; show(); status('✓ 已标记「英文无需改」', 'ok');
+}
 function input(value, onChange, long) {
 	const e = long ? el('textarea', { rows: Math.min(6, Math.max(1, Math.ceil(String(value).length / 38))) }) : el('input', { type: typeof value === 'number' ? 'number' : 'text' });
 	e.value = value;
-	e.addEventListener('input', () => { onChange(typeof value === 'number' ? Number(e.value) : e.value); mark(); });
+	e.addEventListener('input', () => { onChange(typeof value === 'number' ? Number(e.value) : e.value); setDirty(true); });
 	return e;
 }
-function render(value, set, key) {
-	if (isL(value)) {
-		const bi = el('div', { className: 'bi' });
-		for (const lang of ['zh', 'en']) bi.append(el('div', {}, el('span', { textContent: lang === 'zh' ? '中文' : 'English' }), input(value[lang], (x) => { value[lang] = x; }, true)));
-		return bi;
-	}
+function bilingual(value, path) {
+	const bi = el('div', { className: 'bi' });
+	for (const lang of ['zh', 'en']) bi.append(el('div', {}, el('span', { textContent: lang === 'zh' ? '中文' : 'English' }), input(value[lang], (x) => { value[lang] = x; }, true)));
+	if (!S.stale.includes(path)) return bi;
+	bi.classList.add('stale');
+	const ign = el('button', { type: 'button', className: 'btn', textContent: '英文无需改' });
+	ign.onclick = () => ignoreStale(path);
+	return el('div', {}, el('div', { className: 'stalebar' }, '⚠ 中文改过，英文还没跟上', ign), bi);
+}
+function render(value, set, path) {
+	if (isL(value)) return bilingual(value, path);
 	if (Array.isArray(value)) {
 		const box = el('div');
 		value.forEach((item, i) => {
 			const tools = el('div', { className: 'tools' });
-			const mk = (txt, title, fn) => { const b = el('button', { type: 'button', textContent: txt, title }); b.onclick = () => { fn(); mark(); draw(); }; tools.append(b); };
+			const mk = (txt, title, fn) => { const b = el('button', { type: 'button', textContent: txt, title }); b.onclick = () => { if (fn() !== false) { setDirty(true); show(); } }; tools.append(b); };
 			mk('↑', '上移', () => { if (i > 0) [value[i - 1], value[i]] = [value[i], value[i - 1]]; });
 			mk('↓', '下移', () => { if (i < value.length - 1) [value[i + 1], value[i]] = [value[i], value[i + 1]]; });
-			mk('✕', '删除', () => { if (confirm('删除这一条？')) value.splice(i, 1); });
-			const card = el('div', { className: 'item' }, tools, render(item, (x) => { value[i] = x; }, key));
-			box.append(card);
+			mk('✕', '删除', () => { if (!confirm('删除这一条？')) return false; value.splice(i, 1); });
+			const p = `${path}.${keyOf(item, i)}`;
+			box.append(el('div', { className: `item${S.stale.some((s) => s.startsWith(`${p}.`) || s === p) ? ' stale' : ''}` }, tools, render(item, (x) => { value[i] = x; }, p)));
 		});
-		const add = el('button', { type: 'button', className: 'btn add', textContent: '+ 添加' });
-		add.onclick = () => { const tpl = value.length ? structuredClone(value[value.length - 1]) : ''; value.push(value.length ? blank(tpl) : ''); mark(); draw(); };
+		const add = el('button', { type: 'button', className: 'btn', textContent: '+ 添加' });
+		add.onclick = () => { value.push(value.length ? blank(structuredClone(value[value.length - 1])) : ''); setDirty(true); show(); };
 		box.append(add);
 		return box;
 	}
 	if (value && typeof value === 'object') {
 		const box = el('div');
 		for (const [k, v] of Object.entries(value)) {
-			const label = NAMES[k] ?? k;
-			const wrap = el('div', { className: Array.isArray(v) || (typeof v === 'object' && !isL(v)) ? 'group' : 'field' });
-			wrap.append(el(wrap.className === 'group' ? 'div' : 'label', { className: wrap.className === 'group' ? 'glabel' : '', textContent: label }));
-			wrap.append(render(v, (x) => { value[k] = x; }, k));
-			box.append(wrap);
+			const grp = Array.isArray(v) || (typeof v === 'object' && v && !isL(v));
+			box.append(el('div', { className: grp ? 'group' : 'field' }, el(grp ? 'div' : 'label', { className: grp ? 'glabel' : '', textContent: NAMES[k] ?? k }), render(v, (x) => { value[k] = x; }, `${path}.${k}`)));
 		}
 		return box;
 	}
 	return input(value ?? '', set, typeof value === 'string' && value.length > 40);
 }
-function draw() {
-	const tabs = $('#tabs'); tabs.replaceChildren();
-	for (const t of TABS) {
-		const b = el('button', { type: 'button', textContent: NAMES[t] ?? t });
-		b.setAttribute('aria-current', String(t === tab));
-		b.onclick = () => { tab = t; draw(); };
+async function showContent(main) {
+	if (!S.content || !S.dirty) S.content = (await api('/content')).j;
+	const data = S.content;
+	const tabs = el('nav', { style: 'margin-bottom:12px' });
+	const only = el('button', { type: 'button', className: `btn${S.onlyStale ? ' on' : ''}` }, '只看英文待更新', S.stale.length ? el('span', { className: 'badge', textContent: S.stale.length }) : null);
+	only.onclick = () => { S.onlyStale = !S.onlyStale; show(); };
+	tabs.append(only);
+	for (const t of CONTENT_TABS) {
+		const n = staleIn(t);
+		const b = el('button', { type: 'button' }, NAMES[t] ?? t, n ? el('span', { className: 'badge', textContent: n }) : null);
+		b.setAttribute('aria-current', String(!S.onlyStale && t === S.ctab));
+		b.onclick = () => { S.ctab = t; S.onlyStale = false; show(); };
 		tabs.append(b);
 	}
-	const panel = $('#panel'); panel.replaceChildren();
-	if (tab === 'now') panel.append(el('div', { className: 'field' }, el('label', { textContent: NAMES.nowUpdated }), input(data.nowUpdated, (x) => { data.nowUpdated = x; })));
-	panel.append(render(data[tab], (x) => { data[tab] = x; }, tab));
+	const save = el('button', { type: 'button', className: 'save', textContent: '保存（Ctrl+S）', disabled: !S.dirty });
+	save.dataset.save = '1';
+	save.onclick = saveContent;
+	main.append(el('p', { className: 'hint', textContent: '左边中文、右边英文。只改了中文的地方会标黄「英文待更新」：改好英文就自动消掉；只是修错字、标点，点「英文无需改」。' }), tabs, el('div', { className: 'bar' }, save));
+	if (S.onlyStale) {
+		const map = new Map(flat(data, '', []));
+		if (!S.stale.length) main.append(el('p', { className: 'ok', textContent: '✓ 中英文都对齐了，没有待更新的英文。' }));
+		for (const p of S.stale) if (map.has(p)) main.append(el('div', { className: 'item stale' }, el('div', { className: 'glabel', textContent: p.split('.').map((s) => NAMES[s] ?? s).join(' › ') }), bilingual(map.get(p), p)));
+		return;
+	}
+	if (S.ctab === 'now') main.append(el('div', { className: 'field' }, el('label', { textContent: NAMES.nowUpdated }), input(data.nowUpdated, (x) => { data.nowUpdated = x; })));
+	main.append(render(data[S.ctab], (x) => { data[S.ctab] = x; }, S.ctab));
 }
-async function load() {
-	data = await (await fetch('/content')).json();
-	dirty = false; $('#save').disabled = true; $('#title').classList.remove('dirty');
-	status('已载入 src/data/content.json'); draw();
+async function saveContent() {
+	if (!S.dirty) return;
+	status('保存中…');
+	const r = await api('/content', 'POST', S.content);
+	if (!r.ok) return status(`没保存，先改这些：\n- ${(r.j.errors ?? ['未知错误']).join('\n- ')}`, 'bad');
+	S.stale = r.j.stale ?? S.stale;
+	setDirty(false); await show();
+	status(`✓ 已保存${fontsNote(r.j.fonts)}`, r.j.fonts?.ok === false ? 'warn' : 'ok');
 }
-$('#save').onclick = async () => {
-	$('#save').disabled = true; status('保存中…（会顺便更新字体）');
-	const r = await fetch('/content', { method: 'POST', headers: { 'content-type': 'application/json', 'x-studio': '1' }, body: JSON.stringify(data) });
-	const j = await r.json().catch(() => ({}));
-	if (!r.ok) { $('#save').disabled = false; return status(`没保存，先改这些：\n- ${(j.errors ?? ['未知错误']).join('\n- ')}`, 'bad'); }
-	dirty = false; $('#title').classList.remove('dirty');
-	status(j.fonts?.ok ? `✓ 已保存，字体已更新（${j.fonts.msg}）` : `✓ 已保存，但字体没更新：${j.fonts?.msg ?? ''}`, j.fonts?.ok ? 'ok' : 'bad');
-};
-addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
-load().catch((e) => status(`载入失败：${e.message}`, 'bad'));
+
+/* ---------- 发布 ---------- */
+const STEPS = ['① 同步远端', '② 构建与检查', '③ 提交内容', '④ 推送上线'];
+const FAIL_TIP = [
+	'GitHub 上有你这里没有的新提交（可能是 Dependabot 或别的电脑推的）。在终端里运行 git pull 合并后再点发布。',
+	'网站构建或检查没通过，多半是内容格式、图片路径或缺字。看下面的详细日志里打 ✗ 的那一行。',
+	'git 提交没成功。看详细日志；常见原因是有别的文件冲突。',
+	'推送没成功，可能是网络或 GitHub 登录过期。内容已经提交到本地，网络好了在终端运行 git push 就行。',
+];
+function describe(files, entries) {
+	const title = (kind, slug) => entries[kind]?.find((e) => e.slug === slug)?.data.title ?? slug;
+	const verb = (s) => s === '??' || s === 'A' ? '新增' : s === 'D' ? '删除' : '修改';
+	const out = [];
+	let fonts = false;
+	for (const f of files) {
+		const m = /^src\/content\/(logs|works)\/(.+)\.md$/.exec(f.path);
+		if (m) out.push(`${verb(f.status)}${KIND[m[1]].one}《${title(m[1], m[2])}》`);
+		else if (f.path.endsWith('updates.json')) out.push('更新「最近更新」时间线');
+		else if (f.path.endsWith('links.json')) out.push('更新链接');
+		else if (f.path.endsWith('content.json')) out.push('修改文案');
+		else if (f.path.endsWith('i18n-stale.json')) out.push('更新「英文待更新」清单');
+		else if (f.path.startsWith('public/fonts') || f.path.endsWith('font-charset.txt')) fonts = true;
+		else out.push(`${verb(f.status)} ${f.path}`);
+	}
+	if (fonts) out.push('字体收录新字');
+	return out;
+}
+async function showPublish(main) {
+	const [pv, logs, works, job] = await Promise.all([api('/api/publish/preview'), api('/api/entries/logs'), api('/api/entries/works'), api('/api/publish/status')]);
+	const { branch, files = [], drafts = [], error } = pv.j;
+	const entries = { logs: logs.j, works: works.j };
+	const sum = describe(files, entries);
+	main.append(el('p', { className: 'hint', textContent: '发布 = 把内容改动提交到 GitHub，大约两分钟后 moyo.moe 自动更新。只会提交内容相关的文件（文章、数据、字体），代码改动不会被带上。' }));
+	if (error) main.append(el('p', { className: 'bad', textContent: `读不到 git 状态：${error}` }));
+	if (branch && branch !== 'master') main.append(el('p', { className: 'bad', textContent: `⚠ 现在在 ${branch} 分支上，只能在 master 上发布。` }));
+	if (!files.length) main.append(el('p', { className: 'ok', textContent: '✓ 没有待发布的改动，网站和本地是一样的。' }));
+	else {
+		main.append(el('h3', { textContent: '这次会发布：' }), el('ul', { className: 'sum' }, ...sum.map((s) => el('li', { textContent: s }))));
+		main.append(el('details', {}, el('summary', { className: 'count', textContent: `具体文件（${files.length}）` }), el('pre', { textContent: files.map((f) => `${f.status.padEnd(2)} ${f.path}`).join('\n') })));
+	}
+	const changedDrafts = drafts.filter((d) => files.some((f) => f.path === `src/content/${d.kind}/${d.slug}.md`));
+	for (const d of changedDrafts) main.append(el('p', { className: 'warn', textContent: `提醒：《${d.title}》还勾着「草稿」，上线后访客看不到。要公开的话先去${KIND[d.kind].one}里把草稿勾掉、保存。` }));
+	const newLog = files.map((f) => /^src\/content\/logs\/(.+)\.md$/.exec(f.path)).find((m) => m && entries.logs.find((e) => e.slug === m[1] && !e.data.draft));
+	const msg = el('input', { type: 'text', value: newLog ? `日志：${entries.logs.find((e) => e.slug === newLog[1]).data.title}` : `内容更新：${sum.slice(0, 3).join('、')}` });
+	const go = el('button', { type: 'button', className: 'save', textContent: '发布上线', disabled: !files.length || branch !== 'master' || job.j.running });
+	const steps = el('div', { className: 'steps' }, ...STEPS.map((s) => el('div', { textContent: s })));
+	const result = el('div');
+	go.onclick = async () => {
+		if (!confirm('确定发布？大约两分钟后 moyo.moe 会更新。')) return;
+		go.disabled = true;
+		const r = await api('/api/publish', 'POST', { message: msg.value });
+		if (!r.ok) { go.disabled = false; return status((r.j.errors ?? ['发布没开始']).join('；'), 'bad'); }
+		poll();
+	};
+	const paint = (j) => {
+		[...steps.children].forEach((d, i) => { d.className = j.ok === true || i < j.step ? 'done' : i === j.step ? (j.running ? 'run' : j.ok === false ? 'fail' : '') : ''; });
+		result.replaceChildren();
+		if (j.ok === true) result.append(el('p', { className: 'ok', textContent: '✓ 已推送！大约两分钟后刷新 moyo.moe 就能看到。' }));
+		if (j.ok === false) result.append(
+			el('p', { className: 'bad', textContent: `停在了「${STEPS[j.step]}」。别担心，你写的内容都安全保存在本地，没有丢。` }),
+			el('p', { textContent: FAIL_TIP[j.step] ?? '' }),
+			el('details', {}, el('summary', { className: 'count', textContent: '展开详细日志' }), el('pre', { textContent: j.log })));
+	};
+	const poll = async () => {
+		const r = await api('/api/publish/status');
+		paint(r.j);
+		if (r.j.running) setTimeout(poll, 1000);
+		else if (r.j.ok) setTimeout(() => show().then(() => paint(r.j)), 300);
+	};
+	main.append(el('div', { className: 'field' }, el('label', { textContent: '提交说明（会出现在 GitHub 记录里，可以改）' }), msg), go, steps, result);
+	if (job.j.step !== undefined) { paint(job.j); if (job.j.running) poll(); }
+}
+
+addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); document.querySelector('[data-save]')?.click(); } });
+addEventListener('beforeunload', (e) => { if (S.dirty) e.preventDefault(); });
+api('/api/stale').then((r) => { S.stale = r.j ?? []; show(); });
 </script>
 </body>
 </html>
