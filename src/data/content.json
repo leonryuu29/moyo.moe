@@ -196,7 +196,7 @@
 			}
 		},
 		{
-			"when": "2026.11",
+			"when": "2026.10",
 			"kind": "mile",
 			"title": {
 				"zh": "德语 C1（telc Hochschule）",
@@ -858,8 +858,8 @@
 				{
 					"kind": "cert",
 					"title": {
-						"zh": "telc C1 Hochschule · 2026.11",
-						"en": "telc C1 Hochschule · 2026.11"
+						"zh": "telc C1 Hochschule · 2026.10",
+						"en": "telc C1 Hochschule · 2026.10"
 					}
 				}
 			]
