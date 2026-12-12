@@ -1,0 +1,45 @@
+name: 🐛 缺陷报告 (Bug Report)
+description: 反馈页面渲染异常、样式/动效问题、管理台或后台故障、构建或 CI 报错
+title: "[Bug] "
+labels:
+  - "type: fix"
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及模块 (Area)
+      description: 请选择问题所在的模块
+      options:
+        - "site (主站 src/ 与 public/：页面、主题、星夜水彩、on the rocks)"
+        - "content (内容与字体 src/content/、src/data/、字体子集)"
+        - "studio (本地管理台 scripts/studio*)"
+        - "admin (站长后台 admin/：admin.moyo.moe)"
+        - "infra (CI/CD、部署、体检脚本与仓库规范 .github/、scripts/、docs/)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: background
+    attributes:
+      label: 背景与复现步骤 (Background & Steps to Reproduce)
+      description: 请说明问题出现的环境（浏览器/系统/视口/主题）、复现步骤以及实际观察到的异常现象。请勿粘贴任何密钥、Token 或真实隐私信息。
+      placeholder: |
+        - 环境：例如 Windows 11 Edge / 1280×800 / 星夜模式
+        - 复现步骤：
+          1. 打开 ...
+          2. 操作 ...
+          3. 实际现象 ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: 预期行为与验收标准 (Expected Behavior & Acceptance Criteria)
+      description: 修复完成后应满足哪些可验证的结果？
+      placeholder: |
+        - [ ] 预期行为：...
+        - [ ] npm run build && npm run verify 及相关测试通过
+        - [ ] 浏览器 Console 零报错、无 CSP 违规
+    validations:
+      required: true
