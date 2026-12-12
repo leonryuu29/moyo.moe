@@ -1,0 +1,45 @@
+# PR 与 master 推送质量门禁：按锁文件安装 → 内容/字体校验与构建 → 产物验收 → 单元测试
+name: CI
+
+on:
+  pull_request:
+    branches: [master, main]
+  push:
+    branches: [master, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Install dependencies (frozen lockfile)
+        run: npm ci
+
+      - name: Build site (content check, font check, rocks-extra & astro build)
+        run: npm run build
+
+      - name: Verify build output (CSP, dead links, WCAG AA, budgets)
+        run: npm run verify
+
+      - name: Run studio unit tests
+        run: npm run test:studio
+
+      - name: Run admin function tests
+        run: node --test admin/test/functions.test.mjs
