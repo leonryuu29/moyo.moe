@@ -1,5 +1,3 @@
-Owner: <!-- 谁做的：全知全能之神Claude / Gemini主力 · 哈吉米宝宝 / 牛马DS · Codex / 人名 -->
-Reviewer: 全知全能之神Claude
 Closes #
 
 ## 变更摘要 (Summary)
