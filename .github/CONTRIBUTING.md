@@ -81,11 +81,9 @@
 - **范围收敛**：一个 PR 只解决一个 Issue；过程中顺手发现的无关问题请另开 Issue，不要混入当前 PR。
 
 ### 3. PR 描述与验收门禁
-- PR 描述必须遵循 [.github/pull_request_template.md](./pull_request_template.md)，开头三行固定写明：
+- PR 描述必须遵循 [.github/pull_request_template.md](./pull_request_template.md)，开头只写 Issue 关联行：
   ```markdown
-  Owner: <实际执行者>
-  Reviewer: <验收者，默认 全知全能之神Claude>
   Closes #<Issue号>
   ```
 - 开 PR 的协作者负责跟踪 CI（[.github/workflows/ci.yml](./workflows/ci.yml)）与 Review 意见，直至所有检查全绿、达到可合并状态。
-- **合并方式**：CI 全绿且 Reviewer 验收通过后，由项目主人决定并使用 **Squash and merge** 合并进 `master`，合并后删除源分支。
+- **合并方式**：CI 全绿且审查通过后，由项目主人决定并使用 **Squash and merge** 合并进 `master`，合并后删除源分支。
