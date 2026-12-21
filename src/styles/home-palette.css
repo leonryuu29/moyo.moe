@@ -1,0 +1,39 @@
+:root[data-preload-portrait] {
+	--hue-shift: 0deg;
+	--sky-star: var(--star);
+	--meteor-tint: color-mix(in srgb, var(--wc-gold) 70%, #fff);
+	--moon-halo: #ffe9b8;
+	--moon-shadow: color-mix(in srgb, #fff8e6 9%, transparent);
+	--moonlight: #fff3d6;
+	--orion-day-ink: #c27a2c;
+	--orion-day-star: #f2b85a;
+	--orion-night-ink: color-mix(in srgb, var(--wc-gold) 85%, #fff);
+	--orion-night-star: #fff8e6;
+	--orion-warm: #f5a97f;
+	--orion-cool: #dde9ff;
+	--neon-red: #ff8da1;
+	--neon-blue: #9cc0ff;
+	--ice-fill: rgba(236, 244, 255, 0.82);
+	--ice-edge: rgba(160, 196, 255, 0.9);
+	--waltz-red: radial-gradient(closest-side, #fff 0 18%, rgba(255, 128, 146, 0.98) 34%, rgba(217, 59, 88, 0.6) 64%, rgba(24, 14, 36, 0.28) 86%, transparent);
+	--waltz-blue: radial-gradient(closest-side, #fff 0 18%, rgba(128, 170, 255, 0.98) 34%, rgba(59, 123, 232, 0.6) 64%, rgba(14, 18, 40, 0.28) 86%, transparent);
+	--rocks-red-halo: rgba(217, 59, 88, 0.5);
+	--rocks-blue-halo: rgba(59, 123, 232, 0.5);
+	--curtain-trim: #c9a24a;
+	--curtain-wash: rgba(122, 16, 34, 0.16);
+	--stage-paper: #fbf4e6;
+	--stage-ink: #3a2418;
+	--stage-shadow: rgba(20, 4, 10, 0.5);
+	--curtain-edge: rgba(110, 10, 28, 0.9);
+	--curtain-center: rgba(30, 4, 10, 0.55);
+	--spotlight: radial-gradient(closest-side, rgba(255, 236, 170, 0.55), rgba(255, 236, 170, 0));
+	--stage-close: #7a5a40;
+	--stage-accent: #a8243a;
+	--stage-button: #7a1022;
+	--stage-button-ink: #fbe9c0;
+}
+
+/* Separate sky moods from the existing rocks palette. All three start with the same night colors. */
+[data-theme='night']:not([data-mood='rocks']):is([data-sky-mood='dusk'], [data-sky-mood='night'], [data-sky-mood='deep-night']) {
+	--meteor-tint: color-mix(in srgb, hsl(from var(--wc-gold) calc(h + var(--hue-shift)) s l) 70%, #fff);
+}

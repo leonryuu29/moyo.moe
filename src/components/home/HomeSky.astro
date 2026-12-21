@@ -1,0 +1,123 @@
+---
+// Deterministic star field so the build output is stable.
+let seed = 7;
+const rand = () => {
+	seed = (seed * 9301 + 49297) % 233280;
+	return seed / 233280;
+};
+// A few opacity-only twinklers; the dense field is a static background image (/sky/stars.webp).
+const PERIODS = [3.8, 5.2, 6.7];
+const stars = Array.from({ length: 10 }, (_, i) => ({
+	x: +(rand() * 100).toFixed(2),
+	y: +(rand() * 100).toFixed(2),
+	s: +(2 + rand() * 1.8).toFixed(2),
+	d: +(rand() * 6).toFixed(2),
+	t: PERIODS[i % PERIODS.length],
+}));
+---
+
+<div class="starfield" aria-hidden="true" data-starfield>
+	{stars.map((st) => (
+		<i style={`--x:${st.x}%;--y:${st.y}%;--s:${st.s}px;--d:-${st.d}s;--t:${st.t}s`} />
+	))}
+	<span class="meteor" data-meteor></span>
+	<svg class="moon" viewBox="-50 -50 100 100" data-moon hidden>
+		<defs>
+			<radialGradient id="moon-halo">
+				<stop offset="0.4" stop-opacity="0.22" />
+				<stop offset="1" stop-opacity="0" />
+			</radialGradient>
+		</defs>
+		<circle class="moon-glow" r="48" fill="url(#moon-halo)" />
+		<circle class="moon-dark" r="20" />
+		<path class="moon-lit" data-moon-lit d="" />
+	</svg>
+</div>
+
+<style is:global>
+	/* ── 星点 ── */
+	.starfield {
+		position: fixed;
+		inset: 0;
+		z-index: -1;
+		pointer-events: none;
+		opacity: 0.35;
+		transition: opacity var(--theme-t);
+	}
+	[data-theme='night'] .starfield {
+		opacity: 1;
+	}
+	/* static star field image (night only) under a few opacity-only twinklers */
+	.starfield::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: url('/sky/stars.webp') center / cover no-repeat;
+		opacity: 0;
+		transition: opacity var(--theme-t);
+	}
+	[data-theme='night'] .starfield::before {
+		opacity: 1;
+	}
+	.starfield i {
+		position: absolute;
+		left: var(--x);
+		top: var(--y);
+		width: var(--s);
+		height: var(--s);
+		border-radius: 50%;
+		background: var(--sky-star);
+		opacity: 0.3;
+		animation: twinkle var(--t) ease-in-out var(--d) infinite;
+	}
+	[data-theme='day'] .starfield i {
+		background: var(--wc-gold);
+		animation-name: twinkle-day;
+	}
+	@keyframes twinkle {
+		50% { opacity: 1; }
+	}
+	@keyframes twinkle-day {
+		0%, 100% { opacity: 0.12; }
+		50% { opacity: 0.36; }
+	}
+	/* meteor: idle and invisible until .is-flying (about 1.1s, then removed) */
+	.meteor {
+		position: absolute;
+		left: var(--mx, 60vw);
+		top: var(--my, 14vh);
+		width: 140px;
+		height: 2px;
+		border-radius: 2px;
+		background: linear-gradient(90deg, transparent, var(--meteor-tint));
+		rotate: 155deg;
+		transform-origin: right center;
+		opacity: 0;
+	}
+	.meteor.is-flying {
+		animation: meteor 1.1s ease-in 1;
+	}
+	@keyframes meteor {
+		0% { opacity: 0; transform: translate3d(0, 0, 0); }
+		15% { opacity: 1; }
+		100% { opacity: 0; transform: translate3d(320px, 0, 0); }
+	}
+
+	/* 夜空里的真实月相（白天隐去） */
+	.moon {
+		position: absolute;
+		top: 92px;
+		left: 47%;
+		width: 54px;
+		height: 54px;
+		opacity: 0;
+		transition: opacity var(--theme-t);
+	}
+	[data-theme='night'] .moon { opacity: 0.95; }
+	#moon-halo stop { stop-color: var(--moon-halo); }
+	.moon-dark { fill: var(--moon-shadow); }
+	.moon-lit { fill: var(--moonlight); }
+	@media (max-width: 860px) {
+		.moon { top: 64px; left: auto; right: 9%; width: 42px; height: 42px; }
+	}
+</style>

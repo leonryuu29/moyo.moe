@@ -2,11 +2,11 @@
 // 只依赖 Node 内置模块；按 dist/ 的真实 HTML 检查，而不是按源码猜。
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const dist = join(root, 'dist');
+const dist = process.argv[2] ? resolve(process.argv[2]) : join(root, 'dist');
 const SITE = 'https://moyo.moe';
 const GITHUB = 'https://github.com/leonryuu29';
 
@@ -112,6 +112,12 @@ const cssSources = [
 	...[...walk(dist)].filter((p) => p.endsWith('.css')).map((p) => [p.slice(dist.length), readFileSync(p, 'utf8')]),
 	...[...pages].flatMap(([url, html]) => [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => [`${url} <style>`, m[1]])),
 ];
+const externalCss = cssSources.filter(([src]) => src.endsWith('.css'))
+	.reduce((bytes, [, css]) => bytes + Buffer.byteLength(css), 0);
+const inlineHomeCss = [...page('/').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)]
+	.reduce((bytes, [, css]) => bytes + Buffer.byteLength(css), 0);
+console.log(`  CSS: ${externalCss} external + ${inlineHomeCss} inline homepage bytes`);
+
 const allCss = cssSources.map(([, css]) => css).join('\n');
 for (const [src, css] of cssSources) {
 	for (const m of css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) {

@@ -1,0 +1,172 @@
+---
+import type { HomeLabels } from './labels';
+
+export interface SectionCard {
+	id: string;
+	index: string;
+	title: string;
+	enTitle: string;
+	summary: string;
+	note: string;
+	items: { label: string; meta: string; href?: string; external?: boolean }[];
+	/** 「查看全部」入口 */
+	more?: { href: string; label: string };
+	tilt: number;
+}
+
+interface Props {
+	labels: Pick<HomeLabels, 'exploreKicker' | 'exploreTitle'>;
+	cards: SectionCard[];
+}
+const { labels: T, cards } = Astro.props;
+---
+
+<section class="section" aria-labelledby="explore-title">
+	<div class="section-head reveal">
+		<span class="section-kicker">{T.exploreKicker}</span>
+		<h2 id="explore-title">{T.exploreTitle}</h2>
+	</div>
+
+	<div class="cards">
+		{cards.map((card, i) => (
+			<article id={card.id} class="card reveal" style={`--tilt:${card.tilt}deg;--reveal-delay:${i * 80}ms`}>
+				<span class="tape" aria-hidden="true"></span>
+				<header class="card-head">
+					<span class="card-index">{card.index}</span>
+					<span class="card-en">{card.enTitle}</span>
+				</header>
+				<h3>{card.title}</h3>
+				<p class="card-summary">{card.summary}</p>
+				<ul class="card-list">
+					{card.items.map((item) => (
+						<li>
+							{item.href ? (
+								<a
+									class="item-label"
+									href={item.href}
+									rel={item.external ? 'noopener' : undefined}
+									target={item.external ? '_blank' : undefined}
+								>{item.label}</a>
+							) : (
+								<span class="item-label">{item.label}</span>
+							)}
+							<span class="item-meta">{item.meta}</span>
+						</li>
+					))}
+				</ul>
+				<p class="card-foot">
+					{card.more && <a class="card-more" href={card.more.href}>{card.more.label} →</a>}
+					<span class="card-note">{card.note}</span>
+				</p>
+			</article>
+		))}
+	</div>
+</section>
+
+<style>
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 26px;
+	}
+	.card {
+		position: relative;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding: 24px 22px 18px;
+		border-radius: 6px;
+		background: var(--card);
+		box-shadow: var(--shadow-paper);
+		rotate: var(--tilt);
+		transition: rotate 0.3s var(--ease), translate 0.3s var(--ease), background-color var(--theme-t);
+	}
+	.card:hover {
+		rotate: 0deg;
+		translate: 0 -4px;
+	}
+	.card-head {
+		display: flex;
+		justify-content: space-between;
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		letter-spacing: 0.12em;
+		color: var(--ink-3);
+	}
+	.card-index {
+		color: var(--link);
+		font-weight: 700;
+	}
+	.card h3 {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: 1.35rem;
+	}
+	.card-summary {
+		margin: 0;
+		font-size: 0.92rem;
+		color: var(--ink-2);
+	}
+	.card-list {
+		margin: auto 0 0;
+		padding: 12px 0 0;
+		list-style: none;
+		border-top: 1.5px dashed var(--line);
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		font-size: 0.86rem;
+	}
+	.card-list li {
+		display: flex;
+		justify-content: space-between;
+		gap: 10px;
+	}
+	.item-label {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.item-meta {
+		flex-shrink: 0;
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		color: var(--ink-3);
+	}
+	.card-foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		margin: 2px 0 0;
+	}
+	.card-more {
+		font-size: 0.85rem;
+		font-weight: 600;
+		color: var(--link);
+		transition: translate 0.2s var(--ease);
+	}
+	.card-more:hover {
+		translate: 3px 0;
+	}
+	.card-note {
+		margin-left: auto;
+		font-family: var(--font-hand);
+		font-size: 0.92rem;
+		color: var(--link);
+		transform: rotate(-3deg);
+	}
+
+	@media (max-width: 860px) {
+		.cards {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	@media (max-width: 420px) {
+		.card {
+			padding: 22px 18px 16px;
+		}
+	}
+</style>
