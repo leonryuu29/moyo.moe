@@ -89,14 +89,14 @@ async function capture(server, build, { path, viewport, mode }, name) {
 		}
 		// Decode lazy images without scrolling, so full-page captures use the same
 		// raster and reveal state as the viewport capture.
-		await page.evaluate(async () => {
+		await page.evaluate(async (noJS) => {
 			await document.fonts.ready;
 			await Promise.all([...document.images].filter((image) => image.getAttribute('src')).map((image) => {
 				if (image.loading === 'lazy') image.loading = 'eager';
 				return image.decode();
 			}));
-			await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-		});
+			if (!noJS) await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+		}, noJS);
 		const screenshot = (suffix, fullPage) => page.screenshot({
 			path: join(output, `${name}-${suffix}-${build}.png`),
 			fullPage,
