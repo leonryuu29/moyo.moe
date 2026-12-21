@@ -317,10 +317,24 @@ for (const [col, ids] of [['works', works], ['logs', logs]]) {
 		for (const [url, html] of pages) if (html.includes('rocks-extra')) fail(`${url} 的 HTML 直接引用了懒加载模块`);
 		console.log(`  JS：二期懒加载 rocks-extra.js ${size} 字节`);
 	}
+	// v3.4 sound effects: /sfx.js, added by SiteLayout only after sound is switched on; own 3 KB budget
+	const sfxPath = join(dist, 'sfx.js');
+	if (chunks.some((f) => f.startsWith('sfx'))) fail('sfx 不应被 Vite 打进 _astro');
+	if (!existsSync(sfxPath)) fail('缺少音效懒加载模块 /sfx.js');
+	else {
+		const size = statSync(sfxPath).size;
+		if (size > 3072) fail(`sfx.js ${size} 字节，超过 3 KB`);
+		if (/^\s*import[\s{]/m.test(readFileSync(sfxPath, 'utf8'))) fail('sfx.js 不应有 import');
+		for (const [url, html] of pages) if (/<script[^>]*src=["']?\/sfx\.js/i.test(html)) fail(`${url} 的 HTML 直接引用了 sfx.js`);
+		console.log(`  JS：音效懒加载 sfx.js ${size} 字节`);
+	}
 	const ext = chunks.reduce((s, f) => s + statSync(join(astroDir, f)).size, 0);
 	const inline = [...page('/').matchAll(/<script type="module"[^>]*>([\s\S]*?)<\/script>/g)].reduce((s, m) => s + m[1].length, 0);
 	const BASE_JS = 15202 + 5790;
-	if (ext + inline - BASE_JS > 6 * 1024) fail(`新增 JS ${ext + inline - BASE_JS} 字节，超过 6 KB 预算`);
+	// v3.3 raised this from 6 KB to 6.5 KB: the player opener (~110 B) and the shared master volume in sound.ts (~140 B)
+	// must be eager; everything else about music stays in lazy /player.js. See docs/decisions/2026-12-21-v3-plan.md.
+	const JS_BUDGET = 6.5 * 1024;
+	if (ext + inline - BASE_JS > JS_BUDGET) fail(`新增 JS ${ext + inline - BASE_JS} 字节，超过 ${JS_BUDGET} 字节预算`);
 	console.log(`  JS：外部 ${ext} + 首页内联 ${inline} 字节（比基线 ${ext + inline - BASE_JS >= 0 ? '+' : ''}${ext + inline - BASE_JS}）`);
 }
 

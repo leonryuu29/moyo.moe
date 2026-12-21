@@ -297,7 +297,7 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 			if (origin === BASE) requested.add(path.replace(/\.[\w-]{8}\.(js|css)$/, '.$1'));
 			if (request.resourceType() === 'media'
 				|| /\.(?:opus|ogg|oga|mp3|wav|m4a|aac|flac|mp4|webm|mov|m3u8)(?:$|\/)/i.test(path)
-				|| /(?:^|\/)(?:player|rocks-extra)(?:[.-][\w-]+)?\.m?js$/i.test(path)
+				|| /(?:^|\/)(?:player|rocks-extra|sfx)(?:[.-][\w-]+)?\.m?js$/i.test(path)
 				|| path.startsWith('/music/') && request.resourceType() !== 'document') {
 				unexpected.add(path);
 			}
@@ -618,6 +618,25 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 	if (running.length) fail(`Reduced motion: unexpected running animations: ${running.join(', ')}`);
 	await page.locator('[data-stage]').click();
 	if (await page.locator('[data-glyphs] i').count()) fail('减少动态模式下仍然放出了符号粒子');
+	await ctx.close();
+}
+
+// v3.4 sound effects: muted visitors never fetch /sfx.js; with sound on it loads and every effect plays without errors
+{
+	const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop });
+	await ctx.addInitScript(() => { try { localStorage.setItem('moyo-sound', '1'); } catch {} });
+	const page = await open(ctx, '/', '[sfx]');
+	await page.waitForFunction(() => typeof window.moyoSfx === 'function', null, { timeout: 5000 }).catch(() => fail('开声后 /sfx.js 没有加载或没有挂上 window.moyoSfx'));
+	const errs = await page.evaluate(() => {
+		const out = [];
+		for (const [n, r] of [['page'], ['stamp'], ['chime'], ['tick'], ['draw', 'n'], ['draw', 'ssr']]) {
+			try { window.moyoSfx(n, r); } catch (e) { out.push(`${n}: ${e.message}`); }
+		}
+		return out;
+	});
+	if (errs.length) fail(`音效播放出错：${errs.join('; ')}`);
+	await page.locator('#theme-toggle').click();
+	await page.waitForTimeout(300);
 	await ctx.close();
 }
 
