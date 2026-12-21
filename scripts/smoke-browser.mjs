@@ -1,5 +1,5 @@
 // 浏览器冒烟测试：npm run build 之后运行（npm run test:e2e）。
-// 用本机 Edge（channel: 'msedge'），不下载浏览器；内置一个只读静态服务器伺服 dist/。
+// Serve dist/ read-only. Default to local Edge and let CI select Playwright Chromium.
 // 检查：控制台错误 / 加载失败、横向溢出、昼夜切换持久化、星图交互、标签重叠、减少动态、复制邮箱、立绘粒子。
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -27,7 +27,7 @@ const BASE = `http://127.0.0.1:${server.address().port}`;
 
 const failures = [];
 const fail = (m) => failures.push(m);
-const browser = await chromium.launch({ channel: 'msedge' });
+const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' });
 
 const PAGES = ['/', '/en/', '/works/', '/en/works/', '/about/', '/en/about/', '/logs/'];
 const VIEWPORTS = { desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 844 } };
@@ -248,20 +248,75 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 		return a.playState === 'running' && t instanceof Element && t.closest('[data-rocks-only]');
 	}).length);
 
-	// 1. cold load in day / night: exactly the baseline request set (bf2cd3e), nothing new downloaded
-	const BASE_REQ = ['/', '/_astro/HomePage.astro_astro_type_script_index_0_lang.js', '/_astro/HomePage.css', '/_astro/SiteLayout.css', '/_astro/SkillAtlas.astro_astro_type_script_index_0_lang.js', '/_astro/Traits.css', '/_astro/sound.js', '/fonts/moyo-hand-400.woff2', '/fonts/moyo-round-700.woff2', '/icon-192.png', '/sky/stars.webp', '/wash/a.webp', '/wash/b.webp', '/wash/c.webp'];
+	const BASE_REQ = [
+		'/',
+		'/_astro/HomePage.astro_astro_type_script_index_0_lang.js',
+		'/_astro/HomePage.css',
+		'/_astro/SiteLayout.css',
+		'/_astro/SkillAtlas.astro_astro_type_script_index_0_lang.js',
+		'/_astro/Traits.css',
+		'/_astro/sound.js',
+		'/fonts/moyo-hand-400.woff2',
+		'/fonts/moyo-round-700.woff2',
+		'/icon-192.png',
+		'/sky/stars.webp',
+		'/wash/a.webp',
+		'/wash/b.webp',
+		'/wash/c.webp',
+	];
+	// Browsers may fetch the lazy avatar early. Allow it either way and hold
+	// its response until the initial document and first screen have loaded.
+	const deferred = '/oshi/yukari-av.webp';
 	for (const theme of ['night', 'day']) {
 		const ctx = await browser.newContext({ viewport: VIEWPORTS.mobile });
+		ctx.setDefaultNavigationTimeout(10000);
 		await ctx.addInitScript((t) => { try { localStorage.setItem('moyo-theme', t); } catch {} }, theme);
-		const got = new Set();
-		ctx.on('request', (r) => { if (r.url().startsWith(BASE)) got.add(new URL(r.url()).pathname.replace(/\.[\w-]{8}\.(js|css)$/, '.$1')); });
-		const page = await open(ctx, '/', `[rocks cold ${theme}]`);
-		await page.waitForTimeout(800);
-		const want = new Set([...BASE_REQ, `/moyo/yukari-${theme}.webp`]);
-		const extra = [...got].filter((u) => !want.has(u));
-		if (extra.length) fail(`${theme} 冷加载首页多请求了：${extra.join(', ')}`);
-		if ((await rocksAnims(page))) fail(`${theme} 非 on the rocks 模式下仍有 rocks 动画在跑`);
-		await ctx.close();
+		const allowed = new Set([...BASE_REQ, `/moyo/yukari-${theme}.webp`, deferred]);
+		const requested = new Set();
+		const unexpected = new Set();
+		ctx.on('request', (request) => {
+			const { origin, pathname: path } = new URL(request.url());
+			if (origin === BASE) requested.add(path.replace(/\.[\w-]{8}\.(js|css)$/, '.$1'));
+			if (request.resourceType() === 'media'
+				|| /\.(?:opus|ogg|oga|mp3|wav|m4a|aac|flac|mp4|webm|mov|m3u8)(?:$|\/)/i.test(path)
+				|| /(?:^|\/)(?:player|rocks-extra)(?:[.-][\w-]+)?\.m?js$/i.test(path)
+				|| path.startsWith('/music/') && request.resourceType() !== 'document') {
+				unexpected.add(path);
+			}
+		});
+		let releaseAvatar;
+		const avatarReady = new Promise((resolve) => { releaseAvatar = resolve; });
+		await ctx.route(`**${deferred}`, async (route) => {
+			await avatarReady;
+			await route.continue();
+		});
+		try {
+			const page = await open(ctx, '/', `[cold ${theme}]`);
+			const avatar = page.locator(`img[src="${deferred}"]`);
+			const belowFold = await avatar.evaluate((image) =>
+				image.loading === 'lazy'
+				&& image.decoding === 'async'
+				&& image.fetchPriority !== 'high'
+				&& image.getBoundingClientRect().top >= window.innerHeight
+				&& ![...document.querySelectorAll('link[rel="preload"]')]
+					.some((link) => link.href === image.src || link.href === image.currentSrc));
+			if (!belowFold) fail(`${theme}: the avatar must remain lazy and below the fold without preload or high priority`);
+			if (!(await page.locator('#hero-title').isVisible())
+				|| !(await page.locator(`[data-portrait="${theme}"]`).evaluate((image) => image.complete && image.naturalWidth > 0))) {
+				fail(`${theme}: the first screen did not load while the avatar was deferred`);
+			}
+			await page.waitForTimeout(800);
+			const extra = [...requested].filter((path) => !allowed.has(path));
+			if (extra.length) fail(`${theme}: requests outside the cold-load allow-list: ${extra.join(', ')}`);
+			if (unexpected.size) fail(`${theme}: media or deferred module requested on cold load: ${[...unexpected].join(', ')}`);
+			if (await rocksAnims(page)) fail(`${theme}: rocks animations ran on cold load`);
+			releaseAvatar();
+			await avatar.scrollIntoViewIfNeeded();
+			await avatar.evaluate((image) => image.decode());
+		} finally {
+			releaseAvatar();
+			await ctx.close();
+		}
 	}
 
 	// 2. state machine + persistence + across pages
@@ -535,8 +590,14 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 	const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' });
 	const page = await open(ctx, '/', '[reduce]');
 	await page.waitForTimeout(500);
-	const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
-	if (running) fail(`减少动态模式下仍有 ${running} 个动画在跑`);
+	const running = await page.evaluate(() => document.getAnimations().flatMap((animation) => {
+		if (animation.playState !== 'running') return [];
+		const duration = animation.effect?.getComputedTiming().activeDuration;
+		// Reduced-motion CSS uses a 0.01 ms transition so transition events can still fire.
+		if (animation instanceof CSSTransition && duration <= 0.01) return [];
+		return [`${animation.animationName ?? animation.transitionProperty ?? 'Web Animation'} (${duration} ms)`];
+	}));
+	if (running.length) fail(`Reduced motion: unexpected running animations: ${running.join(', ')}`);
 	await page.locator('[data-stage]').click();
 	if (await page.locator('[data-glyphs] i').count()) fail('减少动态模式下仍然放出了符号粒子');
 	await ctx.close();

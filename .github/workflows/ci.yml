@@ -1,11 +1,10 @@
-# PR 与 master 推送质量门禁：按锁文件安装 → 内容/字体校验与构建 → 产物验收 → 单元测试
 name: CI
 
 on:
   pull_request:
-    branches: [master, main]
+    branches: [master]
   push:
-    branches: [master, main]
+    branches: [master]
   workflow_dispatch:
 
 permissions:
@@ -17,6 +16,7 @@ concurrency:
 
 jobs:
   verify:
+    name: ci
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -32,14 +32,22 @@ jobs:
       - name: Install dependencies (frozen lockfile)
         run: npm ci
 
+      - name: Run studio unit tests
+        run: npm run test:studio
+
       - name: Build site (content check, font check, rocks-extra & astro build)
         run: npm run build
 
       - name: Verify build output (CSP, dead links, WCAG AA, budgets)
         run: npm run verify
 
-      - name: Run studio unit tests
-        run: npm run test:studio
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser smoke tests
+        env:
+          PLAYWRIGHT_CHANNEL: chromium
+        run: npm run test:e2e
 
       - name: Run admin function tests
         run: node --test admin/test/functions.test.mjs

@@ -1,0 +1,26 @@
+name: Bug report
+description: Report a site, studio, admin or infrastructure problem.
+title: "[Bug] "
+labels:
+  - "type: fix"
+body:
+  - type: textarea
+    id: background
+    attributes:
+      label: Background
+      description: Include the environment, reproduction steps and observed result. Remove credentials and private data from logs and screenshots.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Goal & acceptance criteria
+      description: Describe the expected behavior and how to verify the fix.
+      placeholder: "- [ ] Describe the expected result of the reproduction steps"
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: List the affected pages, modules or files, if known.

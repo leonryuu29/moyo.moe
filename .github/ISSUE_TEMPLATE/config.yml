@@ -1,11 +1,11 @@
 blank_issues_enabled: true
 contact_links:
-  - name: 🎨 moyo.moe 主站（白昼拾光，星夜写梦）
+  - name: Project website
     url: https://moyo.moe
-    about: 看板娘 moyo 的星夜水彩绘本小站（Astro 纯静态）
-  - name: 📘 设计说明与技术约束 (docs/DESIGN.md)
+    about: Visit the main site.
+  - name: Design guide
     url: https://github.com/leonryuu29/moyo.moe/blob/master/docs/DESIGN.md
-    about: 色彩、字体子集、动效、双语与 on the rocks 心情规范
-  - name: 🛡️ 部署与安全加固手册 (docs/DEPLOY.md)
+    about: Review the visual, accessibility and performance requirements.
+  - name: Deployment guide
     url: https://github.com/leonryuu29/moyo.moe/blob/master/docs/DEPLOY.md
-    about: CSP、Cloudflare Pages 响应头与日常字体维护说明
+    about: Review deployment and security requirements.
