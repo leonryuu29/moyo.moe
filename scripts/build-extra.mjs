@@ -4,7 +4,7 @@
 // Both outputs are gitignored and never referenced from a page's HTML.
 import { build } from 'rolldown';
 
-for (const name of ['rocks-extra', 'sfx']) {
+for (const name of ['rocks-extra', 'sfx', 'player']) {
 	await build({
 		input: `src/scripts/${name}.ts`,
 		output: { file: `public/${name}.js`, format: 'esm', minify: true },

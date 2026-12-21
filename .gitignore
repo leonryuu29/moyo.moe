@@ -30,6 +30,7 @@ pnpm-debug.log*
 /art-drafts/
 public/rocks-extra.js
 public/sfx.js
+public/player.js
 
 # 管理台删除的文章（可手动找回）
 /.studio-trash/

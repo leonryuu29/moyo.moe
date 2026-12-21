@@ -1,8 +1,18 @@
 // 拨星：用 Karplus-Strong 在浏览器里现算一小段尼龙弦拨音，不加载任何音频文件。
 // 默认静音；只有访客点了「♪」开关之后，点星星才会发声。AudioContext 在第一次拨弦（用户点击）时才创建。
 
+import { readVolume, type VolumeWindow } from './volume';
+
 const KEY = 'moyo-sound';
 let ctx: AudioContext | null = null;
+let master: GainNode;
+function context() {
+	const audio = new AudioContext();
+	master = (window as VolumeWindow).moyoGain = audio.createGain();
+	master.gain.value = readVolume();
+	master.connect(audio.destination);
+	return audio;
+}
 const cache = new Map<number, AudioBuffer>();
 
 // D Dorian（D E F G A B C），从 D3 到 A5
@@ -52,13 +62,13 @@ const string = (c: AudioContext, f: number): AudioBuffer => {
 export const pluck = (f: number, when = 0, gain = 0.11) => {
 	if (!soundOn()) return;
 	try {
-		ctx ??= new AudioContext();
+		ctx ??= context();
 		if (ctx.state === 'suspended') void ctx.resume();
 		const src = ctx.createBufferSource();
 		src.buffer = string(ctx, f);
 		const g = ctx.createGain();
 		g.gain.value = Math.min(gain, 0.12);
-		src.connect(g).connect(ctx.destination);
+		src.connect(g).connect(master);
 		src.start(ctx.currentTime + when);
 	} catch {}
 };
@@ -70,7 +80,7 @@ export const pluck = (f: number, when = 0, gain = 0.11) => {
 export const glide = (base: number, cents: number[], dur = 1.6, gain = 0.08) => {
 	if (!soundOn() || !cents.length) return;
 	try {
-		ctx ??= new AudioContext();
+		ctx ??= context();
 		if (ctx.state === 'suspended') void ctx.resume();
 		const t0 = ctx.currentTime + 0.02;
 		const osc = ctx.createOscillator();
@@ -86,7 +96,7 @@ export const glide = (base: number, cents: number[], dur = 1.6, gain = 0.08) => 
 		g.gain.linearRampToValueAtTime(peak, t0 + 0.06);
 		g.gain.setValueAtTime(peak, t0 + dur - 0.25);
 		g.gain.linearRampToValueAtTime(0, t0 + dur);
-		osc.connect(lp).connect(g).connect(ctx.destination);
+		osc.connect(lp).connect(g).connect(master);
 		osc.start(t0);
 		osc.stop(t0 + dur + 0.05);
 	} catch {}
@@ -124,7 +134,7 @@ export const bindSoundToggles = () => {
 export const live = (): AudioContext | null => {
 	if (!soundOn()) return null;
 	try {
-		ctx ??= new AudioContext();
+		ctx ??= context();
 		if (ctx.state === 'suspended') void ctx.resume();
 		return ctx;
 	} catch { return null; }
@@ -141,7 +151,7 @@ export const clink = (when = 0) => {
 		o.frequency.value = f;
 		g.gain.setValueAtTime(0.05, t);
 		g.gain.exponentialRampToValueAtTime(0.0005, t + len);
-		o.connect(g).connect(c.destination);
+		o.connect(g).connect(master);
 		o.start(t);
 		o.stop(t + len + 0.02);
 	});
@@ -162,7 +172,7 @@ export const brush = (when = 0, gain = 0.05) => {
 	bp.frequency.value = 3200;
 	const g = c.createGain();
 	g.gain.value = gain;
-	s.connect(bp).connect(g).connect(c.destination);
+	s.connect(bp).connect(g).connect(master);
 	s.start(c.currentTime + when);
 };
 
@@ -177,7 +187,7 @@ export const bass = (c: AudioContext, f: number, t: number) => {
 	g.gain.setValueAtTime(0, t);
 	g.gain.linearRampToValueAtTime(0.13, t + 0.012);
 	g.gain.exponentialRampToValueAtTime(0.002, t + 0.38);
-	o.connect(lp).connect(g).connect(c.destination);
+	o.connect(lp).connect(g).connect(master);
 	o.start(t);
 	o.stop(t + 0.42);
 };

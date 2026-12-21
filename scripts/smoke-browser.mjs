@@ -1,11 +1,13 @@
 // 浏览器冒烟测试：npm run build 之后运行（npm run test:e2e）。
 // Serve dist/ read-only. Default to local Edge and let CI select Playwright Chromium.
 // 检查：控制台错误 / 加载失败、横向溢出、昼夜切换持久化、星图交互、标签重叠、减少动态、复制邮箱、立绘粒子。
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { makeRadioAudio } from './fixtures/radio-audio.mjs';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 if (!existsSync(dist)) {
@@ -13,10 +15,26 @@ if (!existsSync(dist)) {
 	process.exit(1);
 }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.xml': 'application/xml', '.txt': 'text/plain' };
+let fixtureDir;
+const fixtureAudio = makeRadioAudio();
 const server = createServer((req, res) => {
 	const url = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
-	let file = normalize(join(dist, url));
-	if (!file.startsWith(normalize(dist))) { res.writeHead(403).end(); return; }
+	const fixture = fixtureDir && req.headers['x-radio-fixture'] === '1';
+	if (fixture && /^\/music\/(hearth|window)\.opus$/.test(url)) {
+		const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '');
+		const end = fixtureAudio.length - 1;
+		const start = range ? Number(range[1]) : 0;
+		const last = range?.[2] ? Math.min(Number(range[2]), end) : end;
+		res.setHeader('Accept-Ranges', 'bytes');
+		if (start > last) { res.writeHead(416, { 'Content-Range': `bytes */${fixtureAudio.length}` }).end(); return; }
+		if (range) res.setHeader('Content-Range', `bytes ${start}-${last}/${fixtureAudio.length}`);
+		res.writeHead(range ? 206 : 200, { 'Content-Type': 'audio/ogg', 'Content-Length': last - start + 1 });
+		res.end(fixtureAudio.subarray(start, last + 1));
+		return;
+	}
+	const directory = fixture ? fixtureDir : dist;
+	let file = normalize(join(directory, url));
+	if (!file.startsWith(normalize(directory))) { res.writeHead(403).end(); return; }
 	if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
 	if (!existsSync(file)) { res.writeHead(404).end('not found'); return; }
 	res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
@@ -29,7 +47,7 @@ const failures = [];
 const fail = (m) => failures.push(m);
 const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' });
 
-const PAGES = ['/', '/en/', '/works/', '/en/works/', '/about/', '/en/about/', '/logs/'];
+const PAGES = ['/', '/en/', '/works/', '/en/works/', '/about/', '/en/about/', '/logs/', '/music/', '/en/music/'];
 const VIEWPORTS = { desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 844 } };
 
 async function open(ctx, path, tag) {
@@ -620,6 +638,90 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 	await page.locator('#theme-toggle').click();
 	await page.waitForTimeout(300);
 	await ctx.close();
+}
+
+// Exercise the real built header, controls and CSP with a generated playlist.
+{
+	const scratch = mkdtempSync(fileURLToPath(new URL('../node_modules/.radio-smoke-', import.meta.url)));
+	try {
+		fixtureDir = join(scratch, 'site');
+		execFileSync(process.execPath, [
+			'node_modules/astro/bin/astro.mjs', 'build', '--config', 'scripts/fixtures/radio.config.mjs', '--outDir', fixtureDir,
+		], { stdio: 'inherit' });
+		const screenshots = process.env.RADIO_SCREENSHOTS;
+		for (const [view, viewport] of Object.entries(VIEWPORTS)) {
+			if (screenshots) {
+				const baseline = await browser.newContext({ viewport, colorScheme: 'dark', reducedMotion: 'reduce' });
+				const home = await open(baseline, '/en/', `[radio ${view} baseline]`);
+				await home.screenshot({ path: join(screenshots, `${view}-before.jpg`), quality: 82 });
+				await baseline.close();
+			}
+			const ctx = await browser.newContext({
+				viewport, colorScheme: 'dark', reducedMotion: 'reduce', extraHTTPHeaders: { 'x-radio-fixture': '1' },
+			});
+			await ctx.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
+			const requested = [];
+			ctx.on('request', (req) => {
+				const path = new URL(req.url()).pathname;
+				if (path === '/player.js' || path.endsWith('.opus')) requested.push(path);
+			});
+			const page = await open(ctx, '/en/', `[radio ${view}]`);
+			if (requested.length) fail(`Radio ${view}: cold load requested ${requested}`);
+			await page.locator('.radio-chip').click();
+			const play = page.locator('.radio-dock [data-r-play]');
+			await play.waitFor();
+			if (requested.join() !== '/player.js') fail(`Radio ${view}: opening controls requested ${requested}`);
+			const response = page.waitForResponse((res) => res.url().endsWith('/hearth.opus') && res.status() === 206);
+			await play.click();
+			await response;
+			await page.waitForFunction(() => document.querySelector('.radio-dock [data-r-time]')?.textContent === '0:01');
+			if (screenshots) await page.screenshot({ path: join(screenshots, `${view}-after.jpg`), quality: 82 });
+			await play.click();
+			const played = requested.filter((x) => x.endsWith('.opus')).length;
+			await page.locator('.radio-link').click();
+			await page.waitForURL('**/en/music/');
+			if (await page.locator('[data-playing]').count() || requested.filter((x) => x.endsWith('.opus')).length !== played) {
+				fail(`Radio ${view}: navigation started playback`);
+			}
+			await page.locator('.unlock').click();
+			// The click only starts import('/player.js'); wait until the module has booted and restored state.
+			await page.waitForFunction(() => document.documentElement.classList.contains('radio-ready'));
+			if (await page.locator('.transport [data-r-time]').textContent() !== '0:01') fail(`Radio ${view}: resume position lost`);
+			const seek = page.locator('[data-r-seek]');
+			await seek.focus();
+			await seek.press('End');
+			await seek.press('ArrowLeft');
+			await seek.press('ArrowLeft');
+			if (await seek.inputValue() !== '4') fail(`Radio ${view}: keyboard seek did not set 0:04`);
+			const mainPlay = page.locator('.transport [data-r-play]');
+			await mainPlay.click();
+			await page.waitForFunction(() => document.querySelector('.transport [data-r-time]')?.textContent === '0:05');
+			await mainPlay.click();
+			if (await page.evaluate(() => navigator.mediaSession?.metadata?.title) !== 'Inn by the Hearth') fail(`Radio ${view}: missing media metadata`);
+			const volume = page.locator('[data-r-volume]');
+			await volume.focus();
+			await volume.press('Home');
+			if (await page.evaluate(() => localStorage.getItem('moyo-volume')) !== '0') fail(`Radio ${view}: volume did not persist`);
+			if (screenshots) await page.screenshot({ path: join(screenshots, `${view}-playlist.jpg`), quality: 82, fullPage: true });
+			await page.locator('[data-r-track="window"]').click();
+			await page.waitForFunction(() => document.querySelector('[data-r-track="window"]')?.getAttribute('aria-pressed') === 'true');
+			await page.goBack();
+			if (await page.locator('.radio-dock:not([open])').count()) await page.locator('.radio-chip').click();
+			await play.waitFor();
+			if (await page.locator('.radio-dock [data-r-title]').textContent() !== 'Rain on the Window' || await page.locator('[data-playing]').count()) {
+				fail(`Radio ${view}: Back did not restore the newer track paused`);
+			}
+			if (await page.locator('#theme-toggle').evaluate((el) => el.getBoundingClientRect().right > innerWidth)) {
+				fail(`Radio ${view}: header overflow`);
+			}
+			await ctx.close();
+		}
+	} catch (error) {
+		fail(`Night Radio fixture: ${error.message}`);
+	} finally {
+		fixtureDir = undefined;
+		rmSync(scratch, { recursive: true, force: true });
+	}
 }
 
 await browser.close();
