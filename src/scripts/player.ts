@@ -12,6 +12,9 @@ const volumes = all<HTMLInputElement>('volume');
 const audio = new Audio();
 const session = navigator.mediaSession;
 const KEY = 'moyo-radio';
+// Once a visitor has pressed play, music stays on across pages and visits until they pause it themselves.
+const ON = 'moyo-radio-on';
+const remember = (on: boolean) => { try { localStorage.setItem(ON, on ? '1' : '0'); } catch {} };
 const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
 audio.preload = 'none';
 
@@ -81,7 +84,7 @@ function seek(time: number) {
 	render();
 }
 
-function play() {
+function play(auto = false) {
 	if (leaving) return;
 	const track = tracks[index];
 	const request = ++attempt;
@@ -93,7 +96,12 @@ function play() {
 	if (session && typeof MediaMetadata === 'function') {
 		session.metadata = new MediaMetadata({ title: track.title[lang], artist: track.credit, album: dock.dataset.album });
 	}
-	audio.play().catch(() => { if (!leaving && request === attempt) report(dock.dataset.error); });
+	audio.play().then(() => remember(true), () => {
+		if (leaving || request !== attempt) return;
+		// Browsers block sound before the first interaction: resume on the visitor's first tap or key instead.
+		if (auto) for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { if (audio.paused) play(); }, { once: true });
+		else report(dock.dataset.error);
+	});
 }
 
 function step(delta: number) {
@@ -112,10 +120,12 @@ audio.addEventListener('timeupdate', () => {
 });
 audio.addEventListener('play', render);
 audio.addEventListener('pause', () => { if (!leaving) { store(); render(); } });
-audio.addEventListener('ended', () => { store(); render(); });
+// radio style: when a track ends, the next one starts and the playlist loops
+audio.addEventListener('ended', () => { select((index + 1) % tracks.length); play(); });
 audio.addEventListener('error', () => { if (!leaving && audio.hasAttribute('src')) report(dock.dataset.error); });
 
-all('play').forEach((el) => { el.onclick = () => audio.paused ? play() : audio.pause(); });
+const stop = () => { remember(false); audio.pause(); };
+all('play').forEach((el) => { el.onclick = () => audio.paused ? play() : stop(); });
 all('back').forEach((el) => { el.onclick = () => step(-1); });
 all('next').forEach((el) => { el.onclick = () => step(1); });
 all<HTMLButtonElement>('track').forEach((el) => {
@@ -146,7 +156,7 @@ window.addEventListener('storage', (event) => {
 
 if (session) {
 	const actions: Partial<Record<MediaSessionAction, MediaSessionActionHandler>> = {
-		play, pause: () => audio.pause(), nexttrack: () => step(1), previoustrack: () => step(-1),
+		play: () => play(), pause: stop, nexttrack: () => step(1), previoustrack: () => step(-1),
 		seekto: ({ seekTime }) => { if (Number.isFinite(seekTime)) seek(seekTime!); },
 	};
 	for (const [action, handler] of Object.entries(actions)) {
@@ -178,3 +188,4 @@ addEventListener('pageshow', (event) => {
 setVolume(readVolume());
 render();
 document.documentElement.classList.add('radio-ready');
+try { if (localStorage.getItem(ON) === '1') play(true); } catch {}
