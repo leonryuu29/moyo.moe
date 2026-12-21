@@ -2,17 +2,26 @@
 // Everything is synthesized here with Web Audio; no audio files are loaded.
 // Built on its own by scripts/build-extra.mjs into /sfx.js. SiteLayout only adds it as a module <script>
 // once the visitor has switched sound on, so a muted visitor never downloads it.
-// No imports on purpose: rolldown keeps it a single small file and Vite never wraps it.
+// Only imports the tiny shared volume helper; rolldown inlines it, so /sfx.js stays one self-contained file.
+
+import { readVolume } from './volume';
 
 type Rarity = 'n' | 'r' | 'sr' | 'ssr';
 type Name = 'page' | 'stamp' | 'chime' | 'draw' | 'tick';
 
 const on = () => { try { return localStorage.getItem('moyo-sound') === '1'; } catch { return false; } };
 let ctx: AudioContext | null = null;
+let master: GainNode;
+// Volume is read on every sound, so the shared slider on the music player applies at once.
 const audio = (): AudioContext | null => {
 	if (!on()) return null;
 	try {
-		ctx ??= new AudioContext();
+		if (!ctx) {
+			ctx = new AudioContext();
+			master = ctx.createGain();
+			master.connect(ctx.destination);
+		}
+		master.gain.value = readVolume();
 		if (ctx.state === 'suspended') void ctx.resume();
 		return ctx;
 	} catch { return null; }
@@ -21,7 +30,7 @@ const audio = (): AudioContext | null => {
 const out = (c: AudioContext, gain: number) => {
 	const g = c.createGain();
 	g.gain.value = Math.min(gain, 0.12);
-	g.connect(c.destination);
+	g.connect(master);
 	return g;
 };
 
@@ -53,7 +62,7 @@ const bell = (c: AudioContext, t: number, f: number, len: number, gain: number) 
 	g.gain.setValueAtTime(0, t);
 	g.gain.linearRampToValueAtTime(gain, t + 0.006);
 	g.gain.exponentialRampToValueAtTime(0.0004, t + len);
-	o.connect(g).connect(c.destination);
+	o.connect(g).connect(master);
 	o.start(t);
 	o.stop(t + len + 0.03);
 };
@@ -76,7 +85,7 @@ const SFX: Record<Name, (c: AudioContext, t: number, rarity?: Rarity) => void> =
 		const g = c.createGain();
 		g.gain.setValueAtTime(0.11, t);
 		g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-		o.connect(g).connect(c.destination);
+		o.connect(g).connect(master);
 		o.start(t);
 		o.stop(t + 0.18);
 		noise(c, t, 0.05, 'lowpass', 2400, 900, 0.06);
