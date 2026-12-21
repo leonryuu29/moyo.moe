@@ -1,24 +1,16 @@
-# Dependabot 的依赖更新 PR：先跟正式部署一样构建并验收产物；
-# 通过且只是小版本/补丁 → 自动合并，再手动触发一次部署（GITHUB_TOKEN 的合并不会自动触发 push 工作流）。
-# 大版本更新只跑验收、不合并，留给人看。
 name: Dependency updates
 
 on: pull_request
 
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
+  contents: read
 
 jobs:
-  verify-and-merge:
+  verify-dependencies:
     if: github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - id: meta
-        uses: dependabot/fetch-metadata@v3
-
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -30,12 +22,3 @@ jobs:
       - run: npm run build
       - run: npm run verify
       - run: npm audit --omit=dev --audit-level=high
-
-      - name: 自动合并（仅小版本/补丁）并重新部署
-        if: steps.meta.outputs.update-type != 'version-update:semver-major'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.html_url }}
-        run: |
-          gh pr merge --squash --delete-branch "$PR"
-          gh workflow run deploy.yml --ref master

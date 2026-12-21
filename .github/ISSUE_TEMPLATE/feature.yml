@@ -1,0 +1,28 @@
+name: Feature request
+description: Propose a feature, refinement or infrastructure change.
+title: "[Feature] "
+labels:
+  - "type: feature"
+body:
+  - type: textarea
+    id: background
+    attributes:
+      label: Background
+      description: Explain the current situation and what would improve it.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Goal & acceptance criteria
+      description: List the expected outcomes and how each one can be checked.
+      placeholder: "- [ ] Describe a verifiable outcome"
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: List the affected areas and files.
+    validations:
+      required: true
