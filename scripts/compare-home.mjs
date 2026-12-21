@@ -49,7 +49,7 @@ async function serve(directory) {
 }
 
 await mkdir(output, { recursive: true });
-const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' });
+const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
 const servers = [];
 let matched = 0;
 const diffs = [];
