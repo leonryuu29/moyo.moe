@@ -28,7 +28,7 @@ const { labels: T, fortunes, rocksFortunes } = Astro.props;
 
 <style is:global>
 	/* 便签 · 今日星签 */
-	.fortune {
+	.fortune[data-fortunes] {
 		grid-column: 1;
 		grid-row: 2;
 		align-self: start;
@@ -117,7 +117,7 @@ const { labels: T, fortunes, rocksFortunes } = Astro.props;
 	.fortune[data-fortune-mode='rocks'] .fortune-head { color: var(--rocks-amber); }
 
 	@media (max-width: 860px) {
-		.fortune {
+		.fortune[data-fortunes] {
 			grid-column: auto;
 			grid-row: auto;
 			justify-self: center;
