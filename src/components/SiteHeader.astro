@@ -22,8 +22,9 @@ const nav = [
 	{ href: `${p}/about/`, label: tx(ui.nav.about, locale), key: 'about' },
 ] as const;
 const S = en
-	? { home: 'moyo.moe home', nav: 'Main', toggle: 'Toggle day and night', day: 'Day', night: 'Night', toNight: 'Day now, switch to night', toDay: 'Night now, switch to day', lang: '中', langLabel: '中文版', rocksIn: 'Enter the on the rocks night', rocksOut: 'Back to the starry night' }
-	: { home: 'moyo.moe 首页', nav: '主导航', toggle: '切换昼夜', day: '昼', night: '夜', toNight: '当前白昼，切换到星夜', toDay: '当前星夜，切换到白昼', lang: 'EN', langLabel: 'English version', rocksIn: '进入 on the rocks 之夜', rocksOut: '回到星夜' };
+	? { home: 'moyo.moe home', nav: 'Main', toggle: 'Toggle day and night', day: 'Day', night: 'Night', toNight: 'Day now, switch to night', toDay: 'Night now, switch to day', lang: '中', langLabel: '中文版', rocksIn: 'Enter the on the rocks night', rocksOut: 'Back to the starry night', sky: 'Night sky', phases: ['Dusk', 'Night', 'Deep night'] }
+	: { home: 'moyo.moe 首页', nav: '主导航', toggle: '切换昼夜', day: '昼', night: '夜', toNight: '当前白昼，切换到星夜', toDay: '当前星夜，切换到白昼', lang: 'EN', langLabel: 'English version', rocksIn: '进入 on the rocks 之夜', rocksOut: '回到星夜', sky: '夜色', phases: ['日落', '星夜', '深夜'] };
+const PHASES = ['dusk', 'night', 'deep-night'];
 const langHref = alt ?? (en ? '/' : '/en/');
 ---
 
@@ -52,6 +53,9 @@ const langHref = alt ?? (en ? '/' : '/en/');
 		<span class="rocks-label" lang="en">on the rocks</span>
 	</button>
 
+	<div class="sky-dial" role="group" aria-label={S.sky}>
+		{PHASES.map((k, i) => <button type="button" data-sky={k} aria-label={S.phases[i]} title={S.phases[i]} aria-pressed="false"></button>)}
+	</div>
 	<button id="theme-toggle" class="stamp" type="button" aria-pressed="false" aria-label={S.toggle}
 		data-day={S.day} data-night={S.night} data-to-night={S.toNight} data-to-day={S.toDay}>
 		<span class="stamp-ring" aria-hidden="true">
@@ -139,6 +143,15 @@ const langHref = alt ?? (en ? '/' : '/en/');
 		swap(rocks, () => apply('night', !on));
 	});
 	mq.addEventListener?.('change', () => { if (!root.dataset.theme) sync(); });
+	// v3.2 sky dial: preview dusk / night / deep night for this tab (theme-init picks one by local hour)
+	const dial = document.querySelectorAll<HTMLElement>('[data-sky]');
+	const paint = () => dial.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sky === root.dataset.skyMood)));
+	dial.forEach((b) => b.onclick = () => {
+		root.dataset.skyMood = b.dataset.sky;
+		try { sessionStorage.setItem('moyo-sky', b.dataset.sky!); } catch {}
+		paint();
+	});
+	paint();
 	sync();
 	for (const opener of document.querySelectorAll<HTMLElement>('[data-radio-open]')) {
 		opener.onclick = () => import(/* @vite-ignore */ opener.dataset.radioOpen!).catch(() => { opener.dataset.radioOpen += '?'; });
@@ -148,6 +161,54 @@ const langHref = alt ?? (en ? '/' : '/en/');
 </script>
 
 <style>
+	/* three small dots, only on the night page and only where the header has room */
+	.sky-dial {
+		display: none;
+		gap: 2px;
+	}
+	:global([data-theme='night']:not([data-mood='rocks'])) .sky-dial {
+		display: flex;
+	}
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not([data-theme])) .sky-dial {
+			display: flex;
+		}
+	}
+	.sky-dial button {
+		width: 24px;
+		height: 24px;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+		display: grid;
+		place-items: center;
+	}
+	.sky-dial button::before {
+		content: '';
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		border: 1.5px solid var(--ink-3);
+		transition: background-color 0.3s ease, border-color 0.3s ease;
+	}
+	.sky-dial [data-sky='dusk']::before { --dot-on: #ffa883; }
+	.sky-dial [data-sky='night']::before { --dot-on: #f49ac1; }
+	.sky-dial [data-sky='deep-night']::before { --dot-on: #a4c8ff; }
+	.sky-dial [aria-pressed='true']::before {
+		background: var(--dot-on);
+		border-color: var(--dot-on);
+	}
+	.sky-dial button:focus-visible {
+		outline: 2px solid var(--link);
+		outline-offset: -2px;
+		border-radius: 50%;
+	}
+	@media (max-width: 560px) {
+		.sky-dial {
+			display: none !important;
+		}
+	}
 	.site-header {
 		display: flex;
 		align-items: center;
