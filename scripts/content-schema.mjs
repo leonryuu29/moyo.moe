@@ -1,12 +1,38 @@
 // 校验 src/data/content.json：编辑器保存前和 npm run build 前都会跑。
 // 返回错误数组（中文），空数组表示通过。
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const KINDS = new Set(['edu', 'work', 'mile']);
 const CONST = new Set(['codex', 'machina', 'lyra', 'ludus']);
 const EV = new Set(['github', 'bili', 'cert', 'site', 'wip']);
 const IDX = new Set(['bili', 'github', 'wip']);
+
+export function validateMusic(tracks, publicDir) {
+	if (!Array.isArray(tracks)) return ['music.json must be an array'];
+	const ids = new Set();
+	const files = new Set();
+	const errors = [];
+	const text = (value) => typeof value === 'string' && value.trim().length > 0;
+	const positive = (value) => Number.isFinite(value) && value > 0;
+	for (const [i, track] of tracks.entries()) {
+		const at = (field) => errors.push(`music.json [${i}] invalid or duplicate ${field}`);
+		if (!track || typeof track !== 'object' || Array.isArray(track)) { at('track'); continue; }
+		if (typeof track.id !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(track.id) || ids.has(track.id)) at('id');
+		ids.add(track.id);
+		if (!['zh', 'en', 'ja'].every((lang) => text(track.title?.[lang]))) at('title');
+		if (!['zh', 'en'].every((lang) => text(track.note?.[lang]))) at('note');
+		for (const key of ['key', 'licence', 'credit']) if (!text(track[key])) at(key);
+		for (const key of ['duration', 'bpm']) if (!positive(track[key])) at(key);
+		if (typeof track.file !== 'string' || !/^\/music\/[a-z0-9]+(?:-[a-z0-9]+)*\.opus$/.test(track.file) || files.has(track.file)) {
+			at('file');
+		} else if (publicDir && !statSync(join(publicDir, track.file), { throwIfNoEntry: false })?.isFile()) {
+			at(`file (missing ${track.file})`);
+		}
+		files.add(track.file);
+	}
+	return errors;
+}
 
 export function validateContent(c, publicDir) {
 	const errs = [];

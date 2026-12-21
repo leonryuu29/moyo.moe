@@ -1,0 +1,144 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import playlist from '../data/music.json';
+import { clock, type Track } from '../data/music';
+import type { Locale } from '../data/site';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const tracks: Track[] = playlist;
+const first = tracks[0];
+const en = locale === 'en';
+const title = en ? 'Night Radio' : '夜之歌单';
+const intro = en ? 'Original music for the quiet hours.' : '长夜里的原创音乐。';
+const play = en ? 'Play' : '播放';
+const pause = en ? 'Pause' : '暂停';
+---
+
+<SiteLayout title={`${title} · moyo`} description={intro} current="music" locale={locale}>
+	<section class="cassette">
+		<div class="cassette-cover" aria-hidden="true">
+			<div class="tape-window"><i></i><i></i></div>
+		</div>
+		<div class="liner">
+			<h1>{title}</h1>
+			<p>{first ? intro : en ? 'The first tape is coming soon.' : '歌单制作中。'}</p>
+			{first && <>
+				<h2 data-r-title>{first.title[locale]}</h2>
+				<p class="track-meta" data-r-meta>{first.title.ja} · {first.bpm} BPM · {first.key}</p>
+				<button class="unlock" type="button" data-radio-open="/player.js">
+					{en ? 'Open player' : '打开播放器'}
+					<span class="retry">{en ? '· Retry' : '· 重试'}</span>
+				</button>
+				<div class="transport" data-radio-controls>
+					<label class="slider"><span>{en ? 'Position' : '进度'}</span><input type="range" min="0" max={first.duration} step="1" value="0" data-r-seek /><span data-r-time>0:00</span></label>
+					<div class="keys">
+						<button type="button" data-r-back aria-label={en ? 'Previous track' : '上一首'}>←</button>
+						<button type="button" data-r-play data-play={play} data-pause={pause} aria-label={play}>▶</button>
+						<button type="button" data-r-next aria-label={en ? 'Next track' : '下一首'}>→</button>
+					</div>
+					<label class="slider"><span>{en ? 'Volume' : '音量'}</span><input type="range" min="0" max="1" step=".05" value="1" data-r-volume /></label>
+				</div>
+				<p class="status" role="status" data-radio-status></p>
+			</>}
+		</div>
+		{first && <ol class="track-list" aria-label={en ? 'Playlist' : '歌单'}>
+			{tracks.map((track) => (
+				<li>
+					<button type="button" disabled data-r-track={track.id} aria-pressed={track.id === first.id}>
+						<strong>{track.title[locale]}</strong><time datetime={`PT${track.duration}S`}>{clock(track.duration)}</time>
+					</button>
+					<p>{track.note[locale]}</p>
+					<small>{track.credit} · {track.licence}</small>
+				</li>
+			))}
+		</ol>}
+	</section>
+</SiteLayout>
+
+<style>
+	.cassette {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		grid-template-rows: auto 1fr;
+		gap: clamp(18px, 3vw, 36px);
+		margin: clamp(22px, 6vw, 72px) 0;
+		padding: clamp(18px, 4vw, 40px);
+		background: var(--card);
+		color: var(--ink);
+		border: 1px solid var(--line-strong);
+		border-radius: 18px;
+		box-shadow: var(--shadow-paper);
+	}
+	.cassette-cover {
+		grid-column: 1;
+		aspect-ratio: 16 / 9;
+		display: grid;
+		place-items: center;
+		border: 1px solid var(--line-strong);
+		border-radius: 12px;
+		background: url('/wash/c.webp') center / cover, #211832;
+		box-shadow: inset 0 0 0 5px var(--wc-gold);
+	}
+	.tape-window {
+		display: flex;
+		align-items: center;
+		justify-content: space-around;
+		width: 62%;
+		height: 40%;
+		border: 1px solid var(--wc-gold);
+		border-radius: 10px;
+		background: #211832;
+	}
+	.tape-window i {
+		aspect-ratio: 1;
+		width: 24%;
+		border: 5px double var(--wc-gold);
+		border-radius: 50%;
+		background: #39284e;
+	}
+	.liner { grid-column: 1; align-self: center; }
+	.cassette:not(:has(.track-list)) .liner { grid-area: 1 / 2; }
+	h1, h2, p { margin: 0 0 10px; }
+	h1 { font-size: clamp(1.7rem, 3.8vw, 2.8rem); }
+	h2 { font-size: 1.25rem; margin-top: 20px; }
+	.track-meta, time { font: .8rem var(--font-mono); }
+	.track-list { grid-area: 1 / 2 / span 2; margin: 0; padding-inline-start: 2em; }
+	.track-list li { padding: 8px 0 14px; border-bottom: 1px dashed var(--line-strong); }
+	.track-list p, .track-list small { padding-inline: 8px; overflow-wrap: anywhere; }
+	button {
+		background: var(--card);
+		color: var(--ink);
+		font: inherit;
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius-pill);
+		padding: 8px 12px;
+		min-height: 40px;
+		cursor: pointer;
+	}
+	.track-list button {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 12px;
+		width: 100%;
+		text-align: start;
+		border-radius: 6px;
+		border-color: transparent;
+	}
+	.track-list button[aria-pressed=true] {
+		border-color: var(--line-strong);
+		background: color-mix(in srgb, var(--wc-magenta) 9%, var(--card));
+	}
+	:global(html:not(.radio-ready)) .transport { display: none; }
+	:global(.radio-ready) .unlock { display: none; }
+	.unlock:not([data-radio-open*="?"]) .retry { display: none; }
+	.status:empty { display: none; }
+	.slider { display: flex; align-items: center; gap: 8px; margin-block: 10px; }
+	.slider input { flex: 1; min-width: 0; accent-color: var(--link); }
+	.keys { display: flex; justify-content: center; gap: 8px; }
+	@media (max-width: 680px) {
+		.cassette { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+		.track-list, .cassette:not(:has(.track-list)) .liner { grid-area: auto; }
+	}
+</style>

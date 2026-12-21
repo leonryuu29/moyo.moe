@@ -6,7 +6,7 @@ import BaseLayout from './BaseLayout.astro';
 import Lightbox from '../components/Lightbox.astro';
 import RocksNight from '../components/RocksNight.astro';
 
-export type Section = 'home' | 'works' | 'logs' | 'about';
+export type Section = 'home' | 'works' | 'logs' | 'about' | 'music';
 
 interface Props {
 	title?: string;
@@ -19,7 +19,7 @@ interface Props {
 const { title, description, current, locale = 'zh', article } = Astro.props;
 
 // Pages that exist in both languages; everything else (logs, entries) is Chinese-only.
-const BILINGUAL = ['/', '/works/', '/about/'];
+const BILINGUAL = ['/', '/works/', '/about/', '/music/'];
 const path = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
 const zhPath = locale === 'en' ? path.replace(/^\/en(?=\/)/, '') : path;
 const alternates = BILINGUAL.includes(zhPath) ? { zh: zhPath, en: `/en${zhPath}` } : undefined;
