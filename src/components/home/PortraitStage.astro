@@ -1,0 +1,522 @@
+---
+import type { HomeLabels } from './labels';
+
+interface Props {
+	labels: Pick<HomeLabels, 'stageAria' | 'stageAlt' | 'sayWaltz' | 'stageCaption' | 'stageHint' | 'stageHintSound' | 'soundOn' | 'soundOff' | 'pianoAria' | 'sayPiano' | 'glassAria' | 'rocksLines' | 'sayMiss' | 'sayJam' | 'sayMelt'>;
+}
+const { labels: T } = Astro.props;
+
+// 猎户座：坐标对齐立绘原图（900×1125），落在 moyo 仰望的左上星云里
+// tone: warm Betelgeuse vs. cool Rigel; belt stars breathe in a wave (d = delay)
+const O = {
+	meissa: { x: 300, y: 112, r: 7, tone: '', d: 0.4 },
+	betelgeuse: { x: 208, y: 182, r: 13, tone: 'warm', d: 2.1 },
+	bellatrix: { x: 392, y: 206, r: 9, tone: '', d: 3.3 },
+	alnitak: { x: 268, y: 300, r: 8, tone: 'belt', d: 0 },
+	alnilam: { x: 308, y: 287, r: 8.5, tone: 'belt', d: 0.8 },
+	mintaka: { x: 347, y: 272, r: 7.5, tone: 'belt', d: 1.6 },
+	saiph: { x: 226, y: 410, r: 8, tone: '', d: 2.7 },
+	rigel: { x: 414, y: 396, r: 12.5, tone: 'cool', d: 1.2 },
+};
+const orionStars = Object.entries(O).map(([key, s]) => ({ key, ...s }));
+// 两点之间画一条略带弧度的“手绘”线
+const wobble = (a: { x: number; y: number }, b: { x: number; y: number }, k = 0.06) => {
+	const mx = (a.x + b.x) / 2 - (b.y - a.y) * k;
+	const my = (a.y + b.y) / 2 + (b.x - a.x) * k;
+	return `M${a.x} ${a.y} Q${mx.toFixed(1)} ${my.toFixed(1)} ${b.x} ${b.y}`;
+};
+const orionLines = [
+	wobble(O.meissa, O.betelgeuse),
+	wobble(O.meissa, O.bellatrix, -0.05),
+	wobble(O.betelgeuse, O.alnitak, -0.04),
+	wobble(O.bellatrix, O.mintaka, 0.05),
+	wobble(O.alnitak, O.alnilam, 0.03),
+	wobble(O.alnilam, O.mintaka, -0.03),
+	wobble(O.alnitak, O.saiph, 0.05),
+	wobble(O.mintaka, O.rigel, -0.05),
+];
+---
+
+<figure class="stage reveal" style="--reveal-delay:120ms">
+	<span class="tape tape-stage" aria-hidden="true"></span>
+	<button class="stage-page" type="button" data-stage aria-label={T.stageAria}>
+		{/* No src on either portrait: theme-init preloads only the current theme's image in <head>, the script
+		     below sets src; the other one loads on hover/focus of the theme toggle or on switch (saves 140–190 KB).
+		     The button carries aria-label, so alt stays empty. */}
+		<img class="stage-portrait" data-portrait="day" data-src="/moyo/yukari-day.webp" alt="" width="900" height="1125" decoding="async" />
+		<img class="stage-portrait stage-portrait-night" data-portrait="night" data-src="/moyo/yukari-night.webp" alt="" width="900" height="1125" decoding="async" fetchpriority="high" />
+		<noscript><img class="stage-portrait stage-portrait-night" src="/moyo/yukari-night.webp" alt={T.stageAlt} width="900" height="1125" /></noscript>
+		<svg class="orion" viewBox="0 0 900 1125" aria-hidden="true" focusable="false">
+			<defs>
+				<path id="spark" d="M0,-10 Q1.4,-1.4 10,0 Q1.4,1.4 0,10 Q-1.4,1.4 -10,0 Q-1.4,-1.4 0,-10 Z" />
+				{/* 蘸水笔描线：每条星线配一张遮罩，遮罩里的实线从头到尾画出来；画完 JS 撤掉遮罩，不留常驻开销 */}
+				{orionLines.map((d, i) => (
+					<mask id={`om-${i}`} maskUnits="userSpaceOnUse" x="-100" y="-100" width="1100" height="1325">
+						<path class="draw" d={d} pathLength="1" style={`--i:${i}`} />
+					</mask>
+				))}
+			</defs>
+			<g transform="translate(311 261) scale(1.3) translate(-311 -261)">
+			<g class="orion-lines">
+				{orionLines.map((d, i) => <path d={d} mask={`url(#om-${i})`} />)}
+			</g>
+			<g class="orion-stars">
+				{orionStars.map((s) => (
+					<g transform={`translate(${s.x} ${s.y}) scale(${s.r / 10})`} data-o={s.key}>
+						<circle r="9" class="orion-halo" />
+						<use href="#spark" class={`orion-star ${s.tone}`} style={`--d:-${s.d}s`} />
+					</g>
+				))}
+			</g>
+			</g>
+			<text class="orion-label" x="352" y="84">Orion</text>
+		</svg>
+		<span class="stardust" aria-hidden="true">
+			<i></i><i></i><i></i><i></i>
+		</span>
+		<span class="glyphs" aria-hidden="true" data-glyphs></span>
+	</button>
+	<span class="waltz" data-waltz data-rocks-only data-line={T.sayWaltz} aria-hidden="true"><i class="wz-red"></i><i class="wz-blue"></i></span>
+	<p class="bubble" data-bubble role="status" aria-live="polite" hidden></p>
+	<figcaption class="stage-caption">
+		<span>{T.stageCaption}</span>
+		<span class="stage-hint"><span class="hint-plain">{T.stageHint}</span><span class="hint-sound">{T.stageHintSound}</span></span>
+		<button type="button" class="sound-chip" data-sound-toggle data-on={T.soundOn} data-off={T.soundOff} aria-pressed="false"><span data-sound-label>{T.soundOff}</span></button>
+	</figcaption>
+	<div class="piano" role="group" data-piano data-rocks-only hidden aria-label={T.pianoAria} data-line={T.sayPiano}>
+		{['D', 'F', 'G', 'A', 'C'].map((n, k) => <button type="button" class={`key key-${k}`} data-k={k} aria-label={n}>{n}</button>)}
+	</div>
+	<span class="vertical-note" aria-hidden="true">オリオンを見上げて</span>
+	<p class="rocks-neon" data-rocks-neon data-rocks-only aria-hidden="true"><span class="neon-main" lang="en">on the rocks</span><span class="neon-sub"></span></p>
+	<button type="button" class="rocks-cup" data-rocks-glass data-rocks-only data-melt="0" data-no-press aria-label={T.glassAria}
+		data-lines={JSON.stringify(T.rocksLines)} data-miss={T.sayMiss} data-jam-line={T.sayJam} data-melt-line={T.sayMelt}>
+		<svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
+			<path class="cup-liquor" d="M13 33h38l-2.6 19.2a4 4 0 0 1-4 3.4H19.6a4 4 0 0 1-4-3.4Z"></path>
+			<rect class="ice ice-1" x="18" y="26" width="13" height="13" rx="2.5" transform="rotate(-10 24.5 32.5)"></rect>
+			<rect class="ice ice-2" x="31" y="24" width="12" height="12" rx="2.5" transform="rotate(14 37 30)"></rect>
+			<rect class="ice ice-3" x="24" y="36" width="11" height="11" rx="2.5" transform="rotate(6 29.5 41.5)"></rect>
+			<path class="cup-glass" d="M10 14h44l-4.4 38.6a5 5 0 0 1-5 4.4H19.4a5 5 0 0 1-5-4.4Z"></path>
+		</svg>
+	</button>
+</figure>
+
+<style>
+	/* 立绘舞台 = 绘本一页 */
+	.stage {
+		grid-column: 2;
+		grid-row: 1 / 3;
+		position: relative;
+		margin: 0;
+		min-width: 0;
+		justify-self: center;
+		width: min(440px, 100%);
+		transform: rotate(1.2deg);
+	}
+	.stage-page {
+		position: relative;
+		display: block;
+		width: 100%;
+		padding: 12px 12px 0;
+		border: 0;
+		border-radius: 6px;
+		background: var(--card);
+		box-shadow: var(--shadow-paper);
+		cursor: pointer;
+		transition: transform 0.3s var(--ease), background-color var(--theme-t);
+	}
+	.stage-page:hover {
+		transform: translateY(-4px);
+	}
+	.stage-page:active {
+		transform: translateY(-1px) scale(0.995);
+	}
+	.stage-portrait {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 4 / 5;
+		object-fit: cover;
+		border-radius: 3px;
+		display: block;
+	}
+	/* 昼夜两张立绘交叉淡入（同构图） */
+	.stage-portrait-night {
+		position: absolute;
+		top: 12px;
+		left: 12px;
+		width: calc(100% - 24px);
+		opacity: 0;
+		transition: opacity var(--theme-t);
+	}
+	:global([data-theme='night']) .stage-portrait-night {
+		opacity: 1;
+	}
+	/* 猎户座：手绘金线 + 七星闪烁 */
+	.orion {
+		position: absolute;
+		inset: 12px 12px 0;
+		width: calc(100% - 24px);
+		height: auto;
+		aspect-ratio: 4 / 5;
+		overflow: visible;
+		pointer-events: none;
+		/* 白昼：浅底上用深一点的琥珀色铅笔线；星夜：暖金发光 */
+		--orion-ink: var(--orion-day-ink);
+		--orion-star: var(--orion-day-star);
+		opacity: 0.9;
+		transition: opacity var(--theme-t);
+	}
+	/* night glow comes from the static halo circles, not a filter (filters re-raster every frame) */
+	:global([data-theme='night']) .orion {
+		--orion-ink: var(--orion-night-ink);
+		--orion-star: var(--orion-night-star);
+		opacity: 1;
+	}
+	:global([data-theme='night']) .orion-halo {
+		fill: color-mix(in srgb, var(--wc-gold) 42%, transparent);
+	}
+	.orion-lines path {
+		fill: none;
+		stroke: var(--orion-ink);
+		stroke-width: 2.2;
+		stroke-linecap: round;
+		stroke-dasharray: 1 9;
+		opacity: 0.85;
+	}
+	.orion-halo {
+		fill: color-mix(in srgb, var(--wc-gold) 30%, transparent);
+	}
+	.orion-star {
+		fill: var(--orion-star);
+		animation: orion-twinkle 4s ease-in-out var(--d) infinite;
+	}
+	:global([data-theme='night']) .orion-star.warm { fill: var(--orion-warm); }
+	:global([data-theme='night']) .orion-star.cool { fill: var(--orion-cool); }
+	.orion-star.belt { animation-duration: 2.4s; }
+	.stage-page.is-offscreen .orion-star,
+	.stage-page.is-offscreen .stardust i { animation-play-state: paused; }
+	.orion-label {
+		font-family: var(--font-hand);
+		font-size: 26px;
+		letter-spacing: 0.12em;
+		fill: var(--orion-ink);
+		opacity: 0.9;
+	}
+	@keyframes orion-twinkle {
+		50% { opacity: 0.5; }
+	}
+	:global([data-theme='day']) .orion-star { animation-name: orion-twinkle-day; }
+	@keyframes orion-twinkle-day {
+		0%, 100% { opacity: 0.95; }
+		50% { opacity: 0.65; }
+	}
+	/* 进入视口时连线依次浮现（无 JS 时直接显示） */
+	:global(.js) .stage:not(.is-in) .orion-label {
+		opacity: 0;
+	}
+	/* 星线描线：遮罩里的实线按 pathLength=1 从 0 画到 1（无 JS / 减少动态时直接完整显示） */
+	.draw {
+		fill: none;
+		stroke: #fff;
+		stroke-width: 12;
+		stroke-linecap: butt;
+		stroke-dasharray: 1 1;
+		stroke-dashoffset: 0;
+	}
+	:global(.js) .stage:not(.is-in) .draw { stroke-dashoffset: 1; }
+	.stage.is-in .draw {
+		animation: ink-draw 0.9s cubic-bezier(0.45, 0.05, 0.35, 1) calc(0.5s + var(--i) * 0.16s) both;
+	}
+	.stage.is-drawn .orion-lines path { mask: none; }
+	@keyframes ink-draw {
+		from { stroke-dashoffset: 1; }
+	}
+	.stage.is-in .orion-label {
+		animation: orion-line-in 1s var(--ease) 1.6s both;
+	}
+	@keyframes orion-line-in {
+		from { opacity: 0; }
+	}
+
+	.stage-caption {
+		display: flex;
+		justify-content: space-between;
+		gap: 8px;
+		padding: 10px 14px 14px;
+		margin-top: -2px;
+		background: var(--card);
+		border-radius: 0 0 6px 6px;
+		font-family: var(--font-hand);
+		font-size: 0.95rem;
+		color: var(--ink-2);
+		transition: background-color var(--theme-t);
+	}
+	.stage-hint {
+		color: var(--link);
+		margin-left: auto;
+	}
+	.hint-sound { display: none; }
+	:global([data-sound]) .hint-plain { display: none; }
+	:global([data-sound]) .hint-sound { display: inline; }
+	.stage-caption { align-items: center; }
+	.sound-chip {
+		flex-shrink: 0;
+		min-height: 30px;
+		padding: 3px 10px;
+		border: 1.5px dashed var(--line-strong);
+		border-radius: var(--radius-pill);
+		background: none;
+		color: var(--ink-3);
+		font: inherit;
+		font-size: 0.82rem;
+		cursor: pointer;
+		transition: border-color 0.2s, color 0.2s;
+	}
+	.sound-chip:hover, .sound-chip[aria-pressed='true'] { border-color: var(--link); color: var(--link); }
+	:global(html:not(.js)) .sound-chip { display: none; }
+
+	/* 拨弦时星星亮一下；连戳时舞台抖一下（都是一次性动画） */
+	.orion-stars :global(g.ping) .orion-halo { animation: ping 0.7s ease-out 1; }
+	@keyframes ping {
+		30% { opacity: 1; fill: var(--orion-night-ink); }
+	}
+	.stage-page.shake { animation: shake 0.45s ease-in-out 1; }
+	@keyframes shake {
+		20% { translate: -5px 0; }
+		40% { translate: 5px 0; }
+		60% { translate: -3px 0; }
+		80% { translate: 2px 0; }
+	}
+
+	/* 滚动景深：首屏往上滚走时，立绘比文字慢一点，竖排小字再慢一点 */
+	@supports (animation-timeline: view()) {
+		@media (prefers-reduced-motion: no-preference) {
+			.stage {
+				animation: stage-depth linear both;
+				animation-timeline: view();
+				animation-range: exit 0% exit 100%;
+			}
+			.vertical-note {
+				animation: note-depth linear both;
+				animation-timeline: view();
+				animation-range: exit 0% exit 100%;
+			}
+		}
+	}
+	@keyframes stage-depth { to { translate: 0 90px; } }
+	@keyframes note-depth { to { translate: 0 60px; } }
+	.vertical-note {
+		position: absolute;
+		top: 40px;
+		right: -30px;
+		writing-mode: vertical-rl;
+		font-family: var(--font-hand);
+		font-size: 0.85rem;
+		letter-spacing: 0.3em;
+		color: var(--ink-3);
+	}
+
+	/* 星夜星尘 */
+	.stardust {
+		position: absolute;
+		inset: 12px 12px 0;
+		overflow: hidden;
+		pointer-events: none;
+		opacity: 0;
+		transition: opacity var(--theme-t);
+	}
+	:global([data-theme='night']) .stardust {
+		opacity: 1;
+	}
+	.stardust i {
+		position: absolute;
+		bottom: -6px;
+		width: 4px;
+		height: 4px;
+		border-radius: 50%;
+		background: var(--meteor-tint);
+		animation: rise 9s linear infinite;
+		animation-play-state: paused;
+	}
+	:global([data-theme='night']) .stardust i { animation-play-state: running; }
+	.stardust i:nth-child(1) { left: 16%; animation-delay: 0s; }
+	.stardust i:nth-child(2) { left: 41%; animation-delay: -4.6s; animation-duration: 11s; }
+	.stardust i:nth-child(3) { left: 66%; animation-delay: -2.4s; animation-duration: 12s; }
+	.stardust i:nth-child(4) { left: 88%; animation-delay: -6.8s; }
+
+	/* glyph particles from a tap on the portrait; removed on animationend */
+	.glyphs { position: absolute; inset: 0; pointer-events: none; }
+	.glyphs i {
+		position: absolute;
+		font-style: normal;
+		font-size: 1.1rem;
+		color: var(--link);
+		translate: -50% -50%;
+		animation: glyph 0.9s var(--ease) var(--dl) both;
+	}
+	@keyframes glyph {
+		from { opacity: 1; transform: translate3d(0, 0, 0); }
+		to { opacity: 0; transform: translate3d(var(--dx), -70px, 0); }
+	}
+	@keyframes rise {
+		0% { transform: translate3d(0, 0, 0); opacity: 0; }
+		15% { opacity: 1; }
+		100% { transform: translate3d(-14px, -520px, 0); opacity: 0; }
+	}
+
+	/* 台词便签 */
+	.bubble {
+		position: absolute;
+		top: 18%;
+		left: -18px;
+		z-index: 4;
+		max-width: 220px;
+		margin: 0;
+		padding: 10px 14px;
+		border-radius: 14px 14px 14px 4px;
+		background: var(--card);
+		border: 1.5px dashed var(--line-strong);
+		box-shadow: var(--shadow-paper);
+		font-family: var(--font-hand);
+		font-size: 1rem;
+		color: var(--ink);
+		transform: rotate(-2deg);
+	}
+	.bubble.pop {
+		animation: pop 0.45s var(--ease);
+	}
+	@keyframes pop {
+		0% { transform: rotate(-2deg) scale(0.6); opacity: 0; }
+		60% { transform: rotate(-2deg) scale(1.06); opacity: 1; }
+		100% { transform: rotate(-2deg) scale(1); }
+	}
+
+	/* ── on the rocks night: neon sign, the glass, cheers ── */
+	.rocks-neon {
+		position: absolute;
+		top: -14px;
+		right: -10px;
+		z-index: 4;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		margin: 0;
+		padding: 6px 12px 5px;
+		border: 1.5px solid color-mix(in srgb, var(--rocks-red) 70%, transparent);
+		border-radius: 10px;
+		background: color-mix(in srgb, var(--paper) 82%, transparent);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--rocks-red) 14%, transparent), 0 0 22px color-mix(in srgb, var(--rocks-red) 30%, transparent);
+		font-family: var(--font-mono);
+		line-height: 1.25;
+		transform: rotate(4deg);
+		pointer-events: none;
+		animation: neon-breathe 3.2s ease-in-out infinite alternate;
+	}
+	.neon-main { color: var(--neon-red); font-size: 0.86rem; letter-spacing: 0.08em; }
+	.neon-sub { color: var(--neon-blue); font-size: 0.6rem; letter-spacing: 0.3em; }
+	.neon-sub::before { content: 'OPEN'; }
+	.rocks-neon[data-jam] { animation-duration: 0.4s; }
+	.rocks-neon[data-jam] .neon-sub { color: var(--rocks-amber); }
+	.rocks-neon[data-jam] .neon-sub::before { content: 'JAM SESSION'; }
+	@keyframes neon-breathe {
+		from { opacity: 0.78; }
+		to { opacity: 1; }
+	}
+	.stage.is-offscreen .rocks-neon { animation-play-state: paused; }
+
+	.rocks-cup {
+		position: absolute;
+		right: -18px;
+		bottom: 22%;
+		z-index: 4;
+		padding: 4px;
+		border: 0;
+		border-radius: 14px;
+		background: none;
+		cursor: pointer;
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+		transform: rotate(-4deg);
+	}
+	.rocks-cup svg { overflow: visible; }
+	.cup-glass { fill: color-mix(in srgb, var(--ink) 6%, transparent); stroke: color-mix(in srgb, var(--ink) 70%, transparent); stroke-width: 2; stroke-linejoin: round; }
+	.cup-liquor { fill: color-mix(in srgb, var(--rocks-amber) 75%, transparent); transition: opacity 0.6s ease; }
+	.ice { fill: var(--ice-fill); stroke: var(--ice-edge); stroke-width: 1.2; transition: opacity 0.8s ease, transform 0.8s ease; transform-box: fill-box; transform-origin: center; }
+	.rocks-cup:is([data-melt='1'], [data-melt='2'], [data-melt='3'], [data-melt='4']) .ice-3 { opacity: 0; }
+	.rocks-cup:is([data-melt='2'], [data-melt='3'], [data-melt='4']) .ice-2 { opacity: 0; }
+	.rocks-cup[data-melt='3'] .ice-1 { scale: 0.6; }
+	.rocks-cup[data-melt='4'] .ice-1 { opacity: 0; }
+	.rocks-cup[data-melt='4'] .cup-liquor { opacity: 0.55; }
+
+	@media (max-width: 860px) {
+		.stage {
+			grid-column: auto;
+			grid-row: auto;
+			width: min(380px, 100%);
+		}
+		.vertical-note {
+			display: none;
+		}
+		.bubble {
+			left: 8px;
+		}
+		/* phones: keep the neon and the glass inside the frame (the page clips x-overflow) */
+		.rocks-neon {
+			right: 6px;
+			padding: 5px 10px 4px;
+		}
+		.neon-main { font-size: 0.78rem; }
+		.rocks-cup {
+			right: 4px;
+		}
+	}
+	/* on the rocks, phase 2: red-blue waltz orbs (one-shot WAAPI, translate/opacity only) */
+	.waltz {
+		position: absolute;
+		inset: 0;
+		z-index: 3;
+		pointer-events: none;
+	}
+	.waltz i {
+		position: absolute;
+		left: -18px;
+		top: -18px;
+		width: 36px;
+		height: 36px;
+		border-radius: 50%;
+		opacity: 0;
+	}
+	.wz-red { background: var(--waltz-red); }
+	.wz-blue { background: var(--waltz-blue); }
+	:global([data-mood='rocks']) .orion-stars [data-o='betelgeuse'] .orion-halo { fill: var(--rocks-red-halo); }
+	:global([data-mood='rocks']) .orion-stars [data-o='rigel'] .orion-halo { fill: var(--rocks-blue-halo); }
+
+	/* bar piano: five dashed coasters under the caption, unlocked by the four-beat jam */
+	.piano:not([hidden]) {
+		display: flex;
+		justify-content: center;
+		gap: 10px;
+		margin-top: 12px;
+		animation: piano-in 0.5s ease-out 1;
+	}
+	@keyframes piano-in {
+		from { opacity: 0; }
+	}
+	.key {
+		width: 44px;
+		height: 44px;
+		border: 1.5px dashed var(--rocks-amber);
+		border-radius: 50%;
+		background: var(--card);
+		color: var(--ink);
+		font-family: var(--font-mono);
+		font-size: 0.82rem;
+		cursor: pointer;
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+		transition: translate 0.12s ease-out;
+	}
+	.key-0, .key-1 { border-color: var(--rocks-blue); }
+	.key-3, .key-4 { border-color: var(--rocks-red); }
+	.key:active { translate: 0 2px; }
+	.key:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+</style>
