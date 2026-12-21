@@ -248,16 +248,35 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 		return a.playState === 'running' && t instanceof Element && t.closest('[data-rocks-only]');
 	}).length);
 
-	// Browsers may fetch nearby lazy images early. Hold the avatar response
-	// until the initial document and its first screen have loaded.
+	const BASE_REQ = [
+		'/',
+		'/_astro/HomePage.astro_astro_type_script_index_0_lang.js',
+		'/_astro/HomePage.css',
+		'/_astro/SiteLayout.css',
+		'/_astro/SkillAtlas.astro_astro_type_script_index_0_lang.js',
+		'/_astro/Traits.css',
+		'/_astro/sound.js',
+		'/fonts/moyo-hand-400.woff2',
+		'/fonts/moyo-round-700.woff2',
+		'/icon-192.png',
+		'/sky/stars.webp',
+		'/wash/a.webp',
+		'/wash/b.webp',
+		'/wash/c.webp',
+	];
+	// Browsers may fetch the lazy avatar early. Allow it either way and hold
+	// its response until the initial document and first screen have loaded.
+	const deferred = '/oshi/yukari-av.webp';
 	for (const theme of ['night', 'day']) {
 		const ctx = await browser.newContext({ viewport: VIEWPORTS.mobile });
 		ctx.setDefaultNavigationTimeout(10000);
 		await ctx.addInitScript((t) => { try { localStorage.setItem('moyo-theme', t); } catch {} }, theme);
-		const deferred = '/oshi/yukari-av.webp';
+		const allowed = new Set([...BASE_REQ, `/moyo/yukari-${theme}.webp`, deferred]);
+		const requested = new Set();
 		const unexpected = new Set();
 		ctx.on('request', (request) => {
-			const path = new URL(request.url()).pathname;
+			const { origin, pathname: path } = new URL(request.url());
+			if (origin === BASE) requested.add(path.replace(/\.[\w-]{8}\.(js|css)$/, '.$1'));
 			if (request.resourceType() === 'media'
 				|| /\.(?:opus|ogg|oga|mp3|wav|m4a|aac|flac|mp4|webm|mov|m3u8)(?:$|\/)/i.test(path)
 				|| /(?:^|\/)(?:player|rocks-extra)(?:[.-][\w-]+)?\.m?js$/i.test(path)
@@ -287,7 +306,9 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 				fail(`${theme}: the first screen did not load while the avatar was deferred`);
 			}
 			await page.waitForTimeout(800);
-			if (unexpected.size) fail(`${theme}: unexpected cold-load requests: ${[...unexpected].join(', ')}`);
+			const extra = [...requested].filter((path) => !allowed.has(path));
+			if (extra.length) fail(`${theme}: requests outside the cold-load allow-list: ${extra.join(', ')}`);
+			if (unexpected.size) fail(`${theme}: media or deferred module requested on cold load: ${[...unexpected].join(', ')}`);
 			if (await rocksAnims(page)) fail(`${theme}: rocks animations ran on cold load`);
 			releaseAvatar();
 			await avatar.scrollIntoViewIfNeeded();
