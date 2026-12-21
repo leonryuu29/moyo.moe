@@ -96,11 +96,13 @@ function play(auto = false) {
 	if (session && typeof MediaMetadata === 'function') {
 		session.metadata = new MediaMetadata({ title: track.title[lang], artist: track.credit, album: dock.dataset.album });
 	}
-	audio.play().then(() => remember(true), () => {
+	// Remember the visitor's intent right away: the play promise can settle after they have already left the page.
+	remember(true);
+	audio.play().catch(() => {
 		if (leaving || request !== attempt) return;
 		// Browsers block sound before the first interaction: resume on the visitor's first tap or key instead.
 		if (auto) for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { if (audio.paused) play(); }, { once: true });
-		else report(dock.dataset.error);
+		else { remember(false); report(dock.dataset.error); }
 	});
 }
 
