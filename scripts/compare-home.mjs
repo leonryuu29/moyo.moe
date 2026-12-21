@@ -105,7 +105,7 @@ async function capture(server, build, { path, viewport, mode }, name) {
 		});
 		// Prime the compositor before recording the first image in each context.
 		await page.screenshot({ animations: 'disabled', caret: 'hide' });
-		const result = { viewport: await screenshot('viewport', false), full: await screenshot('full', true) };
+		const result = { full: await screenshot('full', true) };
 		if (mode === 'night') {
 			const seal = page.locator('[data-seal]');
 			const dialog = page.locator('[data-stagecard]');
