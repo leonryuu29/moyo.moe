@@ -590,8 +590,14 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 	const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop, reducedMotion: 'reduce' });
 	const page = await open(ctx, '/', '[reduce]');
 	await page.waitForTimeout(500);
-	const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
-	if (running) fail(`减少动态模式下仍有 ${running} 个动画在跑`);
+	const running = await page.evaluate(() => document.getAnimations().flatMap((animation) => {
+		if (animation.playState !== 'running') return [];
+		const duration = animation.effect?.getComputedTiming().activeDuration;
+		// Reduced-motion CSS uses a 0.01 ms transition so transition events can still fire.
+		if (animation instanceof CSSTransition && duration <= 0.01) return [];
+		return [`${animation.animationName ?? animation.transitionProperty ?? 'Web Animation'} (${duration} ms)`];
+	}));
+	if (running.length) fail(`Reduced motion: unexpected running animations: ${running.join(', ')}`);
 	await page.locator('[data-stage]').click();
 	if (await page.locator('[data-glyphs] i').count()) fail('减少动态模式下仍然放出了符号粒子');
 	await ctx.close();
