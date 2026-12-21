@@ -27,6 +27,10 @@
 # 二期微醺模块（文件名不带哈希，只在微醺时加载）
 /rocks-extra.js
   Cache-Control: public, max-age=3600, must-revalidate
+# v3.4 音效包（只在开声后加载）
+/sfx.js
+  Cache-Control: public, max-age=3600, must-revalidate
+# v3.3 夜之歌单
 /player.js
   Cache-Control: public, max-age=3600, must-revalidate
 /music/*.opus
