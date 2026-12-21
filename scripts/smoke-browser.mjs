@@ -719,9 +719,13 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 				.catch(() => fail(`Radio ${view}: music left on did not load the player`));
 			if (await again.locator('.radio-dock:not([open])').count()) await again.locator('.radio-chip').click();
 			const againPlay = again.locator('.radio-dock [data-r-play]');
-			if (await again.locator('[data-playing]').count()) await againPlay.click();
-			else { await againPlay.click(); await againPlay.click(); }
-			if (await again.evaluate(() => localStorage.getItem('moyo-radio-on')) !== '0') fail(`Radio ${view}: pausing did not turn music off`);
+			// Wait for playback to really start (autoplay may be pending or blocked) before pausing.
+			const playing = again.locator('[data-playing]').first();
+			if (!(await playing.waitFor({ timeout: 3000 }).then(() => true, () => false))) await againPlay.click();
+			await playing.waitFor({ timeout: 5000 }).catch(() => fail(`Radio ${view}: music left on did not start`));
+			await againPlay.click();
+			await again.waitForFunction(() => localStorage.getItem('moyo-radio-on') === '0', null, { timeout: 3000 })
+				.catch(() => fail(`Radio ${view}: pausing did not turn music off`));
 			await again.close();
 			if (await page.locator('#theme-toggle').evaluate((el) => el.getBoundingClientRect().right > innerWidth)) {
 				fail(`Radio ${view}: header overflow`);
