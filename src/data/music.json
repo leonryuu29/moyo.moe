@@ -1,1 +1,24 @@
-[]
+[
+	{
+		"id": "inn-hearth",
+		"title": { "zh": "炉火与木桌", "en": "Inn by the Hearth", "ja": "暖炉と木の机" },
+		"note": { "zh": "黄昏的旅店，炉火边歇一歇脚。", "en": "A wooden inn at dusk; rest by the fire for a while." },
+		"duration": 150,
+		"file": "/music/inn-hearth.opus",
+		"bpm": 76,
+		"key": "G Major",
+		"licence": "© moyo.moe",
+		"credit": "moyo.moe original · made with Google Gemini"
+	},
+	{
+		"id": "sleeping-town",
+		"title": { "zh": "熄灯后的小镇", "en": "After the Lamps Go Out", "ja": "灯りの消えた町" },
+		"note": { "zh": "小镇睡着了，只剩笛声和星光。", "en": "The town is asleep; only a flute and the stars are awake." },
+		"duration": 152,
+		"file": "/music/sleeping-town.opus",
+		"bpm": 82,
+		"key": "D Dorian",
+		"licence": "© moyo.moe",
+		"credit": "moyo.moe original · made with Google Gemini"
+	}
+]
