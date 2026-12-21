@@ -6,8 +6,9 @@ const rand = () => {
 	return seed / 233280;
 };
 // A few opacity-only twinklers; the dense field is a static background image (/sky/stars.webp).
-const PERIODS = [3.8, 5.2, 6.7];
-const stars = Array.from({ length: 10 }, (_, i) => ({
+// v3.2 animation budget: five twinkling stars, each on its own period
+const PERIODS = [4.1, 4.7, 5.3, 6.1, 6.7];
+const stars = Array.from({ length: 5 }, (_, i) => ({
 	x: +(rand() * 100).toFixed(2),
 	y: +(rand() * 100).toFixed(2),
 	s: +(2 + rand() * 1.8).toFixed(2),

@@ -331,9 +331,11 @@ for (const [col, ids] of [['works', works], ['logs', logs]]) {
 	const ext = chunks.reduce((s, f) => s + statSync(join(astroDir, f)).size, 0);
 	const inline = [...page('/').matchAll(/<script type="module"[^>]*>([\s\S]*?)<\/script>/g)].reduce((s, m) => s + m[1].length, 0);
 	const BASE_JS = 15202 + 5790;
-	// v3.3 raised this from 6 KB to 6.5 KB: the player opener (~110 B) and the shared master volume in sound.ts (~140 B)
-	// must be eager; everything else about music stays in lazy /player.js. See docs/decisions/2026-12-21-v3-plan.md.
-	const JS_BUDGET = 6.5 * 1024;
+	// v3 budget (v3.2): +8 KB over baseline, set once for the whole v3 round instead of small raises per feature.
+	// Eager v3 bytes: sfx loader, player opener + remembered music, shared volume, sky dial, meteor loop; daily (v3.5) fits the rest.
+	// Everything heavier stays lazy with its own cap (player.js 4 KB, sfx.js 3 KB, rocks-extra.js 2.5 KB).
+	// See docs/decisions/2026-12-21-v3-plan.md.
+	const JS_BUDGET = 8 * 1024;
 	if (ext + inline - BASE_JS > JS_BUDGET) fail(`新增 JS ${ext + inline - BASE_JS} 字节，超过 ${JS_BUDGET} 字节预算`);
 	console.log(`  JS：外部 ${ext} + 首页内联 ${inline} 字节（比基线 ${ext + inline - BASE_JS >= 0 ? '+' : ''}${ext + inline - BASE_JS}）`);
 }
