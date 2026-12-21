@@ -708,9 +708,25 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 			await page.goBack();
 			if (await page.locator('.radio-dock:not([open])').count()) await page.locator('.radio-chip').click();
 			await play.waitFor();
-			if (await page.locator('.radio-dock [data-r-title]').textContent() !== 'Rain on the Window' || await page.locator('[data-playing]').count()) {
-				fail(`Radio ${view}: Back did not restore the newer track paused`);
+			// The track was left playing, so the music stays on: Back keeps the newer track and continues it.
+			if (await page.locator('.radio-dock [data-r-title]').textContent() !== 'Rain on the Window') {
+				fail(`Radio ${view}: Back did not restore the newer track`);
 			}
+			if (await page.evaluate(() => localStorage.getItem('moyo-radio-on')) !== '1') fail(`Radio ${view}: playing did not remember music on`);
+			// A fresh visit with music left on loads the player straight away; pausing turns that off again.
+			const again = await open(ctx, '/en/', `[radio ${view} again]`);
+			await again.waitForFunction(() => document.documentElement.classList.contains('radio-ready'), null, { timeout: 5000 })
+				.catch(() => fail(`Radio ${view}: music left on did not load the player`));
+			if (await again.locator('.radio-dock:not([open])').count()) await again.locator('.radio-chip').click();
+			const againPlay = again.locator('.radio-dock [data-r-play]');
+			// Wait for playback to really start (autoplay may be pending or blocked) before pausing.
+			const playing = again.locator('[data-playing]').first();
+			if (!(await playing.waitFor({ timeout: 3000 }).then(() => true, () => false))) await againPlay.click();
+			await playing.waitFor({ timeout: 5000 }).catch(() => fail(`Radio ${view}: music left on did not start`));
+			await againPlay.click();
+			await again.waitForFunction(() => localStorage.getItem('moyo-radio-on') === '0', null, { timeout: 3000 })
+				.catch(() => fail(`Radio ${view}: pausing did not turn music off`));
+			await again.close();
 			if (await page.locator('#theme-toggle').evaluate((el) => el.getBoundingClientRect().right > innerWidth)) {
 				fail(`Radio ${view}: header overflow`);
 			}

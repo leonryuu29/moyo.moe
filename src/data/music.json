@@ -1,1 +1,110 @@
-[]
+[
+	{
+		"id": "harbor-light",
+		"title": {
+			"zh": "海风的早上",
+			"en": "Harbor at First Light",
+			"ja": "光の海"
+		},
+		"note": {
+			"zh": "早上的海边，风很轻。",
+			"en": "Sea wind on the stone quay before the boats set out."
+		},
+		"duration": 150,
+		"file": "/music/harbor-light.opus",
+		"bpm": 88,
+		"key": "A Major",
+		"licence": "© moyo.moe",
+		"credit": "moyo.moe original · made with Google Gemini"
+	},
+	{
+		"id": "inn-hearth",
+		"title": {
+			"zh": "炉火与木桌",
+			"en": "Inn by the Hearth",
+			"ja": "暖炉と木の机"
+		},
+		"note": {
+			"zh": "黄昏的旅店，炉火边歇一歇脚。",
+			"en": "A wooden inn at dusk; rest by the fire for a while."
+		},
+		"duration": 150,
+		"file": "/music/inn-hearth.opus",
+		"bpm": 76,
+		"key": "G Major",
+		"licence": "© moyo.moe",
+		"credit": "moyo.moe original · made with Google Gemini"
+	},
+	{
+		"id": "sleeping-town",
+		"title": {
+			"zh": "熄灯后的小镇",
+			"en": "After the Lamps Go Out",
+			"ja": "灯りの消えた町"
+		},
+		"note": {
+			"zh": "小镇睡着了，只剩笛声和星光。",
+			"en": "The town is asleep; only a flute and the stars are awake."
+		},
+		"duration": 152,
+		"file": "/music/sleeping-town.opus",
+		"bpm": 82,
+		"key": "D Dorian",
+		"licence": "© moyo.moe",
+		"credit": "moyo.moe original · made with Google Gemini"
+	},
+	{
+		"id": "compass-rests",
+		"title": {
+			"zh": "指路的星",
+			"en": "Where the Compass Rests",
+			"ja": "星の道"
+		},
+		"note": {
+			"zh": "在星空下的草地上睡一会儿，星星会替你指路。",
+			"en": "Lie down in the open field; the stars will point the way."
+		},
+		"duration": 144,
+		"file": "/music/compass-rests.opus",
+		"bpm": 78,
+		"key": "F Major",
+		"licence": "© moyo.moe",
+		"credit": "moyo.moe original · made with Google Gemini"
+	},
+	{
+		"id": "tide-starlight",
+		"title": {
+			"zh": "星光下的海",
+			"en": "Tide Under Starlight",
+			"ja": "夜の波"
+		},
+		"note": {
+			"zh": "夜里的海很慢，一下一下地呼吸。",
+			"en": "The sea is slow at night, one wave at a time."
+		},
+		"duration": 139,
+		"file": "/music/tide-starlight.opus",
+		"bpm": 64,
+		"key": "E Minor",
+		"licence": "© moyo.moe",
+		"credit": "moyo.moe original · made with Google Gemini"
+	},
+	{
+		"id": "velvet-cradle",
+		"title": {
+			"zh": "小小的摇篮",
+			"en": "Velvet Cradle Waltz",
+			"ja": "夜の歌"
+		},
+		"note": {
+			"zh": "绘本最后一页，晚安。",
+			"en": "The last page of the picture book. Good night."
+		},
+		"duration": 142,
+		"file": "/music/velvet-cradle.opus",
+		"bpm": 68,
+		"key": "C Major",
+		"licence": "© moyo.moe",
+		"credit": "moyo.moe original · made with Google Gemini"
+	}
+]
