@@ -1,0 +1,38 @@
+[
+	{
+		"id": "hearth",
+		"title": {
+			"zh": "炉火与木桌",
+			"en": "Inn by the Hearth",
+			"ja": "暖炉と木の机"
+		},
+		"note": {
+			"zh": "夜里的第一首。",
+			"en": "The first song of the night."
+		},
+		"duration": 6,
+		"file": "/music/hearth.opus",
+		"bpm": 76,
+		"key": "G Major",
+		"licence": "CC0",
+		"credit": "Test fixture"
+	},
+	{
+		"id": "window",
+		"title": {
+			"zh": "窗台落雨",
+			"en": "Rain on the Window",
+			"ja": "窓辺の夜雨"
+		},
+		"note": {
+			"zh": "窗外下雨了。",
+			"en": "Rain against the window."
+		},
+		"duration": 6,
+		"file": "/music/window.opus",
+		"bpm": 84,
+		"key": "D Minor",
+		"licence": "CC0",
+		"credit": "Test fixture"
+	}
+]

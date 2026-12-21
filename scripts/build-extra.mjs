@@ -3,8 +3,10 @@
 // and Vite never wraps it in its ~1.5 KB modulepreload helper.
 import { build } from 'rolldown';
 
-await build({
-	input: 'src/scripts/rocks-extra.ts',
-	output: { file: 'public/rocks-extra.js', format: 'esm', minify: true },
-	logLevel: 'warn',
-});
+for (const name of ['rocks-extra', 'player']) {
+	await build({
+		input: `src/scripts/${name}.ts`,
+		output: { file: `public/${name}.js`, format: 'esm', minify: true },
+		logLevel: 'warn',
+	});
+}
