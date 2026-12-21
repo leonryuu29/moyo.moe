@@ -116,6 +116,11 @@ const coaster = { zh: '杯垫：致敬原曲', en: 'Coaster: homage to the song'
 	};
 	new MutationObserver(syncThemeColor).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-mood'] });
 	syncThemeColor();
+	// v3.4 sound effects live in /sfx.js; muted visitors never download it
+	let sfxIn = false;
+	const sfx = () => { if (!sfxIn) document.head.append(Object.assign(document.createElement('script'), { type: 'module', src: '/sfx.js' })); sfxIn = true; };
+	try { if (localStorage.getItem('moyo-sound') === '1') sfx(); } catch {}
+	addEventListener('moyo:sound', (e) => { if ((e as CustomEvent).detail) sfx(); });
 	// 标签页切到后台：全站动画暂停（浏览器会降频 rAF，但 CSS 动画仍可能合成）
 	const syncPaused = () => document.documentElement.toggleAttribute('data-paused', document.hidden);
 	document.addEventListener('visibilitychange', syncPaused);

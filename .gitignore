@@ -29,6 +29,7 @@ pnpm-debug.log*
 # Gemini 出图草稿（验收后才转入 public/）
 /art-drafts/
 public/rocks-extra.js
+public/sfx.js
 
 # 管理台删除的文章（可手动找回）
 /.studio-trash/
