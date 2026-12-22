@@ -330,6 +330,11 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 			if (await rocksAnims(page)) fail(`${theme}: rocks animations ran on cold load`);
 			releaseAvatar();
 			await avatar.scrollIntoViewIfNeeded();
+			// decode() rejects while a lazy image is still loading, so wait for the download first.
+			await avatar.evaluate((image) => image.complete && image.naturalWidth ? undefined : new Promise((resolve, reject) => {
+				image.addEventListener('load', resolve, { once: true });
+				image.addEventListener('error', () => reject(new Error('avatar failed to load')), { once: true });
+			}));
 			await avatar.evaluate((image) => image.decode());
 		} finally {
 			releaseAvatar();
