@@ -33,6 +33,9 @@
 # v3.3 夜之歌单
 /player.js
   Cache-Control: public, max-age=3600, must-revalidate
+# v3.5 星签抽卡与收集册（空闲时或第一次碰到星签时加载）
+/cards.js
+  Cache-Control: public, max-age=3600, must-revalidate
 /music/*.opus
   Content-Type: audio/ogg
 

@@ -13,6 +13,7 @@ import HomeExplore, { type SectionCard } from './home/HomeExplore.astro';
 import HomeUpdates from './home/HomeUpdates.astro';
 import StageCard from './home/StageCard.astro';
 import { homeLabels } from './home/labels';
+import fortuneData from '../data/fortunes.json';
 import '../styles/home-sections.css';
 import '../styles/home-palette.css';
 
@@ -79,57 +80,9 @@ const cards: SectionCard[] = [
 	},
 ];
 
-const fortunes = en
-	? [
-			'A good day to loop "Namida to Ryuusei" ten times.',
-			'If your hands feel right today, go play a few credits of maimai.',
-			"If the sky is clear tonight, find the three stars of Orion's belt.",
-			'Stuck on code? Put it down, play some fingerstyle, then come back.',
-			'A good day for a round of Hisoutensoku.',
-			"The line that won't tune today, tomorrow's ears will catch.",
-			'Small commits, and every step should still run.',
-			'Make something warm to drink, then carry on.',
-			'Ten German words today; a compound word counts as one.',
-			'Rest when you are tired. Orion will wait for you.',
-			'Send a goodnight to a friend you have not talked to in a while.',
-			'Write down one small thing you got done today.',
-		]
-	: [
-			'今天适合把《ナミダと流星》循环十遍。',
-			'手感好的话，去打两把 maimai。',
-			'今晚天晴的话，找找猎户座腰带那三颗星。',
-			'代码卡住了就先放下，弹两遍指弹再回来。',
-			'今天适合开一局非想天则。',
-			'今天调不顺的那一句，明天的耳朵会听出来。',
-			'小步提交，每一步都能跑。',
-			'泡一杯热的，再继续。',
-			'今天背十个德语单词，复合词只算一个。',
-			'累了就停下来，猎户座会等你。',
-			'给很久没联系的朋友发一句晚安吧。',
-			'把今天做成的一件小事写下来。',
-		];
-// on the rocks night: the slip after a cheers (no lyrics, nothing flirty)
-const rocksFortunes = en
-	? [
-			'A night to go slow. The ice will wait for you.',
-			'The line you cannot write yet: put it on ice for a while.',
-			'Add a bass line to a song you love and the world gets softer.',
-			'Blue and red are both here tonight. It will not be cold.',
-			'When the trumpet comes in, look up at the stars.',
-			'Tired? Lean on the bar and listen to the rain for a bit.',
-			"Put today's worries on the rocks and let them melt slowly.",
-			'Raise a glass with a friend, even through a screen.',
-		]
-	: [
-			'今夜适合慢一点，冰会等你。',
-			'写不出来的那一行，先放进杯子里冰一下。',
-			'给喜欢的歌加一层贝斯，世界就柔软了。',
-			'蓝与红都在场，今晚不会冷。',
-			'小号响起的时候，记得抬头看看星星。',
-			'累了就靠在吧台边，听一会儿雨。',
-			'把今天的烦恼加冰，慢慢化掉。',
-			'和朋友碰一下杯，哪怕隔着屏幕。',
-		];
+// 今日星签 / 今夜微醺签: src/data/fortunes.json (checked by scripts/content-schema.mjs)
+const fortunes = fortuneData.cards.map(({ id, rarity, zh, en: e }) => ({ id, r: rarity, t: en ? e : zh }));
+const rocksFortunes = fortuneData.rocks.map((slip) => (en ? slip.en : slip.zh));
 
 ---
 

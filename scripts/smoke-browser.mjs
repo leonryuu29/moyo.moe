@@ -58,9 +58,9 @@ async function open(ctx, path, tag) {
 	// 见 docs/decisions/2026-12-05-round10-first-screen-fonts.md「遗留」。其他任何脚本异常仍然判失败。
 	const VT_ABORT = /^Transition was aborted because of invalid state/;
 	page.on('pageerror', (e) => { if (!VT_ABORT.test(e.message)) fail(`${tag} ${path} 脚本异常：${e.message}`); });
-	// Leaving a page while music streams aborts the audio request; that is normal, every other failure still counts.
-	const audioAbort = (r) => r.url().endsWith('.opus') && r.failure()?.errorText === 'net::ERR_ABORTED';
-	page.on('requestfailed', (r) => { if (!audioAbort(r)) fail(`${tag} ${path} 请求失败：${r.url()}`); });
+	// Leaving or reloading a page aborts streaming music and the idle /cards.js fetch; only those aborts are fine.
+	const normalAbort = (r) => /(?:\.opus|\/cards\.js)$/.test(r.url()) && r.failure()?.errorText === 'net::ERR_ABORTED';
+	page.on('requestfailed', (r) => { if (!normalAbort(r)) fail(`${tag} ${path} 请求失败：${r.url()}`); });
 	page.on('response', (r) => { if (r.url().startsWith(BASE) && r.status() >= 400) fail(`${tag} ${path} ${r.status()}：${r.url()}`); });
 	await page.goto(BASE + path, { waitUntil: 'load' });
 	return page;
@@ -291,7 +291,8 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 		const ctx = await browser.newContext({ viewport: VIEWPORTS.mobile });
 		ctx.setDefaultNavigationTimeout(10000);
 		await ctx.addInitScript((t) => { try { localStorage.setItem('moyo-theme', t); } catch {} }, theme);
-		const allowed = new Set([...BASE_REQ, `/moyo/yukari-${theme}.webp`, deferred]);
+		// v3.5b: /cards.js (2.7 KB) is fetched on requestIdleCallback after the first screen, so today's card shows without a touch
+		const allowed = new Set([...BASE_REQ, `/moyo/yukari-${theme}.webp`, deferred, '/cards.js']);
 		const requested = new Set();
 		const unexpected = new Set();
 		ctx.on('request', (request) => {
@@ -525,6 +526,8 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 		if (!(await cheers.isVisible())) fail('星签上没有碰杯小杯');
 		const beforeText = await page.locator('[data-fortune]').textContent();
 		await cheers.tap();
+		// the rocks slip lives in the lazy /cards.js; a tap before it has loaded is replayed once it runs
+		await page.waitForFunction(() => document.querySelector('[data-fortunes]')?.dataset.fortuneMode === 'rocks', null, { timeout: 5000 }).catch(() => {});
 		if ((await page.locator('[data-fortunes]').getAttribute('data-fortune-mode')) !== 'rocks') fail('碰杯后星签没有换成今夜微醺签');
 		if ((await page.locator('[data-fortune]').textContent()) === beforeText) fail('碰杯后星签文字没变');
 		await ctx.close();
@@ -625,6 +628,80 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 	if (running.length) fail(`Reduced motion: unexpected running animations: ${running.join(', ')}`);
 	await page.locator('[data-stage]').click();
 	if (await page.locator('[data-glyphs] i').count()) fail('减少动态模式下仍然放出了符号粒子');
+	await ctx.close();
+}
+
+// v3.5b star cards: three draws per local day, then disabled until the next day; cards land in the collection
+// book and survive reload; the book opens and closes from the keyboard; reduced motion never runs the flip
+{
+	const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop });
+	const page = await ctx.newPage();
+	page.on('pageerror', (e) => fail(`[cards] 脚本异常：${e.message}`));
+	await page.clock.setFixedTime(new Date('2026-12-21T10:00:00'));
+	const cardsReq = [];
+	page.on('request', (r) => { if (new URL(r.url()).pathname === '/cards.js') cardsReq.push(r.url()); });
+	await page.goto(BASE + '/', { waitUntil: 'load' });
+	const ready = () => page.waitForFunction(() => document.querySelector('[data-fortunes]')?.dataset.ready !== undefined, null, { timeout: 5000 });
+	await ready().catch(() => fail('[cards] /cards.js did not load when idle'));
+	if (cardsReq.length !== 1) fail(`[cards] /cards.js requested ${cardsReq.length} times`);
+	const slip = page.locator('[data-slip]');
+	const draw = page.locator('[data-fortune-again]');
+	if ((await slip.getAttribute('data-face')) !== 'back') fail('[cards] before the first draw the slip should be face down');
+	const drawn = [];
+	// draws 1–3 are forced to SSR, N, R: the first Math.random() picks the rarity, the second the card inside it
+	for (const [want, x] of [['SSR', 0.999], ['N', 0.1], ['R', 0.7]]) {
+		await page.evaluate((v) => { const seq = [v, 0.5]; Math.random = () => seq.shift() ?? 0.5; }, x);
+		await draw.click();
+		const r = await slip.getAttribute('data-rarity');
+		if (r !== want) fail(`[cards] draw ${drawn.length + 1}: rarity ${r}, expected ${want}`);
+		const cls = await slip.locator('.slip-front').evaluate((el) => getComputedStyle(el).borderTopWidth);
+		if (want === 'SSR' && cls !== '3px') fail(`[cards] SSR frame not applied (border ${cls})`);
+		drawn.push(await page.locator('[data-fortune]').textContent());
+	}
+	if ((await draw.getAttribute('aria-disabled')) !== 'true') fail('[cards] after three draws the button should be disabled');
+	const lastText = drawn[2];
+	await draw.click({ force: true });
+	if ((await page.locator('[data-fortune]').textContent()) !== lastText) fail('[cards] a fourth draw on the same day changed the card');
+	const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('moyo-cards')));
+	if (saved.n !== 3 || saved.g.length !== 3) fail(`[cards] saved state ${JSON.stringify(saved)}`);
+	// reload on the same day: still spent, last card face up
+	await page.reload({ waitUntil: 'load' });
+	await ready();
+	if ((await draw.getAttribute('aria-disabled')) !== 'true') fail('[cards] reload on the same day re-enabled the draw');
+	if ((await page.locator('[data-fortune]').textContent()) !== lastText) fail('[cards] reload did not keep the last card face up');
+	// collection book: keyboard open, n / total, found vs silhouette, Esc closes and focus returns
+	await page.locator('[data-card-book-open]').focus();
+	await page.keyboard.press('Enter');
+	const book = page.locator('[data-card-book]');
+	if (!(await book.evaluate((d) => d.open))) fail('[cards] Enter on the book button did not open the dialog');
+	const total = await page.locator('[data-card-book] [data-id]').count();
+	if ((await page.locator('[data-book-count]').textContent()) !== `3 / ${total}`) fail(`[cards] book count ${await page.locator('[data-book-count]').textContent()}`);
+	if ((await page.locator('[data-card-book] [data-got]').count()) !== 3) fail('[cards] the book should show 3 found cards');
+	const gotTexts = await page.locator('[data-card-book] [data-got] [data-t]').allTextContents();
+	for (const t of drawn) if (!gotTexts.includes(t)) fail(`[cards] drawn card missing from the book: ${t}`);
+	await page.keyboard.press('Escape');
+	if (await book.evaluate((d) => d.open)) fail('[cards] Esc did not close the book');
+	if (!(await page.locator('[data-card-book-open]').evaluate((el) => el === document.activeElement))) fail('[cards] focus did not return to the book button');
+	// next local day: three fresh draws, collection kept
+	await page.clock.setFixedTime(new Date('2026-12-22T00:00:05'));
+	await page.reload({ waitUntil: 'load' });
+	await ready();
+	if ((await draw.getAttribute('aria-disabled')) !== 'false') fail('[cards] the next day did not reset the draws');
+	if ((await slip.getAttribute('data-face')) !== 'back') fail('[cards] the next day should start face down');
+	await draw.click();
+	const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('moyo-cards')));
+	if (kept.n !== 1 || kept.g.length < 3) fail(`[cards] next-day state ${JSON.stringify(kept)}`);
+	await ctx.close();
+}
+{
+	const ctx = await browser.newContext({ viewport: VIEWPORTS.mobile, reducedMotion: 'reduce' });
+	const page = await open(ctx, '/en/', '[cards reduce]');
+	await page.waitForFunction(() => document.querySelector('[data-fortunes]')?.dataset.ready !== undefined, null, { timeout: 5000 });
+	await page.locator('[data-fortune-again]').click();
+	const flips = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && /card-flip|foil-sweep/.test(a.animationName ?? '')).length);
+	if (flips) fail(`[cards] reduced motion still ran ${flips} flip animations`);
+	if ((await page.locator('[data-slip]').getAttribute('data-face')) !== 'front') fail('[cards] reduced motion: the drawn card is not face up');
+	if (!/^Draw · 2$/.test((await page.locator('[data-fortune-again]').textContent()).trim())) fail(`[cards] en label: ${await page.locator('[data-fortune-again]').textContent()}`);
 	await ctx.close();
 }
 
