@@ -361,3 +361,69 @@ html.theme-vt *::after {
 		navigation: auto;
 	}
 }
+
+/* ── v3.2 three night phases by local hour: dusk 17–19, night 19–24, deep night 0–5 ──
+   theme-init sets data-sky-mood before first paint; the header dial can preview each one.
+   on the rocks keeps its own palette. Text contrast stays at 4.5:1 or more (checked in the smoke test). */
+:root[data-theme='night'][data-sky-mood='dusk']:not([data-mood='rocks']) {
+	--paper: #24192e;
+	--paper-deep: #1b1224;
+	--card: #30223d;
+	--ink: #faf0e8;
+	--ink-2: #dfc9c2;
+	--ink-3: #c4aab0;
+	--link: #ffa883;
+	--tape: rgba(244, 138, 106, 0.42);
+	--horizon: radial-gradient(130% 70% at 50% 100%, rgba(244, 138, 106, 0.3), rgba(224, 96, 140, 0.14) 45%, transparent 75%);
+}
+:root[data-theme='night'][data-sky-mood='deep-night']:not([data-mood='rocks']) {
+	--paper: #111426;
+	--paper-deep: #0b0d1b;
+	--card: #191e36;
+	--ink: #e6ecf8;
+	--ink-2: #bdc8df;
+	--ink-3: #99a8c8;
+	--link: #a4c8ff;
+	--tape: rgba(125, 149, 242, 0.4);
+	--wc-alpha: 0.34;
+	--horizon: radial-gradient(130% 70% at 50% 100%, rgba(125, 149, 242, 0.18), rgba(132, 104, 207, 0.08) 50%, transparent 78%);
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme])[data-sky-mood='dusk'] {
+		--paper: #24192e;
+		--paper-deep: #1b1224;
+		--card: #30223d;
+		--ink: #faf0e8;
+		--ink-2: #dfc9c2;
+		--ink-3: #c4aab0;
+		--link: #ffa883;
+		--tape: rgba(244, 138, 106, 0.42);
+		--horizon: radial-gradient(130% 70% at 50% 100%, rgba(244, 138, 106, 0.3), rgba(224, 96, 140, 0.14) 45%, transparent 75%);
+	}
+	:root:not([data-theme])[data-sky-mood='deep-night'] {
+		--paper: #111426;
+		--paper-deep: #0b0d1b;
+		--card: #191e36;
+		--ink: #e6ecf8;
+		--ink-2: #bdc8df;
+		--ink-3: #99a8c8;
+		--link: #a4c8ff;
+		--tape: rgba(125, 149, 242, 0.4);
+		--wc-alpha: 0.34;
+		--horizon: radial-gradient(130% 70% at 50% 100%, rgba(125, 149, 242, 0.18), rgba(132, 104, 207, 0.08) 50%, transparent 78%);
+	}
+}
+/* static horizon glow behind everything: warm afterglow at dusk, cold indigo at deep night (no animation) */
+body::after {
+	content: '';
+	position: fixed;
+	inset: auto 0 0;
+	height: 60vh;
+	z-index: -2;
+	pointer-events: none;
+	background: var(--horizon, none);
+	transition: opacity 0.6s ease;
+}
+:root[data-theme='day'] body::after {
+	opacity: 0;
+}

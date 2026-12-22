@@ -289,6 +289,9 @@ const shoot = () => {
 };
 window.addEventListener('moyo:meteor', shoot);
 window.setTimeout(shoot, 2500);
+// v3.2: an occasional meteor every 28–45 s (shoot() skips day, hidden tabs and reduced motion)
+const again = () => window.setTimeout(() => { shoot(); again(); }, 28e3 + Math.random() * 17e3);
+again();
 new MutationObserver(() => { if (current() === 'night') window.setTimeout(shoot, 700); })
 	.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 // 立绘滚出视口时暂停猎户座闪烁和星尘

@@ -640,6 +640,39 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 	await ctx.close();
 }
 
+// v3.2 sky phases: the dial switches dusk / night / deep night, text stays readable, few animations run
+{
+	const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop });
+	await ctx.addInitScript(() => { try { localStorage.setItem('moyo-theme', 'night'); } catch {} });
+	const page = await open(ctx, '/', '[sky]');
+	for (const phase of ['dusk', 'night', 'deep-night']) {
+		await page.locator(`[data-sky="${phase}"]`).click();
+		const r = await page.evaluate(() => {
+			const css = getComputedStyle(document.documentElement);
+			const lum = (hex) => {
+				const v = hex.trim().replace('#', '').match(/../g).map((x) => parseInt(x, 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+				return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+			};
+			const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+			const low = [];
+			for (const fg of ['--ink', '--ink-2', '--ink-3', '--link']) for (const bg of ['--paper', '--card']) {
+				const c = ratio(css.getPropertyValue(fg), css.getPropertyValue(bg));
+				if (c < 4.5) low.push(`${fg}/${bg} ${c.toFixed(2)}`);
+			}
+			return { mood: document.documentElement.dataset.skyMood, pressed: document.querySelector('[data-sky][aria-pressed="true"]')?.getAttribute('data-sky'), low };
+		});
+		if (r.mood !== phase || r.pressed !== phase) fail(`夜色拨片：点 ${phase} 后是 ${r.mood} / ${r.pressed}`);
+		if (r.low.length) fail(`夜色 ${phase} 对比度不足：${r.low.join(', ')}`);
+	}
+	await page.waitForTimeout(2500);
+	// Steady state only: infinite, document-timeline animations (entrance reveals and scroll timelines excluded).
+	const running = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations === Infinity && a.timeline === document.timeline).length);
+	if (running > 16) fail(`夜空常驻动画 ${running} 个，超过 16`);
+	await page.reload();
+	if (await page.evaluate(() => document.documentElement.dataset.skyMood) !== 'deep-night') fail('夜色拨片：刷新后档位没保留');
+	await ctx.close();
+}
+
 // Exercise the real built header, controls and CSP with a generated playlist.
 {
 	const scratch = mkdtempSync(fileURLToPath(new URL('../node_modules/.radio-smoke-', import.meta.url)));

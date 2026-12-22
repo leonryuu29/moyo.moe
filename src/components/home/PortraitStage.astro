@@ -72,7 +72,7 @@ const orionLines = [
 			<text class="orion-label" x="352" y="84">Orion</text>
 		</svg>
 		<span class="stardust" aria-hidden="true">
-			<i></i><i></i><i></i><i></i>
+			<i></i><i></i>
 		</span>
 		<span class="glyphs" aria-hidden="true" data-glyphs></span>
 	</button>
@@ -185,13 +185,13 @@ const orionLines = [
 	.orion-halo {
 		fill: color-mix(in srgb, var(--wc-gold) 30%, transparent);
 	}
+	/* v3.2 animation budget: only the three belt stars breathe; the rest of Orion is static */
 	.orion-star {
 		fill: var(--orion-star);
-		animation: orion-twinkle 4s ease-in-out var(--d) infinite;
 	}
 	:global([data-theme='night']) .orion-star.warm { fill: var(--orion-warm); }
 	:global([data-theme='night']) .orion-star.cool { fill: var(--orion-cool); }
-	.orion-star.belt { animation-duration: 2.4s; }
+	.orion-star.belt { animation: orion-twinkle 2.4s ease-in-out var(--d) infinite; }
 	.stage-page.is-offscreen .orion-star,
 	.stage-page.is-offscreen .stardust i { animation-play-state: paused; }
 	.orion-label {
@@ -204,7 +204,7 @@ const orionLines = [
 	@keyframes orion-twinkle {
 		50% { opacity: 0.5; }
 	}
-	:global([data-theme='day']) .orion-star { animation-name: orion-twinkle-day; }
+	:global([data-theme='day']) .orion-star.belt { animation-name: orion-twinkle-day; }
 	@keyframes orion-twinkle-day {
 		0%, 100% { opacity: 0.95; }
 		50% { opacity: 0.65; }
@@ -339,9 +339,7 @@ const orionLines = [
 	}
 	:global([data-theme='night']) .stardust i { animation-play-state: running; }
 	.stardust i:nth-child(1) { left: 16%; animation-delay: 0s; }
-	.stardust i:nth-child(2) { left: 41%; animation-delay: -4.6s; animation-duration: 11s; }
-	.stardust i:nth-child(3) { left: 66%; animation-delay: -2.4s; animation-duration: 12s; }
-	.stardust i:nth-child(4) { left: 88%; animation-delay: -6.8s; }
+	.stardust i:nth-child(2) { left: 66%; animation-delay: -4.6s; animation-duration: 11s; }
 
 	/* glyph particles from a tap on the portrait; removed on animationend */
 	.glyphs { position: absolute; inset: 0; pointer-events: none; }
