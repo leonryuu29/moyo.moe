@@ -61,6 +61,29 @@ export function validateFortunes(data) {
 	return errors;
 }
 
+// v3.5 daily scene: id, picture (with -480 / -960 variants next to it), zh/en/ja title and zh/en caption
+export function validateDaily(daily, publicDir) {
+	const scenes = daily?.scenes;
+	if (!Array.isArray(scenes) || !scenes.length) return ['daily.json: scenes must be a non-empty array'];
+	const ids = new Set();
+	const errors = [];
+	const text = (value) => typeof value === 'string' && value.trim().length > 0;
+	const found = (path) => !publicDir || statSync(join(publicDir, path), { throwIfNoEntry: false })?.isFile();
+	for (const [i, scene] of scenes.entries()) {
+		const at = (field) => errors.push(`daily.json scenes[${i}] invalid or duplicate ${field}`);
+		if (!scene || typeof scene !== 'object' || Array.isArray(scene)) { at('scene'); continue; }
+		if (typeof scene.id !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(scene.id) || ids.has(scene.id)) at('id');
+		ids.add(scene.id);
+		if (!['zh', 'en', 'ja'].every((lang) => text(scene.title?.[lang]))) at('title');
+		if (!['zh', 'en'].every((lang) => text(scene.caption?.[lang]))) at('caption');
+		if (typeof scene.file !== 'string' || !/^\/scenes\/[a-z0-9]+(?:-[a-z0-9]+)*\.webp$/.test(scene.file)) { at('file'); continue; }
+		for (const path of [scene.file, scene.file.replace(/\.webp$/, '-480.webp'), scene.file.replace(/\.webp$/, '-960.webp')]) {
+			if (!found(path)) at(`file (missing ${path})`);
+		}
+	}
+	return errors;
+}
+
 export function validateContent(c, publicDir) {
 	const errs = [];
 	const at = (p, m) => errs.push(`${p}：${m}`);

@@ -12,6 +12,10 @@ import HomeSky from './home/HomeSky.astro';
 import HomeExplore, { type SectionCard } from './home/HomeExplore.astro';
 import HomeUpdates from './home/HomeUpdates.astro';
 import StageCard from './home/StageCard.astro';
+import DailyPick from './home/DailyPick.astro';
+// same specifier as SiteHeader so the Night Radio test fixture swaps in its playlist here too
+import playlist from '../data/music.json';
+import type { Track } from '../data/music';
 import { homeLabels } from './home/labels';
 import fortuneData from '../data/fortunes.json';
 import '../styles/home-sections.css';
@@ -98,6 +102,8 @@ const rocksFortunes = fortuneData.rocks.map((slip) => (en ? slip.en : slip.zh));
 	<SkillAtlas locale={locale} />
 
 	<HomeExplore labels={T} cards={cards} />
+
+	<DailyPick labels={T} locale={locale} tracks={playlist as Track[]} />
 
 	<HomeUpdates labels={T} updates={updates} />
 

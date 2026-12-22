@@ -1,7 +1,7 @@
 // 浏览器冒烟测试：npm run build 之后运行（npm run test:e2e）。
 // Serve dist/ read-only. Default to local Edge and let CI select Playwright Chromium.
 // 检查：控制台错误 / 加载失败、横向溢出、昼夜切换持久化、星图交互、标签重叠、减少动态、复制邮箱、立绘粒子。
-import { createReadStream, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
@@ -799,6 +799,65 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 	await ctx.close();
 }
 
+// v3.5 daily pick: the section renders on / and /en/, today's picture and song depend only on the local date,
+// only today's picture is ever requested, and without JS the first picture still shows.
+const dailyData = JSON.parse(readFileSync(new URL('../src/data/daily.json', import.meta.url), 'utf8'));
+const DAILY_AT = new Date(2026, 11, 21, 21, 30).getTime();
+const localDay = () => { const n = new Date(); return Math.floor((n.getTime() - n.getTimezoneOffset() * 60000) / 86400000); };
+async function openDaily(ctx, path, at, tag) {
+	const page = await ctx.newPage();
+	page.on('pageerror', (e) => fail(`${tag} ${path} script error: ${e.message}`));
+	page.on('console', (m) => { if (m.type() === 'error') fail(`${tag} ${path} console error: ${m.text()}`); });
+	await page.clock.setFixedTime(at);
+	await page.goto(BASE + path, { waitUntil: 'load' });
+	return page;
+}
+const dailyPick = (page) => page.evaluate(() => ({
+	scenes: [...document.querySelectorAll('[data-pick=s]:not([hidden])')].map((el) => el.querySelector('img')?.dataset.srcset?.match(/\/scenes\/([a-z0-9-]+?)-480\.webp/)?.[1]),
+	tracks: [...document.querySelectorAll('[data-pick=t]:not([hidden]) [data-r-track]')].map((el) => el.dataset.rTrack),
+}));
+{
+	const music = JSON.parse(readFileSync(new URL('../src/data/music.json', import.meta.url), 'utf8'));
+	for (const path of ['/', '/en/']) {
+		for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
+			const tag = `[daily ${vpName}]`;
+			const ctx = await browser.newContext({ viewport });
+			const scenes = [];
+			ctx.on('request', (r) => { const p = new URL(r.url()).pathname; if (p.startsWith('/scenes/')) scenes.push(p); });
+			const page = await openDaily(ctx, path, DAILY_AT, tag);
+			const day = await page.evaluate(localDay);
+			const want = { scene: dailyData.scenes[day % dailyData.scenes.length].id, track: music[day % music.length].id };
+			const got = await dailyPick(page);
+			if (got.scenes.join() !== want.scene || got.tracks.join() !== want.track) {
+				fail(`${tag} ${path} picked ${got.scenes}/${got.tracks}, expected ${want.scene}/${want.track} for day ${day}`);
+			}
+			if (scenes.length) fail(`${tag} ${path} scene requested before scrolling: ${scenes.join(', ')}`);
+			const section = page.locator('[data-daily]');
+			await section.scrollIntoViewIfNeeded();
+			const img = page.locator('[data-pick=s]:not([hidden]) img');
+			await img.evaluate((el) => el.decode()).catch(() => fail(`${tag} ${path} today's picture did not load`));
+			if (!(await section.isVisible()) || !(await img.isVisible())) fail(`${tag} ${path} daily section or picture not visible`);
+			if (!(await page.locator('[data-pick=t]:not([hidden]) .daily-play').isVisible())) fail(`${tag} ${path} play button not visible`);
+			await page.waitForTimeout(400);
+			if (scenes.length !== 1 || !scenes[0].startsWith(`/scenes/${want.scene}`)) fail(`${tag} ${path} expected one request for ${want.scene}, got ${scenes.join(', ') || 'none'}`);
+			// same date again: same pair; the next day: the next picture
+			await page.reload({ waitUntil: 'load' });
+			if (JSON.stringify(await dailyPick(page)) !== JSON.stringify(got)) fail(`${tag} ${path} pick changed on reload`);
+			const next = await openDaily(ctx, path, DAILY_AT + 86400000, tag);
+			if ((await dailyPick(next)).scenes.join() === want.scene) fail(`${tag} ${path} the next day showed the same picture`);
+			await ctx.close();
+		}
+	}
+	const nojs = await browser.newContext({ viewport: VIEWPORTS.desktop, javaScriptEnabled: false });
+	const p = await nojs.newPage();
+	await p.goto(BASE + '/', { waitUntil: 'load' });
+	const still = p.locator('[data-daily] noscript + img, [data-daily] .daily-pic img[src]').first();
+	await p.locator('[data-daily]').scrollIntoViewIfNeeded();
+	if (!(await still.isVisible().catch(() => false))) fail('daily: no-JS default picture is not visible');
+	if (await p.locator('[data-daily] .daily-play').first().isVisible()) fail('daily: play button shown without JS');
+	await nojs.close();
+}
+
 // Exercise the real built header, controls and CSP with a generated playlist.
 {
 	const scratch = mkdtempSync(fileURLToPath(new URL('../node_modules/.radio-smoke-', import.meta.url)));
@@ -836,6 +895,8 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 			await page.waitForFunction(() => document.querySelector('.radio-dock [data-r-time]')?.textContent === '0:01');
 			if (screenshots) await page.screenshot({ path: join(screenshots, `${view}-after.jpg`), quality: 82 });
 			await play.click();
+			// The clock may tick once more before the pause lands, so compare with the time it actually stopped at.
+			const stoppedAt = await page.locator('.radio-dock [data-r-time]').textContent();
 			const played = requested.filter((x) => x.endsWith('.opus')).length;
 			await page.locator('.radio-link').click();
 			await page.waitForURL('**/en/music/');
@@ -845,7 +906,7 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 			await page.locator('.unlock').click();
 			// The click only starts import('/player.js'); wait until the module has booted and restored state.
 			await page.waitForFunction(() => document.documentElement.classList.contains('radio-ready'));
-			if (await page.locator('.transport [data-r-time]').textContent() !== '0:01') fail(`Radio ${view}: resume position lost`);
+			if (await page.locator('.transport [data-r-time]').textContent() !== stoppedAt) fail(`Radio ${view}: resume position lost`);
 			const seek = page.locator('[data-r-seek]');
 			await seek.focus();
 			await seek.press('End');
@@ -889,6 +950,30 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 			if (await page.locator('#theme-toggle').evaluate((el) => el.getBoundingClientRect().right > innerWidth)) {
 				fail(`Radio ${view}: header overflow`);
 			}
+			await ctx.close();
+		}
+		// v3.5 daily pick: today's song button starts that song in the header player (player not loaded yet)
+		const fixtureTracks = JSON.parse(readFileSync(new URL('./fixtures/radio.json', import.meta.url), 'utf8'));
+		for (const at of [DAILY_AT, DAILY_AT + 86400000]) {
+			const ctx = await browser.newContext({ viewport: VIEWPORTS.mobile, reducedMotion: 'reduce', extraHTTPHeaders: { 'x-radio-fixture': '1' } });
+			const page = await openDaily(ctx, '/en/', at, '[daily play]');
+			const day = await page.evaluate(localDay);
+			const want = fixtureTracks[day % fixtureTracks.length];
+			const button = page.locator('[data-pick=t]:not([hidden]) .daily-play');
+			if (await button.getAttribute('data-r-track') !== want.id) fail(`Daily play: button is not today's song ${want.id}`);
+			const response = page.waitForResponse((res) => res.url().endsWith(want.file) && res.status() < 300, { timeout: 8000 });
+			await button.click();
+			await response.catch(() => fail(`Daily play: ${want.file} was not requested`));
+			await page.locator('.radio-dock[data-playing]').waitFor({ timeout: 5000 }).catch(() => fail(`Daily play: ${want.id} did not start`));
+			const title = await page.locator('.radio-dock [data-r-title]').first().textContent();
+			if (title !== want.title.en) fail(`Daily play: header shows ${title}, expected ${want.title.en}`);
+			if (await button.getAttribute('aria-pressed') !== 'true') fail('Daily play: the button does not show its song as current');
+			// with the player loaded, the same button keeps working (pause from the header, then play again here)
+			await page.locator('.radio-chip').click();
+			await page.locator('.radio-dock [data-r-play]').click();
+			await page.locator('.radio-dock:not([data-playing])').waitFor({ timeout: 3000 });
+			await button.click();
+			await page.locator('.radio-dock[data-playing]').waitFor({ timeout: 5000 }).catch(() => fail('Daily play: second tap did not play'));
 			await ctx.close();
 		}
 	} catch (error) {

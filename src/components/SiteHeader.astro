@@ -156,7 +156,6 @@ const langHref = alt ?? (en ? '/' : '/en/');
 	for (const opener of document.querySelectorAll<HTMLElement>('[data-radio-open]')) {
 		opener.onclick = () => import(/* @vite-ignore */ opener.dataset.radioOpen!).catch(() => { opener.dataset.radioOpen += '?'; });
 	}
-	// music was left on: load the player right away so it can continue (it never plays for first-time visitors)
 	// Music left on resumes at once; a first-time visitor hears it from their first tap or key (browsers need a gesture), until they pause it.
 	try {
 		const o = document.querySelector<HTMLElement>('[data-radio-open]');
