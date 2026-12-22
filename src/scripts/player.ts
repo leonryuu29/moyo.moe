@@ -101,7 +101,7 @@ function play(auto = false) {
 	audio.play().catch(() => {
 		if (leaving || request !== attempt) return;
 		// Browsers block sound before the first interaction: resume on the visitor's first tap or key instead.
-		if (auto) for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { if (audio.paused) play(); }, { once: true });
+		if (auto) for (const type of ['click', 'keyup']) addEventListener(type, () => { if (audio.paused) play(); }, { once: true });
 		else { remember(false); report(dock.dataset.error); }
 	});
 }
