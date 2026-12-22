@@ -2,11 +2,11 @@
 // 只依赖 Node 内置模块；按 dist/ 的真实 HTML 检查，而不是按源码猜。
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const dist = join(root, 'dist');
+const dist = process.argv[2] ? resolve(process.argv[2]) : join(root, 'dist');
 const SITE = 'https://moyo.moe';
 const GITHUB = 'https://github.com/leonryuu29';
 
@@ -57,6 +57,7 @@ const entries = (dir) =>
 		.map((f) => f.replace(/\.md$/, ''));
 const works = entries('works');
 const logs = entries('logs');
+const music = JSON.parse(readFileSync(join(root, 'src/data/music.json'), 'utf8'));
 
 // ── 1. 详情页与归档页齐全 ──
 for (const [col, ids] of [['works', works], ['logs', logs]]) {
@@ -98,6 +99,10 @@ for (const [url, html] of pages) {
 		continue;
 	}
 	const directive = (n) => csp.split(';').map((d) => d.trim()).find((d) => d.startsWith(`${n} `)) ?? '';
+	if (url === '/music/' || url === '/en/music/') {
+		const mediaPolicy = directive('media-src') || directive('default-src');
+		if (!/^\S+ 'self'$/.test(mediaPolicy)) fail(`${url}: CSP must restrict media to this origin`);
+	}
 	// JSON-LD 是数据块，浏览器不执行，CSP 不管它
 	for (const m of html.matchAll(/<script(?![^>]*\ssrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g)) {
 		if (m[1] && !directive('script-src').includes(sha256(m[1]))) fail(`${url} 内联 <script> 哈希不在 CSP 里`);
@@ -112,6 +117,12 @@ const cssSources = [
 	...[...walk(dist)].filter((p) => p.endsWith('.css')).map((p) => [p.slice(dist.length), readFileSync(p, 'utf8')]),
 	...[...pages].flatMap(([url, html]) => [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => [`${url} <style>`, m[1]])),
 ];
+const externalCss = cssSources.filter(([src]) => src.endsWith('.css'))
+	.reduce((bytes, [, css]) => bytes + Buffer.byteLength(css), 0);
+const inlineHomeCss = [...page('/').matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)]
+	.reduce((bytes, [, css]) => bytes + Buffer.byteLength(css), 0);
+console.log(`  CSS: ${externalCss} external + ${inlineHomeCss} inline homepage bytes`);
+
 const allCss = cssSources.map(([, css]) => css).join('\n');
 for (const [src, css] of cssSources) {
 	for (const m of css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) {
@@ -268,11 +279,32 @@ for (const [col, ids] of [['works', works], ['logs', logs]]) {
 		if (!page(url).includes('nicovideo.jp/watch/sm23954284')) fail(`${url} 杯垫卡缺少原曲外链`);
 		for (const k of ['data-rocks-glass', 'data-cheers', 'data-piano', 'data-waltz']) if (!page(url).includes(k)) fail(`${url} 缺少 ${k}`);
 	}
-	const media = [...walk(dist)].filter((p) => /\.(mp3|ogg|wav|m4a|aac|flac|mp4|webm)$/i.test(p));
+	const allowedMedia = new Set(music.map(({ file }) => join(dist, file)));
+	const media = [...walk(dist)].filter((p) => /\.(opus|ogg|oga|mp3|wav|m4a|aac|flac|mp4|webm|mov|m3u8)$/i.test(p) && !allowedMedia.has(p));
 	if (media.length) fail(`dist 里有音视频文件：${media.map((p) => relative(dist, p)).join(', ')}`);
+	for (const file of allowedMedia) if (!existsSync(file)) fail(`Missing track ${relative(dist, file)}`);
+	for (const path of ['/music/', '/en/music/']) {
+		const html = page(path);
+		if (html.includes('data-radio-controls') !== Boolean(music.length)) fail(`${path}: controls must follow the manifest`);
+	}
+	for (const [url, html] of pages) {
+		if (url === '/404') continue;
+		if (html.includes('data-radio=') !== Boolean(music.length)) fail(`${url}: header player must follow the manifest`);
+		if (['/', '/en/'].includes(url) && /href="(?:\/en)?\/music\/"/.test(html) !== Boolean(music.length)) fail(`${url}: music link must follow the manifest`);
+		if ([...attrs(html, 'src'), ...attrs(html, 'href')].some((ref) => /\/player\.js(?:[?#]|$)/.test(ref))) fail(`${url}: eager player reference`);
+	}
 	// JS budget: all bundled chunks + the home page's inline module scripts; baseline bf2cd3e = 15202 + 5790 bytes
 	const astroDir = join(dist, '_astro');
 	const chunks = readdirSync(astroDir).filter((f) => f.endsWith('.js'));
+	const playerPath = join(dist, 'player.js');
+	if (chunks.some((f) => /^player[.-]/.test(f))) fail('player.js must be built outside the Astro bundles');
+	if (!existsSync(playerPath)) fail('Missing /player.js');
+	else {
+		const size = statSync(playerPath).size;
+		if (size > 4096) fail(`player.js ${size} bytes exceeds 4,096 bytes`);
+		if (/\bimport\s*(?:[\w{*"'(])/.test(readFileSync(playerPath, 'utf8'))) fail('player.js must be self-contained');
+		console.log(`  JS: lazy player.js ${size} bytes`);
+	}
 	// phase 2 (waltz + bar piano) is /rocks-extra.js, built on its own and added as a module <script> only inside the mood:
 	// not counted in the eager budget, never referenced by a page's HTML, and has its own 2.5 KB budget
 	const lazyPath = join(dist, 'rocks-extra.js');
@@ -285,10 +317,24 @@ for (const [col, ids] of [['works', works], ['logs', logs]]) {
 		for (const [url, html] of pages) if (html.includes('rocks-extra')) fail(`${url} 的 HTML 直接引用了懒加载模块`);
 		console.log(`  JS：二期懒加载 rocks-extra.js ${size} 字节`);
 	}
+	// v3.4 sound effects: /sfx.js, added by SiteLayout only after sound is switched on; own 3 KB budget
+	const sfxPath = join(dist, 'sfx.js');
+	if (chunks.some((f) => f.startsWith('sfx'))) fail('sfx 不应被 Vite 打进 _astro');
+	if (!existsSync(sfxPath)) fail('缺少音效懒加载模块 /sfx.js');
+	else {
+		const size = statSync(sfxPath).size;
+		if (size > 3072) fail(`sfx.js ${size} 字节，超过 3 KB`);
+		if (/^\s*import[\s{]/m.test(readFileSync(sfxPath, 'utf8'))) fail('sfx.js 不应有 import');
+		for (const [url, html] of pages) if (/<script[^>]*src=["']?\/sfx\.js/i.test(html)) fail(`${url} 的 HTML 直接引用了 sfx.js`);
+		console.log(`  JS：音效懒加载 sfx.js ${size} 字节`);
+	}
 	const ext = chunks.reduce((s, f) => s + statSync(join(astroDir, f)).size, 0);
 	const inline = [...page('/').matchAll(/<script type="module"[^>]*>([\s\S]*?)<\/script>/g)].reduce((s, m) => s + m[1].length, 0);
 	const BASE_JS = 15202 + 5790;
-	if (ext + inline - BASE_JS > 6 * 1024) fail(`新增 JS ${ext + inline - BASE_JS} 字节，超过 6 KB 预算`);
+	// v3.3 raised this from 6 KB to 6.5 KB: the player opener (~110 B) and the shared master volume in sound.ts (~140 B)
+	// must be eager; everything else about music stays in lazy /player.js. See docs/decisions/2026-12-21-v3-plan.md.
+	const JS_BUDGET = 6.5 * 1024;
+	if (ext + inline - BASE_JS > JS_BUDGET) fail(`新增 JS ${ext + inline - BASE_JS} 字节，超过 ${JS_BUDGET} 字节预算`);
 	console.log(`  JS：外部 ${ext} + 首页内联 ${inline} 字节（比基线 ${ext + inline - BASE_JS >= 0 ? '+' : ''}${ext + inline - BASE_JS}）`);
 }
 

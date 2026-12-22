@@ -1,0 +1,182 @@
+---
+import type { ComponentProps } from 'astro/types';
+import DailyFortune from './DailyFortune.astro';
+import PortraitStage from './PortraitStage.astro';
+import type { HomeLabels } from './labels';
+
+interface Props extends Omit<ComponentProps<typeof DailyFortune>, 'labels'> {
+	labels: Pick<HomeLabels, 'kicker' | 'subtitle' | 'anchorsLabel' | 'anchors' | 'sealAria'>
+		& ComponentProps<typeof PortraitStage>['labels']
+		& ComponentProps<typeof DailyFortune>['labels'];
+}
+const { labels: T, fortunes, rocksFortunes } = Astro.props;
+---
+
+<section class="hero" aria-labelledby="hero-title" data-hero>
+	<div class="hero-copy">
+		<p class="kicker reveal">{T.kicker}</p>
+
+		<h1 id="hero-title" class="title reveal" style="--reveal-delay:80ms" aria-label="moyo もよ">
+			<span class="title-romaji">moyo</span>
+			<span class="title-line">
+				<span class="title-main" lang="ja">もよ</span>
+				<button type="button" class="title-seal" lang="ja" data-seal aria-label={T.sealAria} aria-haspopup="dialog">百代</button>
+			</span>
+		</h1>
+
+		<p class="subtitle reveal" style="--reveal-delay:160ms">
+			{T.subtitle[0]}<br />{T.subtitle[1]}<br />{T.subtitle[2]}
+		</p>
+
+		<nav class="anchors reveal" style="--reveal-delay:240ms" aria-label={T.anchorsLabel}>
+			{T.anchors.map(([href, label], i) => <a href={href}>{`0${i + 1}`} {label}</a>)}
+		</nav>
+	</div>
+
+	<PortraitStage labels={T} />
+
+	{/* Keep the fortune below the stage in the DOM for phones. */}
+	<DailyFortune labels={T} fortunes={fortunes} rocksFortunes={rocksFortunes} />
+</section>
+
+<style>
+	/* ── 首屏 ── */
+	/* Desktop: left column = copy over fortune, portrait spans both rows on the right; phones: see responsive block */
+	.hero {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+		grid-template-rows: auto auto;
+		align-items: center;
+		column-gap: clamp(28px, 5vw, 64px);
+		row-gap: 24px;
+		padding-block: clamp(16px, 4vw, 40px) clamp(40px, 6vw, 72px);
+	}
+	.hero-copy {
+		grid-column: 1;
+		grid-row: 1;
+		align-self: end;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 18px;
+	}
+	.kicker {
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		letter-spacing: 0.16em;
+		color: var(--ink-3);
+	}
+	/* 大标题：平假名「もよ」做主角，上方小字罗马音，右侧竖排落款「百代」（名字来自小山百代） */
+	.title {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 4px;
+		line-height: 1;
+	}
+	.title-romaji {
+		padding-left: 4px;
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		letter-spacing: 0.26em;
+		color: var(--ink-3);
+	}
+	.title-line {
+		display: inline-flex;
+		align-items: flex-end;
+		gap: 12px;
+	}
+	.title-main {
+		font-family: var(--font-hand);
+		font-size: clamp(3.6rem, 8.5vw, 5.4rem);
+		font-weight: 400;
+		line-height: 1.05;
+		letter-spacing: 0.12em;
+		color: var(--ink);
+	}
+	.title-seal {
+		writing-mode: vertical-rl;
+		margin-bottom: 0.5rem;
+		padding: 5px 3px;
+		border: 1px solid color-mix(in srgb, var(--link) 65%, transparent);
+		border-radius: 3px;
+		color: var(--link);
+		font-family: var(--font-hand);
+		font-size: 0.8rem;
+		line-height: 1;
+		letter-spacing: 0.14em;
+		rotate: 2deg;
+		transition: color var(--theme-t), border-color var(--theme-t);
+	}
+	button.title-seal {
+		position: relative;
+		background: none;
+		cursor: pointer;
+		-webkit-tap-highlight-color: transparent;
+	}
+	/* 小印章，命中区扩到 44px */
+	button.title-seal::before {
+		content: '';
+		position: absolute;
+		inset: 50% auto auto 50%;
+		width: 44px;
+		height: 44px;
+		translate: -50% -50%;
+	}
+	button.title-seal:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+	.title-seal.is-stamped { animation: seal-stamp 0.32s cubic-bezier(0.3, 1.6, 0.5, 1); }
+	@keyframes seal-stamp {
+		40% { scale: 0.86; rotate: -1deg; }
+	}
+	:global([data-theme='night']) .title-seal {
+		border-color: color-mix(in srgb, var(--wc-gold) 65%, transparent);
+		color: var(--wc-gold);
+	}
+	.subtitle {
+		margin: 0;
+		font-size: clamp(1rem, 1.9vw, 1.1rem);
+		color: var(--ink-2);
+	}
+	.anchors {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+	.anchors a {
+		padding: 7px 16px;
+		border-radius: var(--radius-pill);
+		border: 1.5px solid var(--line-strong);
+		background: var(--card);
+		font-size: 0.9rem;
+		font-weight: 600;
+		transition: transform 0.2s var(--ease), border-color 0.2s, color 0.2s;
+	}
+	.anchors a:hover {
+		transform: translateY(-2px) rotate(-1.5deg);
+		border-color: var(--link);
+		color: var(--link);
+	}
+
+	@media (max-width: 860px) {
+		/* Phones: copy → portrait → fortune; title and upper portrait both in the first screen (DESIGN.md) */
+		.hero {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: none;
+			row-gap: 22px;
+			padding-top: 8px;
+		}
+		.hero-copy {
+			grid-column: auto;
+			grid-row: auto;
+		}
+		.hero-copy {
+			gap: 12px;
+		}
+		.title-main {
+			font-size: clamp(3rem, 8.5vw, 5.4rem);
+		}
+	}
+</style>

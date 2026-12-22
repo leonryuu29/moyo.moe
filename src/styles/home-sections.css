@@ -1,0 +1,23 @@
+/* ── 分区 ── */
+:where(section[aria-labelledby="explore-title"], section[aria-labelledby="updates-title"]).section {
+	display: flex;
+	flex-direction: column;
+	gap: 22px;
+	padding-bottom: clamp(40px, 6vw, 64px);
+}
+:where([aria-labelledby="explore-title"], [aria-labelledby="updates-title"]) .section-head {
+	display: flex;
+	align-items: baseline;
+	gap: 12px;
+}
+:where([aria-labelledby="explore-title"], [aria-labelledby="updates-title"]) .section-kicker {
+	font-family: var(--font-mono);
+	font-size: 0.72rem;
+	letter-spacing: 0.16em;
+	color: var(--link);
+}
+:where([aria-labelledby="explore-title"], [aria-labelledby="updates-title"]) .section-head h2 {
+	margin: 0;
+	font-family: var(--font-display);
+	font-size: 1.45rem;
+}

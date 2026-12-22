@@ -1,15 +1,19 @@
 ---
 import { tx, ui, type Locale } from '../data/site';
+import RadioDock from './RadioDock.astro';
+import playlist from '../data/music.json';
+import type { Track } from '../data/music';
 
 interface Props {
 	/** 当前所在栏目，用于 aria-current */
-	current?: 'home' | 'works' | 'logs' | 'about';
+	current?: 'home' | 'works' | 'logs' | 'about' | 'music';
 	locale?: Locale;
 	/** the same page in the other language, if it exists */
 	alt?: string;
 }
 const { current = 'home', locale = 'zh', alt } = Astro.props;
 const en = locale === 'en';
+const tracks: Track[] = playlist;
 const p = en ? '/en' : '';
 const nav = [
 	{ href: `${p}/works/`, label: tx(ui.nav.works, locale), key: 'works' },
@@ -23,7 +27,7 @@ const S = en
 const langHref = alt ?? (en ? '/' : '/en/');
 ---
 
-<header class="site-header">
+<header class:list={['site-header', { 'has-radio': tracks.length > 0 }]}>
 	<a class="brand" href={`${p}/`} aria-label={S.home} aria-current={current === 'home' ? 'page' : undefined}>
 		<span class="brand-seal" lang="ja" aria-hidden="true">もよ</span>
 		<span class="brand-text">moyo.moe</span>
@@ -38,6 +42,7 @@ const langHref = alt ?? (en ? '/' : '/en/');
 		<a class="lang-switch" href={langHref} hreflang={en ? 'zh-CN' : 'en'} lang={en ? 'zh-CN' : 'en'} aria-label={S.langLabel}>{S.lang}</a>
 	</nav>
 
+	{tracks.length > 0 && <RadioDock locale={locale} tracks={tracks} />}
 	<button id="rocks-toggle" class="rocks-chip" type="button" aria-pressed="false" aria-label={S.rocksIn} data-in={S.rocksIn} data-out={S.rocksOut}>
 		<svg class="rocks-glass" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
 			<path d="M4.5 6.5h15l-1.6 12.2a2 2 0 0 1-2 1.8H8.1a2 2 0 0 1-2-1.8Z"></path>
@@ -135,6 +140,11 @@ const langHref = alt ?? (en ? '/' : '/en/');
 	});
 	mq.addEventListener?.('change', () => { if (!root.dataset.theme) sync(); });
 	sync();
+	for (const opener of document.querySelectorAll<HTMLElement>('[data-radio-open]')) {
+		opener.onclick = () => import(/* @vite-ignore */ opener.dataset.radioOpen!).catch(() => { opener.dataset.radioOpen += '?'; });
+	}
+	// music was left on: load the player right away so it can continue (it never plays for first-time visitors)
+	try { const o = document.querySelector<HTMLElement>('[data-radio-open]'); if (o && localStorage.getItem('moyo-radio-on') === '1') import(/* @vite-ignore */ o.dataset.radioOpen!); } catch {}
 </script>
 
 <style>
@@ -334,6 +344,19 @@ const langHref = alt ?? (en ? '/' : '/en/');
 		.site-nav a {
 			padding: 4px 5px;
 		}
+		.has-radio { gap: 4px; }
+		.has-radio .site-nav a {
+			padding-inline: 3px;
+			font-size: .86rem;
+			white-space: nowrap;
+		}
+		.has-radio .site-nav .lang-switch { margin-left: 0; }
+		.has-radio .stamp { padding: 3px; }
+		.has-radio .stamp-label { display: none; }
+	}
+	@media (max-width: 360px) {
+		.has-radio .site-nav a { font-size: .78rem; padding-inline: 2px; }
+		.has-radio .rocks-chip { width: 36px; min-width: 36px; }
 	}
 	/* phones: two stamps share the row, so the day/night one shows only its sun/moon ring (aria-label keeps the words) */
 	@media (max-width: 420px) {

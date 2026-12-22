@@ -1,0 +1,123 @@
+---
+import type { Locale } from '../data/site';
+import type { Track } from '../data/music';
+
+interface Props { locale: Locale; tracks: Track[] }
+const { locale, tracks } = Astro.props;
+const en = locale === 'en';
+const name = en ? 'Night Radio' : '夜之歌单';
+const href = en ? '/en/music/' : '/music/';
+const play = en ? 'Play' : '播放';
+const pause = en ? 'Pause' : '暂停';
+const error = en ? 'Playback failed. Try again.' : '请重试播放。';
+---
+
+<details class="radio-dock" data-radio={JSON.stringify(tracks)} data-album={name} data-error={error}>
+	<summary class="radio-chip" data-radio-open="/player.js" aria-label={name}>
+		<span aria-hidden="true">♪</span><span class="radio-name">{name}</span>
+	</summary>
+	<div class="radio-panel">
+		<div class="radio-progress" aria-hidden="true"><span data-r-progress></span></div>
+		<div class="radio-controls" data-radio-controls>
+			<button type="button" data-r-play data-play={play} data-pause={pause} aria-label={play}>▶</button>
+			<a href={href} class="radio-track">
+				<span data-r-title>{tracks[0].title[locale]}</span>
+				<span data-r-time>0:00</span>
+			</a>
+			<button type="button" data-r-next aria-label={en ? 'Next track' : '下一首'}>→</button>
+		</div>
+		<a class="radio-link" href={href} aria-label={en ? 'Open playlist' : '打开歌单'}>↗</a>
+		<span class="radio-status" role="status" data-radio-status></span>
+		<span class="radio-status retry" role="status">{en ? 'Reopen the player to retry.' : '重新打开播放器。'}</span>
+	</div>
+</details>
+
+<style>
+	.radio-dock { position: relative; }
+	.radio-chip, .radio-panel {
+		border: 1px solid var(--line-strong);
+		background: var(--card);
+		color: var(--ink);
+		border-radius: var(--radius-pill);
+	}
+	.radio-chip {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		min-width: 40px;
+		min-height: 40px;
+		padding: 0 10px;
+		border-style: dashed;
+		cursor: pointer;
+		font-family: var(--font-mono);
+		font-size: .75rem;
+		white-space: nowrap;
+	}
+	.radio-chip::-webkit-details-marker { display: none; }
+	.radio-panel {
+		position: absolute;
+		z-index: 8;
+		top: calc(100% + 6px);
+		right: 0;
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		width: max-content;
+		max-width: min(250px, 92vw);
+		padding: 4px 8px;
+		box-shadow: var(--shadow-paper);
+	}
+	.radio-controls { display: flex; align-items: center; gap: 6px; min-width: 0; }
+	.radio-controls button, .radio-link {
+		display: grid;
+		place-items: center;
+		background: transparent;
+		border: 0;
+		cursor: pointer;
+		color: var(--ink);
+		min-width: 34px;
+		min-height: 36px;
+	}
+	.radio-track { min-width: 0; color: var(--ink); }
+	[data-playing] .radio-panel { border-color: var(--link); }
+	.radio-track span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+	[data-r-time] { font: .75rem var(--font-mono); }
+	.radio-progress { position: absolute; inset: auto 15px 0; height: 2px; overflow: hidden; }
+	.radio-progress span { display: block; height: 100%; background: var(--link); transform: translateX(-100%); }
+	.radio-status {
+		position: absolute;
+		top: calc(100% + 4px);
+		right: 0;
+		width: max-content;
+		max-width: min(240px, 90vw);
+		border-radius: 8px;
+		background: var(--card);
+		color: var(--ink);
+		padding: 4px 8px;
+	}
+	.radio-status:empty { display: none; }
+	.radio-chip:not([data-radio-open*="?"]) + .radio-panel .retry,
+	:global(.radio-ready) .retry { display: none; }
+	:global(html:not(.radio-ready)) .radio-controls { display: none; }
+	@media (min-width: 1100px) {
+		[data-playing][open] .radio-chip { display: none; }
+		[data-playing][open] .radio-panel { position: relative; top: auto; }
+	}
+	@media (max-width: 950px) {
+		.radio-name { display: none; }
+	}
+	@media (max-width: 760px) {
+		.radio-panel {
+			position: fixed;
+			inset: auto 12px max(12px, env(safe-area-inset-bottom));
+			max-width: none;
+			width: auto;
+			justify-content: space-between;
+		}
+		.radio-status { top: auto; bottom: calc(100% + 4px); }
+	}
+	@media (max-width: 360px) {
+		.radio-chip { min-width: 36px; padding-inline: 0; }
+	}
+</style>

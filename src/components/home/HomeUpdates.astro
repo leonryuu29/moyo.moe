@@ -1,0 +1,74 @@
+---
+import type { HomeLabels } from './labels';
+
+interface Props {
+	labels: Pick<HomeLabels, 'diaryKicker' | 'diaryTitle'>;
+	updates: { date: string; text: string }[];
+}
+const { labels: T, updates } = Astro.props;
+---
+
+<section class="section" aria-labelledby="updates-title">
+	<div class="section-head reveal">
+		<span class="section-kicker">{T.diaryKicker}</span>
+		<h2 id="updates-title">{T.diaryTitle}</h2>
+	</div>
+
+	<ol class="timeline">
+		{updates.map((u, i) => (
+			<li class="reveal" style={`--reveal-delay:${i * 80}ms`}>
+				<span class="date-stamp">{u.date}</span>
+				<p>{u.text}</p>
+			</li>
+		))}
+	</ol>
+</section>
+
+<style>
+	/* 时间线：日期印章 */
+	.timeline {
+		position: relative;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+	/* 印章之间的虚线，穿过印章圆心（54px / 2） */
+	.timeline::before {
+		content: '';
+		position: absolute;
+		top: 27px;
+		bottom: 27px;
+		left: 26px;
+		border-left: 1.5px dashed var(--line-strong);
+	}
+	.timeline li {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 16px;
+	}
+	.timeline p {
+		margin: 0;
+		color: var(--ink-2);
+	}
+	.date-stamp {
+		flex-shrink: 0;
+		display: grid;
+		place-items: center;
+		width: 54px;
+		height: 54px;
+		border-radius: 50%;
+		border: 2px solid color-mix(in srgb, var(--link) 70%, transparent);
+		outline: 1px dashed color-mix(in srgb, var(--link) 45%, transparent);
+		outline-offset: -6px;
+		background: var(--paper);
+		color: var(--link);
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		font-weight: 700;
+		transform: rotate(-12deg);
+	}
+</style>
