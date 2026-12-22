@@ -45,6 +45,7 @@ cheers?.addEventListener('click', () => {
 });
 
 // v3.5 今日一图 + 今日一曲：同一天看到同一张画、同一首歌；只给选中的那张图 srcset
+const day = Math.floor((now.getTime() - now.getTimezoneOffset() * 6e4) / 864e5);
 for (const k of 'st') {
 	const picks = document.querySelectorAll<HTMLElement>(`[data-pick=${k}]`);
 	picks.forEach((el, i) => { el.hidden = i !== day % picks.length; });
