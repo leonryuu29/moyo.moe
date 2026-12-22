@@ -34,6 +34,33 @@ export function validateMusic(tracks, publicDir) {
 	return errors;
 }
 
+// v3.5 star slips: src/data/fortunes.json. Every card has a unique id, a rarity and zh + en text;
+// each rarity needs at least one card so a weighted draw always lands on something.
+export const RARITIES = ['N', 'R', 'SR', 'SSR'];
+export function validateFortunes(data) {
+	if (!data || typeof data !== 'object' || Array.isArray(data)) return ['fortunes.json must be an object'];
+	const errors = [];
+	const text = (value) => typeof value === 'string' && value.trim().length > 0;
+	const ids = new Set();
+	const seen = new Set();
+	if (!Array.isArray(data.cards) || !data.cards.length) errors.push('fortunes.json cards must be a non-empty array');
+	for (const [i, card] of (Array.isArray(data.cards) ? data.cards : []).entries()) {
+		const at = (field) => errors.push(`fortunes.json cards[${i}] invalid or duplicate ${field}`);
+		if (!card || typeof card !== 'object' || Array.isArray(card)) { at('card'); continue; }
+		if (typeof card.id !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(card.id) || ids.has(card.id)) at('id');
+		ids.add(card.id);
+		if (!RARITIES.includes(card.rarity)) at('rarity (N / R / SR / SSR)');
+		seen.add(card.rarity);
+		for (const lang of ['zh', 'en']) if (!text(card[lang])) at(lang);
+	}
+	for (const r of RARITIES) if (Array.isArray(data.cards) && !seen.has(r)) errors.push(`fortunes.json needs at least one ${r} card`);
+	if (!Array.isArray(data.rocks) || !data.rocks.length) errors.push('fortunes.json rocks must be a non-empty array');
+	for (const [i, slip] of (Array.isArray(data.rocks) ? data.rocks : []).entries()) {
+		if (!text(slip?.zh) || !text(slip?.en)) errors.push(`fortunes.json rocks[${i}] needs zh and en text`);
+	}
+	return errors;
+}
+
 export function validateContent(c, publicDir) {
 	const errs = [];
 	const at = (p, m) => errs.push(`${p}：${m}`);

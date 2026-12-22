@@ -1,0 +1,26 @@
+{
+	"cards": [
+		{ "id": "namida", "rarity": "SR", "zh": "今天适合把《ナミダと流星》循环十遍。", "en": "A good day to loop \"Namida to Ryuusei\" ten times." },
+		{ "id": "maimai", "rarity": "R", "zh": "手感好的话，去打两把 maimai。", "en": "If your hands feel right today, go play a few credits of maimai." },
+		{ "id": "orion-belt", "rarity": "SR", "zh": "今晚天晴的话，找找猎户座腰带那三颗星。", "en": "If the sky is clear tonight, find the three stars of Orion's belt." },
+		{ "id": "fingerstyle", "rarity": "R", "zh": "代码卡住了就先放下，弹两遍指弹再回来。", "en": "Stuck on code? Put it down, play some fingerstyle, then come back." },
+		{ "id": "hisoutensoku", "rarity": "R", "zh": "今天适合开一局非想天则。", "en": "A good day for a round of Hisoutensoku." },
+		{ "id": "tomorrow-ears", "rarity": "N", "zh": "今天调不顺的那一句，明天的耳朵会听出来。", "en": "The line that won't tune today, tomorrow's ears will catch." },
+		{ "id": "small-commits", "rarity": "N", "zh": "小步提交，每一步都能跑。", "en": "Small commits, and every step should still run." },
+		{ "id": "warm-drink", "rarity": "N", "zh": "泡一杯热的，再继续。", "en": "Make something warm to drink, then carry on." },
+		{ "id": "german-words", "rarity": "N", "zh": "今天背十个德语单词，复合词只算一个。", "en": "Ten German words today; a compound word counts as one." },
+		{ "id": "orion-waits", "rarity": "SSR", "zh": "累了就停下来，猎户座会等你。", "en": "Rest when you are tired. Orion will wait for you." },
+		{ "id": "goodnight", "rarity": "R", "zh": "给很久没联系的朋友发一句晚安吧。", "en": "Send a goodnight to a friend you have not talked to in a while." },
+		{ "id": "small-win", "rarity": "N", "zh": "把今天做成的一件小事写下来。", "en": "Write down one small thing you got done today." }
+	],
+	"rocks": [
+		{ "zh": "今夜适合慢一点，冰会等你。", "en": "A night to go slow. The ice will wait for you." },
+		{ "zh": "写不出来的那一行，先放进杯子里冰一下。", "en": "The line you cannot write yet: put it on ice for a while." },
+		{ "zh": "给喜欢的歌加一层贝斯，世界就柔软了。", "en": "Add a bass line to a song you love and the world gets softer." },
+		{ "zh": "蓝与红都在场，今晚不会冷。", "en": "Blue and red are both here tonight. It will not be cold." },
+		{ "zh": "小号响起的时候，记得抬头看看星星。", "en": "When the trumpet comes in, look up at the stars." },
+		{ "zh": "累了就靠在吧台边，听一会儿雨。", "en": "Tired? Lean on the bar and listen to the rain for a bit." },
+		{ "zh": "把今天的烦恼加冰，慢慢化掉。", "en": "Put today's worries on the rocks and let them melt slowly." },
+		{ "zh": "和朋友碰一下杯，哪怕隔着屏幕。", "en": "Raise a glass with a friend, even through a screen." }
+	]
+}

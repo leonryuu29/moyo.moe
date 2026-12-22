@@ -31,6 +31,7 @@ pnpm-debug.log*
 public/rocks-extra.js
 public/sfx.js
 public/player.js
+public/cards.js
 
 # 管理台删除的文章（可手动找回）
 /.studio-trash/

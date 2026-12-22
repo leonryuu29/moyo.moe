@@ -131,10 +131,9 @@ document.addEventListener('click', (e) => {
 	const tagged = el.closest<HTMLElement>('[data-sfx]');
 	if (tagged) return play(tagged.dataset.sfx as Name, tagged.dataset.sfxRarity as Rarity | undefined);
 	if (el.closest('#theme-toggle, #rocks-toggle')) return play('stamp');
-	if (el.closest('[data-fortune-again]')) return play('draw', 'n');
 	if (el.closest(TICK)) play('tick');
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) void ctx?.suspend(); });
 
-// For later modules (v3.5 card draw): window.moyoSfx('draw', 'ssr')
+// /cards.js (v3.5 star cards) plays the draw with its rarity: window.moyoSfx('draw', 'ssr')
 (window as unknown as { moyoSfx: typeof play }).moyoSfx = play;

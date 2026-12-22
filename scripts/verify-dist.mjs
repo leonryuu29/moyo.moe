@@ -328,12 +328,23 @@ for (const [col, ids] of [['works', works], ['logs', logs]]) {
 		for (const [url, html] of pages) if (/<script[^>]*src=["']?\/sfx\.js/i.test(html)) fail(`${url} 的 HTML 直接引用了 sfx.js`);
 		console.log(`  JS：音效懒加载 sfx.js ${size} 字节`);
 	}
+	// v3.5 star cards: /cards.js, added by home.ts when idle or on the first touch of the slip; own 3 KB budget
+	const cardsPath = join(dist, 'cards.js');
+	if (chunks.some((f) => f.startsWith('cards'))) fail('cards must be built outside the Astro bundles');
+	if (!existsSync(cardsPath)) fail('Missing /cards.js');
+	else {
+		const size = statSync(cardsPath).size;
+		if (size > 3072) fail(`cards.js ${size} bytes exceeds 3,072 bytes`);
+		if (/import\s*(?:[\w{*"'(])/.test(readFileSync(cardsPath, 'utf8'))) fail('cards.js must be self-contained');
+		for (const [url, html] of pages) if (/<script[^>]*src=["']?\/cards\.js/i.test(html)) fail(`${url}: eager cards.js reference`);
+		console.log(`  JS: lazy cards.js ${size} bytes`);
+	}
 	const ext = chunks.reduce((s, f) => s + statSync(join(astroDir, f)).size, 0);
 	const inline = [...page('/').matchAll(/<script type="module"[^>]*>([\s\S]*?)<\/script>/g)].reduce((s, m) => s + m[1].length, 0);
 	const BASE_JS = 15202 + 5790;
 	// v3 budget (v3.2): +8 KB over baseline, set once for the whole v3 round instead of small raises per feature.
 	// Eager v3 bytes: sfx loader, player opener + remembered music, shared volume, sky dial, meteor loop; daily (v3.5) fits the rest.
-	// Everything heavier stays lazy with its own cap (player.js 4 KB, sfx.js 3 KB, rocks-extra.js 2.5 KB).
+	// Everything heavier stays lazy with its own cap (player.js 4 KB, sfx.js 3 KB, cards.js 3 KB, rocks-extra.js 2.5 KB).
 	// See docs/decisions/2026-12-21-v3-plan.md.
 	const JS_BUDGET = 8 * 1024;
 	if (ext + inline - BASE_JS > JS_BUDGET) fail(`新增 JS ${ext + inline - BASE_JS} 字节，超过 ${JS_BUDGET} 字节预算`);

@@ -188,3 +188,18 @@ describe('studio server', () => {
 		assert.ok(body.files.every((f) => /^(src\/content|src\/data|public\/fonts|scripts\/font-charset\.txt)/.test(f.path)));
 	});
 });
+
+describe('fortunes.json (v3.5 star slips)', async () => {
+	const { validateFortunes } = await import('./content-schema.mjs');
+	const data = JSON.parse(readFileSync(join(REPO, 'src/data/fortunes.json'), 'utf8'));
+	test('the shipped cards pass', () => assert.deepEqual(validateFortunes(data), []));
+	test('bad rarity, duplicate id and a missing rarity are caught', () => {
+		const cards = data.cards.filter((c) => c.rarity !== 'SSR').map((c) => ({ ...c }));
+		cards[0].rarity = 'UR';
+		cards[1].id = cards[2].id;
+		const errors = validateFortunes({ ...data, cards }).join('\n');
+		assert.match(errors, /rarity/);
+		assert.match(errors, /duplicate id/);
+		assert.match(errors, /at least one SSR/);
+	});
+});

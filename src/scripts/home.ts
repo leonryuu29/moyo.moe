@@ -19,59 +19,30 @@ const themeToggle = document.getElementById('theme-toggle');
 const warmOther = () => loadPortrait(current() === 'day' ? 'night' : 'day');
 for (const ev of ['pointerenter', 'focus', 'pointerdown']) themeToggle?.addEventListener(ev, warmOther, { once: true });
 
-// 今日星签：按访客本地日期确定性选择
-const fortuneBox = document.querySelector<HTMLElement>('[data-fortunes]');
-const plainFortunes: string[] = JSON.parse(fortuneBox?.dataset.fortunes ?? '[]');
-const rocksFortunes: string[] = JSON.parse(fortuneBox?.dataset.rocksFortunes ?? '[]');
-let fortunes = plainFortunes;
+// v3.5 star cards: the daily draw, the collection book and the rocks slip live in /cards.js,
+// fetched when the page is idle or on the first touch of the slip; a click before then waits in moyoCardQ
 const now = new Date();
-const day = Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);
-const f = document.querySelector('[data-fortune]');
-const fd = document.querySelector('[data-fortune-date]');
-let fi = ((day * 7) % fortunes.length + fortunes.length) % fortunes.length;
-const plainFi = fi;
-const fno = document.querySelector('[data-fortune-no]');
-const showFortune = () => {
-	if (f && fortunes.length) f.textContent = fortunes[fi];
-	if (fno) fno.textContent = `No.${String(fi + 1).padStart(2, '0')} / ${fortunes.length}`;
+const slipBox = document.querySelector<HTMLElement>('[data-fortunes]');
+let cardsIn = false;
+const loadCards = () => {
+	if (!cardsIn) document.head.append(Object.assign(document.createElement('script'), { type: 'module', src: '/cards.js' }));
+	cardsIn = true;
 };
-showFortune();
-if (fd) fd.textContent = `${now.getMonth() + 1}.${String(now.getDate()).padStart(2, '0')}`;
-const flip = () => {
-	f?.classList.remove('flip');
-	void (f as HTMLElement | null)?.offsetWidth;
-	f?.classList.add('flip');
-};
-// 换一签：按顺序翻到下一句，纸签轻轻抬一下
-document.querySelector('[data-fortune-again]')?.addEventListener('click', () => {
-	if (!fortunes.length) return;
-	fi = (fi + 1) % fortunes.length;
-	showFortune();
-	flip();
-});
-// on the rocks: cheers swaps in tonight's slip; leaving the mood puts the star slip back
-const fTitle = document.querySelector<HTMLElement>('[data-fortune-title]');
-const slipMode = (rocks: boolean) => {
-	if (!fortuneBox || (fortuneBox.dataset.fortuneMode === 'rocks') === rocks) return;
-	if (rocks) fortuneBox.dataset.fortuneMode = 'rocks';
-	else delete fortuneBox.dataset.fortuneMode;
-	fortunes = rocks ? rocksFortunes : plainFortunes;
-	fi = rocks ? (day % fortunes.length + fortunes.length) % fortunes.length : plainFi;
-	if (fTitle) fTitle.textContent = (rocks ? fTitle.dataset.rocks : fTitle.dataset.plain) ?? '';
-	showFortune();
-	flip();
-};
+if (slipBox) {
+	for (const ev of ['pointerover', 'focusin', 'touchstart']) slipBox.addEventListener(ev, loadCards, { once: true, passive: true });
+	slipBox.addEventListener('click', (e) => {
+		if (slipBox.dataset.ready === undefined) { loadCards(); (window as unknown as { moyoCardQ: EventTarget | null }).moyoCardQ = e.target; }
+	});
+	(window.requestIdleCallback ?? setTimeout)(loadCards);
+}
+// on the rocks: cheers clinks here, where the sound module already is; /cards.js swaps in tonight's slip
 const cheers = document.querySelector<HTMLElement>('[data-cheers]');
 cheers?.addEventListener('click', () => {
-	if (fortuneBox?.dataset.fortuneMode === 'rocks') { fi = (fi + 1) % fortunes.length; showFortune(); flip(); }
-	else slipMode(true);
 	clink();
 	cheers.classList.remove('is-clinking');
 	void cheers.offsetWidth;
 	cheers.classList.add('is-clinking');
 });
-new MutationObserver(() => { if (root.dataset.mood !== 'rocks') slipMode(false); })
-	.observe(root, { attributes: true, attributeFilter: ['data-mood'] });
 
 // 真实月相：按访客当天的日期算，夜空里画出这一天的月亮
 const SYN = 29.530588853;
