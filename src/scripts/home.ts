@@ -44,6 +44,20 @@ cheers?.addEventListener('click', () => {
 	cheers.classList.add('is-clinking');
 });
 
+// v3.5 今日一图 + 今日一曲：同一天看到同一张画、同一首歌；只给选中的那张图 srcset
+for (const k of 'st') {
+	const picks = document.querySelectorAll<HTMLElement>(`[data-pick=${k}]`);
+	picks.forEach((el, i) => { el.hidden = i !== day % picks.length; });
+}
+const pic = document.querySelector<HTMLImageElement>('[data-pick=s]:not([hidden]) img');
+if (pic) pic.srcset = pic.dataset.srcset!;
+// The song button also carries data-radio-open, so the header imports /player.js on the first tap.
+// Queue that song here; the player restores it and, with music on, starts it as it boots. Once loaded, it binds the button itself.
+addEventListener('click', (e) => {
+	const id = (e.target as Element).closest<HTMLElement>('[data-r-track]')?.dataset.rTrack;
+	if (id) try { sessionStorage.setItem('moyo-radio', `{"v":1,"id":"${id}","time":0}`); localStorage.setItem('moyo-radio-on', '1'); } catch {}
+});
+
 // 真实月相：按访客当天的日期算，夜空里画出这一天的月亮
 const SYN = 29.530588853;
 const age = (((now.getTime() / 864e5 - Date.UTC(2000, 0, 6, 18, 14) / 864e5) % SYN) + SYN) % SYN;

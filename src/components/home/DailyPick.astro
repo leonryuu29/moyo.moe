@@ -1,0 +1,219 @@
+---
+// v3.5 daily page: one watercolour scene and one Night Radio song per local day.
+// Every option is rendered; home.ts unhides today's pair and gives only that picture its srcset.
+// Without JS the first pair stays visible and the first picture comes from <noscript>.
+import type { Locale } from '../../data/site';
+import type { Track } from '../../data/music';
+import daily from '../../data/daily.json';
+import type { HomeLabels } from './labels';
+
+interface Props {
+	labels: Pick<HomeLabels, 'dailyKicker' | 'dailyTitle' | 'dailyScene' | 'dailyTrack' | 'dailyPlay'>;
+	locale: Locale;
+	tracks: Track[];
+}
+const { labels: T, locale, tracks } = Astro.props;
+const { scenes } = daily;
+const sizes = '(max-width: 860px) 92vw, 660px';
+const variants = (file: string) => ({
+	src: file.replace(/\.webp$/, '-960.webp'),
+	srcset: [480, 960].map((w) => `${file.replace(/\.webp$/, `-${w}.webp`)} ${w}w`).concat(`${file} 1600w`).join(', '),
+});
+---
+
+<section class="section daily" aria-labelledby="daily-title" data-daily>
+	<div class="section-head reveal">
+		<span class="section-kicker">{T.dailyKicker}</span>
+		<h2 id="daily-title">{T.dailyTitle}</h2>
+	</div>
+
+	<div class="daily-book">
+		<figure class="daily-scene reveal">
+			<span class="tape" aria-hidden="true"></span>
+			{scenes.map((scene, i) => {
+				const v = variants(scene.file);
+				return (
+					<div class="daily-item" data-pick="s" hidden={i > 0}>
+						<div class="daily-pic">
+							<img data-srcset={v.srcset} sizes={sizes} width="1600" height="900" alt={scene.title[locale]} loading="lazy" decoding="async" />
+							{i === 0 && <noscript><img src={v.src} srcset={v.srcset} sizes={sizes} width="1600" height="900" alt={scene.title[locale]} loading="lazy" decoding="async" /></noscript>}
+						</div>
+						<figcaption>
+							<span class="daily-label">{T.dailyScene}</span>
+							<strong class="daily-title">{scene.title[locale]} <span class="daily-ja" lang="ja">{scene.title.ja}</span></strong>
+							<span class="daily-cap">{scene.caption[locale]}</span>
+						</figcaption>
+					</div>
+				);
+			})}
+		</figure>
+
+		{tracks.length > 0 && (
+			<div class="daily-song reveal" style="--reveal-delay:120ms">
+				<span class="tape" aria-hidden="true"></span>
+				{tracks.map((track, i) => (
+					<div class="daily-item" data-pick="t" hidden={i > 0}>
+						<span class="daily-label">♪ {T.dailyTrack}</span>
+						<strong class="daily-title">{track.title[locale]}</strong>
+						<span class="daily-meta"><span lang="ja">{track.title.ja}</span> · {track.bpm} BPM · {track.key}</span>
+						<p class="daily-cap">{track.note[locale]}</p>
+						<button type="button" class="daily-play" data-r-track={track.id} data-radio-open="/player.js">▶ {T.dailyPlay}</button>
+					</div>
+				))}
+			</div>
+		)}
+	</div>
+</section>
+
+<style>
+	.daily {
+		display: flex;
+		flex-direction: column;
+		gap: 22px;
+		padding-bottom: clamp(40px, 6vw, 64px);
+	}
+	.section-head {
+		display: flex;
+		align-items: baseline;
+		gap: 12px;
+	}
+	.section-kicker {
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		letter-spacing: 0.16em;
+		color: var(--link);
+	}
+	.section-head h2 {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: 1.45rem;
+	}
+
+	.daily-book {
+		display: grid;
+		grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+		align-items: center;
+		gap: clamp(28px, 5vw, 56px);
+		padding-inline: 6px;
+	}
+
+	/* the picture: a painted page pinned into the book */
+	.daily-scene {
+		position: relative;
+		margin: 0;
+		padding: 12px 12px 14px;
+		background: var(--card);
+		border-radius: 6px;
+		box-shadow: var(--shadow-paper);
+		transform: rotate(-0.8deg);
+	}
+	.daily-scene > .tape { left: 28%; }
+	.daily-pic {
+		aspect-ratio: 16 / 9;
+		overflow: hidden;
+		border-radius: 3px;
+		background:
+			radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--wc-violet) 40%, transparent), transparent 60%),
+			radial-gradient(circle at 75% 70%, color-mix(in srgb, var(--wc-magenta) 30%, transparent), transparent 55%),
+			#2a2147;
+	}
+	.daily-pic img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.daily-pic img:not([src], [srcset]) { display: none; }
+	.daily-scene figcaption {
+		display: grid;
+		gap: 2px;
+		padding: 10px 4px 0;
+	}
+
+	/* the song: a small note card */
+	.daily-song {
+		position: relative;
+		padding: 22px 20px 18px;
+		background: var(--card);
+		border: 1.5px dashed var(--line-strong);
+		border-radius: 4px 4px 16px 4px;
+		box-shadow: var(--shadow-paper);
+		transform: rotate(1.4deg);
+	}
+	.daily-song > .tape {
+		left: auto;
+		right: 18px;
+		width: 62px;
+		transform: rotate(6deg);
+	}
+	.daily-song .daily-item {
+		display: grid;
+		gap: 4px;
+	}
+
+	.daily-item[hidden] { display: none !important; }
+	.daily-label {
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		letter-spacing: 0.12em;
+		color: var(--link);
+	}
+	.daily-title {
+		font-family: var(--font-display);
+		font-size: 1.12rem;
+		color: var(--ink);
+	}
+	.daily-ja,
+	.daily-meta {
+		font-family: var(--font-mono);
+		font-size: 0.72rem;
+		font-weight: 400;
+		color: var(--ink-3);
+	}
+	.daily-cap {
+		margin: 0;
+		font-family: var(--font-hand);
+		font-size: 1.02rem;
+		color: var(--ink-2);
+	}
+	.daily-song .daily-cap { margin-top: 4px; }
+
+	.daily-play {
+		display: none;
+		justify-self: start;
+		align-items: center;
+		gap: 6px;
+		min-height: 40px;
+		margin-top: 10px;
+		padding: 6px 16px;
+		border: 1.5px solid var(--link);
+		border-radius: var(--radius-pill);
+		background: none;
+		color: var(--link);
+		font: inherit;
+		font-size: 0.86rem;
+		cursor: pointer;
+		touch-action: manipulation;
+		transition: background-color 0.2s, color 0.2s, translate 0.2s var(--ease);
+	}
+	:global(.js) .daily-play { display: inline-flex; }
+	.daily-play:hover,
+	.daily-play[aria-pressed='true'] {
+		background: var(--link);
+		color: var(--card);
+	}
+	.daily-play:active { translate: 0 1px; }
+
+	@media (max-width: 860px) {
+		.daily-book {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 26px;
+		}
+		.daily-scene { transform: rotate(-0.5deg); }
+		.daily-song {
+			justify-self: center;
+			width: min(calc(100% - 16px), 360px);
+			transform: rotate(0.8deg);
+		}
+	}
+</style>

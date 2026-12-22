@@ -1,0 +1,108 @@
+{
+	"scenes": [
+		{
+			"id": "station",
+			"file": "/scenes/station.webp",
+			"title": {
+				"zh": "黄昏的站台",
+				"en": "Dusk at the Station",
+				"ja": "黄昏"
+			},
+			"caption": {
+				"zh": "暖灯照着空站台，车还没来。",
+				"en": "A single lamp glows on the platform; the last train can wait."
+			}
+		},
+		{
+			"id": "rooftop",
+			"file": "/scenes/rooftop.webp",
+			"title": {
+				"zh": "天台上的星星",
+				"en": "Stars over the Rooftop",
+				"ja": "町の星"
+			},
+			"caption": {
+				"zh": "天台月色正好，小镇睡着了。",
+				"en": "Moonlight settles on the rooftop rail; the hillside town is fast asleep."
+			}
+		},
+		{
+			"id": "shrine",
+			"file": "/scenes/shrine.webp",
+			"title": {
+				"zh": "山间的台阶",
+				"en": "Steps up the Hill",
+				"ja": "山の灯"
+			},
+			"caption": {
+				"zh": "小灯照着台阶，星光落满山门。",
+				"en": "Stone lanterns light the mossy steps up toward the starlit torii."
+			}
+		},
+		{
+			"id": "embankment",
+			"file": "/scenes/embankment.webp",
+			"title": {
+				"zh": "江边的单车",
+				"en": "A Bicycle by the River",
+				"ja": "川の風"
+			},
+			"caption": {
+				"zh": "停下单车，看黄昏落在江面。",
+				"en": "Pause the bicycle by the bank as dusk washes across the river."
+			}
+		},
+		{
+			"id": "konbini",
+			"file": "/scenes/konbini.webp",
+			"title": {
+				"zh": "路口的便利店",
+				"en": "The Corner Store",
+				"ja": "夜の灯り"
+			},
+			"caption": {
+				"zh": "雨后路口，那间小店还亮着。",
+				"en": "At the rain-slicked corner, the little shop still keeps its lights on."
+			}
+		},
+		{
+			"id": "breakwater",
+			"file": "/scenes/breakwater.webp",
+			"title": {
+				"zh": "海边的满月",
+				"en": "Full Moon by the Sea",
+				"ja": "海の月"
+			},
+			"caption": {
+				"zh": "坐在海边，满月碎在水里。",
+				"en": "Seated on the breakwater, watching the full moon shatter on the tide."
+			}
+		},
+		{
+			"id": "bedroom",
+			"file": "/scenes/bedroom.webp",
+			"title": {
+				"zh": "窗边的书桌",
+				"en": "A Desk by the Window",
+				"ja": "夜の机"
+			},
+			"caption": {
+				"zh": "窗边风轻，吉他陪我望星空。",
+				"en": "The curtain lifts in the breeze; a guitar keeps watch by the stars."
+			}
+		},
+		{
+			"id": "snowsquare",
+			"file": "/scenes/snowsquare.webp",
+			"title": {
+				"zh": "雪夜的广场",
+				"en": "Snow in the Square",
+				"ja": "雪の夜"
+			},
+			"caption": {
+				"zh": "细雪飘过广场，路灯暖着脚印。",
+				"en": "Snow blankets the square while streetlamps warm a quiet trail of footprints."
+			}
+		}
+	]
+}
