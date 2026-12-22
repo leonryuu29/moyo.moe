@@ -157,7 +157,22 @@ const langHref = alt ?? (en ? '/' : '/en/');
 		opener.onclick = () => import(/* @vite-ignore */ opener.dataset.radioOpen!).catch(() => { opener.dataset.radioOpen += '?'; });
 	}
 	// music was left on: load the player right away so it can continue (it never plays for first-time visitors)
-	try { const o = document.querySelector<HTMLElement>('[data-radio-open]'); if (o && localStorage.getItem('moyo-radio-on') === '1') import(/* @vite-ignore */ o.dataset.radioOpen!); } catch {}
+	// Music left on resumes at once; a first-time visitor hears it from their first tap or key (browsers need a gesture), until they pause it.
+	try {
+		const o = document.querySelector<HTMLElement>('[data-radio-open]');
+		const on = localStorage.getItem('moyo-radio-on');
+		const go = () => import(/* @vite-ignore */ o!.dataset.radioOpen!);
+		if (o && on === '1') go();
+		else if (o && on === null && !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) {
+			const first = () => {
+				for (const t of ['click', 'keyup']) removeEventListener(t, first, true);
+				try { localStorage.setItem('moyo-radio-on', '1'); } catch {}
+				go();
+			};
+			// click and keyup, not pointerdown: the press that starts the music must not also land on a freshly loaded pause button
+			for (const t of ['click', 'keyup']) addEventListener(t, first, true);
+		}
+	} catch {}
 </script>
 
 <style>

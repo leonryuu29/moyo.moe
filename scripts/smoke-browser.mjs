@@ -58,7 +58,9 @@ async function open(ctx, path, tag) {
 	// 见 docs/decisions/2026-12-05-round10-first-screen-fonts.md「遗留」。其他任何脚本异常仍然判失败。
 	const VT_ABORT = /^Transition was aborted because of invalid state/;
 	page.on('pageerror', (e) => { if (!VT_ABORT.test(e.message)) fail(`${tag} ${path} 脚本异常：${e.message}`); });
-	page.on('requestfailed', (r) => fail(`${tag} ${path} 请求失败：${r.url()}`));
+	// Leaving a page while music streams aborts the audio request; that is normal, every other failure still counts.
+	const audioAbort = (r) => r.url().endsWith('.opus') && r.failure()?.errorText === 'net::ERR_ABORTED';
+	page.on('requestfailed', (r) => { if (!audioAbort(r)) fail(`${tag} ${path} 请求失败：${r.url()}`); });
 	page.on('response', (r) => { if (r.url().startsWith(BASE) && r.status() >= 400) fail(`${tag} ${path} ${r.status()}：${r.url()}`); });
 	await page.goto(BASE + path, { waitUntil: 'load' });
 	return page;
@@ -637,6 +639,48 @@ for (const [vpName, viewport] of Object.entries(VIEWPORTS)) {
 	if (errs.length) fail(`音效播放出错：${errs.join('; ')}`);
 	await page.locator('#theme-toggle').click();
 	await page.waitForTimeout(300);
+	await ctx.close();
+}
+
+// v3.3b radio autostart: silent cold load, music from the first gesture, quiet again once paused
+{
+	const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop });
+	const page = await ctx.newPage();
+	const early = [];
+	page.on('request', (r) => { if (/\/player\.js|\.opus/.test(r.url())) early.push(r.url()); });
+	await page.goto(BASE + '/en/', { waitUntil: 'load' });
+	await page.waitForTimeout(800);
+	if (early.length) fail(`Radio autostart: requested before any gesture: ${early.join(', ')}`);
+	await page.mouse.click(5, 300);
+	await page.waitForFunction(() => document.documentElement.classList.contains('radio-ready'), null, { timeout: 5000 })
+		.catch(() => fail('Radio autostart: first click did not load the player'));
+	if (await page.evaluate(() => localStorage.getItem('moyo-radio-on')) !== '1') fail('Radio autostart: first click did not turn music on');
+	await page.evaluate(() => { localStorage.setItem('moyo-radio-on', '0'); });
+	await page.goto(BASE + '/en/', { waitUntil: 'load' });
+	await page.mouse.click(5, 300);
+	await page.waitForTimeout(1200);
+	if (await page.evaluate(() => document.documentElement.classList.contains('radio-ready'))) fail('Radio autostart: music came back after the visitor turned it off');
+	await ctx.close();
+}
+
+// Autoplay blocked: when the first gesture is the play button itself, that one press must play, not play and pause
+{
+	const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop });
+	await ctx.addInitScript(() => {
+		localStorage.setItem('moyo-radio-on', '1');
+		const play = HTMLMediaElement.prototype.play;
+		let blocked = true;
+		HTMLMediaElement.prototype.play = function () {
+			if (blocked) { blocked = false; return Promise.reject(new DOMException('blocked', 'NotAllowedError')); }
+			return play.call(this);
+		};
+	});
+	const page = await open(ctx, '/music/', '[radio blocked]');
+	await page.waitForFunction(() => document.documentElement.classList.contains('radio-ready'), null, { timeout: 5000 });
+	await page.locator('[data-r-play]:visible').first().click();
+	await page.waitForTimeout(400);
+	const on = await page.evaluate(() => localStorage.getItem('moyo-radio-on'));
+	if (on !== '1' || !(await page.locator('[data-playing]').count())) fail('Radio autoplay blocked: pressing play paused the music again');
 	await ctx.close();
 }
 
