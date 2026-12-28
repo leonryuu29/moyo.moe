@@ -20,11 +20,11 @@
     "test:studio": "node --test scripts/studio.test.mjs"
   },
   "dependencies": {
-    "astro": "^7.5.2"
+    "astro": "^7.5.3"
   },
   "devDependencies": {
     "playwright": "^1.66.1",
-    "rolldown": "1.5.1",
+    "rolldown": "1.6.0",
     "yaml": "2.9.1"
   }
 }
